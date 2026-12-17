@@ -1,0 +1,163 @@
+// Unit tests for the scoring engine (the <script id="core"> part of index.html).
+// Run from the darts folder:  npm test   (or: node --test tests/)
+const test=require('node:test');
+require('./helpers.js').loadCore();
+const assert=require('assert');
+const P=s=>{if(s==='Miss')return mk(0,0);if(s==='Bull')return mk(25,2);if(s==='25')return mk(25,1);const m=s.match(/^(T|D)?(\d+)$/);return mk(+m[2],m[1]==='T'?3:m[1]==='D'?2:1)};
+var G=(mode,o,names)=>({mode,s:MODES[mode].init(o,names)});
+function turn(g,darts,fin=true){const s=clone(g.s);s.msg='';s.note='';const e=MODES[g.mode].play(s,darts.map(P),fin);if(!s.over)MODES[g.mode].advance(s);g.s=s;return{e,msg:s.msg,note:s.note}}
+test("X01, Cricket, Around the Clock, 121, Bob's 27, Shanghai, practice, Killer",()=>{
+const X={start:101,legs:2,sets:2,starter:'alternate',din:false,out:'double'};
+let g=G('x01',X,['A','B']);
+let r=turn(g,['T20','T20','20']);assert(r.e);assert.equal(g.s.players[0].rem,101);assert.equal(g.s.cur,1);// bust
+turn(g,['20']);assert.equal(g.s.players[1].rem,81);
+r=turn(g,['T20','T7','Miss']);assert.equal(g.s.players[0].rem,20);// 101-81
+r=turn(g,['T17','D15']);assert(r.e);assert.equal(g.s.players[1].legs,1);assert.equal(g.s.cur,1);assert.equal(g.s.players[0].rem,101);assert.match(r.note,/wins the leg/);
+// A rem20 bust on single 20 finish under double out
+g=G('x01',{...X,start:20},['A']);r=turn(g,['20']);assert(r.e);assert.equal(g.s.players[0].rem,20);
+g=G('x01',{...X,start:20,out:'straight'},['A']);r=turn(g,['20']);assert.equal(g.s.players[0].legs,1);
+g=G('x01',{...X,start:60,out:'master'},['A']);r=turn(g,['T20']);assert.equal(g.s.players[0].legs,1);
+// double in
+g=G('x01',{...X,din:true},['A']);turn(g,['T20','D5','T20']);assert.equal(g.s.players[0].rem,101-70);
+// sets: legs 2 sets 2, single player wins 4 legs -> over
+g=G('x01',{...X,start:40,legs:2,sets:2},['A']);for(let i=0;i<4;i++)turn(g,['D20']);assert(g.s.over);assert.equal(g.s.winner,0);
+// winner starts
+g=G('x01',{...X,start:40,starter:'winner'},['A','B']);turn(g,['Miss']);turn(g,['D20']);assert.equal(g.s.cur,1);
+assert.equal(checkout(170,3,'double').map(t=>t.label).join(' '),'T20 T20 Bull');assert.equal(checkout(169,3,'double'),null);
+assert.equal(checkout(60,1,'master').map(t=>t.label).join(),'T20');
+// cricket
+g=G('cricket',{cut:false},['A','B']);turn(g,['T20','20','20']);assert.equal(g.s.players[0].pts,40);
+turn(g,['T20']);assert.equal(g.s.players[1].pts,0);turn(g,['20']);assert.equal(g.s.players[0].pts,40);// closed by both
+g=G('cricket',{cut:true},['A','B']);turn(g,['T19','19']);assert.equal(g.s.players[1].pts,19);
+g=G('cricket',{cut:false},['A']);for(const n of [20,19,18,17,16,15])turn(g,['T'+n]);r=turn(g,['Bull','25']);assert(g.s.over);
+// atc
+g=G('atc',{skip:true},['A']);turn(g,['1','D2','T4']);assert.equal(g.s.players[0].i,6);
+g=G('atc',{skip:false},['A']);g.s.players[0].i=20;turn(g,['25']);assert(g.s.over);
+// 121
+g=G('c121',{},['A']);turn(g,['T20','T19','D2']);assert.equal(g.s.players[0].target,122);
+g=G('c121',{},['A']);turn(g,['Miss']);turn(g,['Miss']);turn(g,['Miss']);assert.equal(g.s.players[0].target,121);assert.equal(g.s.players[0].att,0);
+g=G('c121',{},['A']);g.s.players[0].target=125;g.s.players[0].rem=125;for(let i=0;i<3;i++)turn(g,['1','1','1']);assert.equal(g.s.players[0].target,124);
+// bobs
+g=G('bobs',{},['A','B']);turn(g,['D1','D1','Miss']);assert.equal(g.s.players[0].score,31);turn(g,['Miss','Miss','Miss']);assert.equal(g.s.players[1].score,25);
+g=G('bobs',{},['A']);for(let i=0;i<5;i++)turn(g,['Miss','Miss','Miss']);assert(g.s.over);assert(g.s.players[0].out);
+// shanghai
+g=G('shanghai',{rounds:7},['A','B']);turn(g,['1','D1','T1']);assert(g.s.over);assert.equal(g.s.winner,0);
+g=G('shanghai',{rounds:7},['A','B']);for(let i=0;i<14;i++)turn(g,[String(Math.floor(i/2)+1)]);assert(g.s.over);
+// practice
+g=G('practice',{drill:'doubles'},['A']);turn(g,['D1','1','Miss']);assert.equal(g.s.players[0].pts,1);assert.equal(g.s.round,2);
+g=G('practice',{drill:'score'},['A']);for(let i=0;i<10;i++)turn(g,['T20','T20','T20']);assert(g.s.over);assert.equal(g.s.players[0].pts,1800);
+// killer
+g=G('killer',{lives:3},['A','B']);const a=g.s.players[0],nb=g.s.players[1].num;
+turn(g,['D'+a.num,'D'+a.num,'D'+a.num]);assert(g.s.players[0].killer);turn(g,['Miss']);
+turn(g,['D'+nb]);assert(g.s.over);assert.equal(g.s.winner,0);
+
+});
+test('X01 averages, first 9, doubles %',()=>{
+// stats
+{let g=G('x01',{start:501,legs:1,sets:1,starter:'alternate',din:false,out:'double'},['A']);
+const T=a=>turn(g,a);
+T(['T20','T20','T20']);T(['T20','T20','T20']);T(['T20','T19','Miss']);// 180,180,117 -> 24 left
+let p=g.s.players[0];assert.equal(p.f9p,477);assert.equal(p.f9d,9);assert.equal(p.t180,2);assert.equal(p.t100,1);assert.equal(p.rem,24);
+T(['D10','D2']);// on 24: D10 attempt(24 finishable) ->4, D2 attempt -> 0 win
+p=g.s.players[0];assert.equal(p.datt,3);assert.equal(p.dhit,1);assert.equal(p.hco,24);assert.equal(p.best,11);assert.equal(p.darts,11);assert.equal(p.f9p,477);
+assert(g.s.over);const st=MODES.x01.stats(g.s);const v=Object.fromEntries(st.map(([l,f])=>[l,f(p)]));
+assert.equal(v['3-dart average'],(501/11*3).toFixed(1));assert.equal(v['First 9 average'],'159.0');assert.equal(v['Doubles'],'33% (1/3)');
+// fin with fewer darts on a finish counts unthrown as attempts
+g=G('x01',{start:40,legs:1,sets:1,starter:'alternate',din:false,out:'double'},['A']);turn(g,['D19']);// 40->2; attempts:1 (40) + 2 (2 left, fin)
+assert.equal(g.s.players[0].datt,3);
+}
+});
+test('practice games and computer opponent',()=>{
+{// new modes
+let g=G('bulloff',{},['A','B','C']);
+const T=(m,x,y)=>{const s=clone(g.s);s.msg='';s.note='';const t={...scoreAt(x,y),x,y};MODES.bulloff.play(s,[t],true);if(!s.over)MODES.bulloff.advance(s);g.s=s};
+T(0,10,0);T(0,3,0);T(0,0,-3);assert(!g.s.over);assert.equal(g.s.round,2);assert(g.s.players[0].out);assert.equal(g.s.cur,1);
+T(0,20,0);T(0,1,1);assert(g.s.over);assert.equal(g.s.winner,2);
+g=G('halveit',{},['A']);turn(g,['15','T15','Miss']);assert.equal(g.s.players[0].pts,100);turn(g,['Miss','1','2']);assert.equal(g.s.players[0].pts,50);
+g=G('jdc',{},['A']);turn(g,['10','D10','T10']);assert.equal(g.s.players[0].pts,160);for(let r=2;r<=6;r++)turn(g,['Miss']);turn(g,['D1','D2','D4']);assert.equal(g.s.players[0].pts,260);
+g=G('catch40',{},['A']);assert.equal(g.s.players[0].tgt,61);turn(g,['T15','D8']);assert.equal(g.s.players[0].pts,3);assert.equal(g.s.players[0].tgt,62);
+turn(g,['Miss','Miss','Miss']);turn(g,['Miss','Miss','Miss']);assert.equal(g.s.players[0].tgt,63);assert.equal(g.s.players[0].pts,3);
+g=G('rco',{},['A']);g.s.players[0].tgt=g.s.players[0].rem=100;turn(g,['T20','Miss','T20']);assert.equal(g.s.players[0].att,1);// bust ends visit -> next target
+g=G('c170',{},['A']);turn(g,['T20','T20','Bull']);assert.equal(g.s.players[0].succ,1);
+g=G('countup',{},['A']);for(let i=0;i<8;i++)turn(g,['T20','20','1']);assert(g.s.over);assert.equal(g.s.players[0].pts,648);
+// computer opponent: every level finishes its legs, and its average is close to what the menu promises
+for(const lvl of [1,4,7,10,12]){let P=0,D=0,legs=0;for(let k=0;k<40;k++){let gg=G('x01',{start:501,legs:1,sets:1,starter:'alternate',din:false,out:'double'},['B']);let guard=0;
+  while(!gg.s.over&&guard++<300){const s=clone(gg.s);const darts=[];let ended=false;for(let i=0;i<3&&!ended;i++){const [n,m]=botAim('x01',(()=>{const t=clone(s);MODES.x01.play(t,darts,false);return t})(),3-darts.length);darts.push(botThrow(lvl,n,m));const t=clone(s);ended=MODES.x01.play(t,darts,false)}
+   const s2=clone(gg.s);MODES.x01.play(s2,darts,true);if(!s2.over)MODES.x01.advance(s2);gg.s=s2}
+  if(gg.s.over)legs++;P+=gg.s.players[0].pts;D+=gg.s.players[0].darts}
+ const avg=P/D*3;assert.equal(legs,40,`level ${lvl} should finish every leg`);assert.ok(Math.abs(avg-BOT_AVG[lvl])<BOT_AVG[lvl]*0.2,`level ${lvl} average ${avg.toFixed(1)} should be near ${BOT_AVG[lvl]}`)}
+}
+});
+test('add and remove players mid-game',()=>{
+// add/remove players mid-game
+for(const m of Object.keys(MODES).filter(m=>m!=='bulloff')){const o={start:501,legs:1,sets:1,starter:'alternate',din:false,out:'double',lives:3,rounds:7,drill:'doubles'};
+ const G={mode:m,o,s:MODES[m].init(o,['A','B','C']),turn:[],hist:[],pids:['a',null,null],bots:[0,0,3],pos:{0:[[1,1]],2:[[2,2]]}};
+ G.s.cur=1;gameAddPlayer(G,'D','d',0);assert.equal(G.s.players.length,4);assert.equal(G.pids[3],'d');
+ gameRemovePlayer(G,1);assert.equal(G.s.players.length,3);assert.equal(G.s.players[G.s.cur].name,'C');assert.deepEqual(G.pos[1],[[2,2]]);assert.equal(G.bots[1],3);
+ gameRemovePlayer(G,0);assert.equal(G.s.players[G.s.cur].name,'C');
+ assert.equal(gameRemovePlayer(G,0),true);assert.equal(gameRemovePlayer(G,0),false);
+ if(m==='killer'){assert.ok(G.s.over)}}
+
+});
+test('typed 3-dart totals',()=>{
+// typed turn totals
+function next(g){const s=clone(g.s);s.msg='';MODES[g.mode].play(s,g.turn,true);if(!s.over)MODES[g.mode].advance(s);g.s=s;g.turn=[]}
+{const o={start:501,legs:1,sets:1,starter:'alternate',din:false,out:'double'};let g=G('x01',o,['A']);
+ const tv=(v,u,a)=>{g.turn=[totDart(v,u,a)]};
+ g.turn=[totDart(100)];next(g);assert.equal(g.s.players[0].rem,401);assert.equal(g.s.players[0].darts,3);assert.equal(g.s.players[0].t100,1);
+ g.turn=[totDart(180)];next(g);g.turn=[totDart(180)];next(g);assert.equal(g.s.players[0].rem,41);assert.equal(g.s.players[0].f9p,460);assert.equal(g.s.players[0].f9d,9);
+ g.turn=[totDart(40)];next(g);assert.equal(g.s.players[0].rem,41,'bust leaves 1');
+ g.turn=[totDart(1,3,2)];next(g);assert.equal(g.s.players[0].rem,40);assert.equal(g.s.players[0].datt,2);
+ g.turn=[totDart(40,2,2)];next(g);const p=g.s.players[0];assert.equal(p.darts,17);assert.equal(p.dhit,1);assert.equal(p.datt,4);assert.equal(p.hco,40);
+ assert.equal(dartPos(totDart(60)),null);
+ g=G('x01',{...o,start:301},['A']);g.s.players[0].rem=169;g.turn=[totDart(169,3,1)];next(g);assert.equal(g.s.players[0].rem,169,'169 not a checkout');
+ g=G('countup',{},['A']);g.turn=[totDart(85)];next(g);assert.equal(g.s.players[0].pts,85);assert.equal(g.s.players[0].darts,3);
+ }
+});
+test('fix an earlier turn, handicaps, scorecard log',()=>{
+// replay / handicap / turn log
+{const o={start:101,legs:2,sets:1,starter:'alternate',din:false,out:'double',hc:{B:51}};
+ const g={mode:'x01',o,s:MODES.x01.init(o,['A','B']),turn:[],hist:[],pos:{}};
+ assert.equal(g.s.players[1].rem,51);
+ const step=ds=>{g.turn=ds.map(P);const r=clone(g.s);r.msg='';MODES.x01.play(r,g.turn,true);r.msg='';r.cls='';r.note='';g.hist.push({s:g.s,turn:g.turn,pl:0});if(!r.over)MODES.x01.advance(r);g.s=r;g.turn=[]};
+ step(['T20','1','Miss']);step(['T20','20','20']);/*bust B*/step(['20','D10']);/* A 101-61=40 -> 0 win leg */
+ assert.equal(g.s.players[0].legs,1);assert.equal(g.s.players[1].rem,51,'handicap reset on new leg');
+ let L=turnLog(g);assert.equal(L[1].b,true);assert.equal(L[2].r,0);assert.equal(L[2].l,0);
+ // fix A's first turn to 60 -> then 20,D10 = 40 leaves 1? 101-60=41, -40 = 1 -> bust
+ replayTurns(g,0,['T20','Miss','Miss'].map(P));assert.equal(g.s.players[0].legs,0);assert.equal(g.s.players[0].rem,41);
+ L=turnLog(g);assert.equal(L[2].b,true);assert.equal(g.s.cur,1);
+ }
+});
+
+test('board geometry: every segment and ring scores right',()=>{
+  // middle of each segment, in each ring
+  SEG.forEach((n,i)=>{const a=(90-18*i)*Math.PI/180,at=r=>scoreAt(r*Math.cos(a),r*Math.sin(a));
+    assert.equal(at(60).label,String(n));assert.equal(at(103).label,'T'+n);assert.equal(at(166).label,'D'+n);assert.equal(at(140).v,n)});
+  assert.equal(scoreAt(0,0).label,'Bull');assert.equal(scoreAt(0,10).label,'25');assert.equal(scoreAt(0,171).label,'Miss');
+  // wires between 20 and 1 sit at 81 degrees
+  const w=81*Math.PI/180;assert.equal(scoreAt(100*Math.cos(w+0.01),100*Math.sin(w+0.01)).n,20);assert.equal(scoreAt(100*Math.cos(w-0.01),100*Math.sin(w-0.01)).n,1);
+});
+test('checkout routes',()=>{
+  assert.equal(checkout(170,3).map(t=>t.label).join(' '),'T20 T20 Bull');
+  for(const n of [169,168,166,165,163,162,159])assert.equal(checkout(n,3),null,`${n} has no 3-dart finish`);
+  assert.equal(checkout(2,1).map(t=>t.label).join(),'D1');assert.equal(checkout(1,3),null);
+  assert.equal(checkout(50,1).map(t=>t.label).join(),'Bull');
+  for(let n=2;n<=170;n++){const r=checkout(n,3);if(r){assert.equal(r.reduce((a,t)=>a+t.v,0),n);assert.equal(r[r.length-1].m,2)}}
+  assert.ok(checkout(60,1,'master'),'master out can finish on a treble');assert.ok(checkout(7,1,'straight'));
+});
+test('camera calibration maths: homography round trip',()=>{
+  const pts=[[0.5,0.15],[0.81,0.52],[0.49,0.9],[0.2,0.5]],H=homog(pts,CAL_BOARD),Hi=homog(CAL_BOARD,pts);
+  pts.forEach((p,i)=>{const b=hApply(H,p);assert.ok(Math.hypot(b[0]-CAL_BOARD[i][0],b[1]-CAL_BOARD[i][1])<1e-6)});
+  const q=hApply(Hi,hApply(H,[0.43,0.61]));assert.ok(Math.hypot(q[0]-0.43,q[1]-0.61)<1e-9);
+});
+test('fix-a-dart suggestions are the neighbours',()=>{
+  const s=nearby(mk(20,3)).map(t=>t.label);assert.ok(s.includes('20')&&s.includes('T1')&&s.includes('T5'),s.join());
+  assert.ok(!s.includes('T20'),'does not suggest the same dart');
+});
+test('impossible 3-dart totals are rejected',()=>{
+  for(const v of [163,166,169,172,173,175,176,178,179])assert.ok(IMPOSSIBLE.has(v));
+  for(let v=0;v<=180;v++){if(IMPOSSIBLE.has(v))continue;let ok=false;
+    const singles=[0,...Array.from({length:20},(_,i)=>[i+1,2*(i+1),3*(i+1)]).flat(),25,50];
+    outer:for(const a of singles)for(const b of singles){const c=v-a-b;if(singles.includes(c)){ok=true;break outer}}
+    assert.ok(ok,`${v} should be possible`)}
+});

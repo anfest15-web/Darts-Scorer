@@ -1,0 +1,26 @@
+# Darts scorer
+
+Scores darts automatically from a phone camera pointed at the board, or by hand. It runs as an app on Home Assistant.
+
+- Camera scoring with full-screen calibration that finds the board for you
+- Two-phone mode: one phone films the board, another phone or tablet keeps score
+- X01 (legs, sets, double/master/straight out, double in, handicaps), Cricket, Around the Clock, 121, Bob's 27, Shanghai, Killer, Halve-It, Count Up, JDC Challenge and more practice games
+- Computer opponent with 12 levels
+- Player profiles with averages, first 9, doubles %, heatmaps and match history, saved on the Home Assistant server
+- Score caller, light and dark themes, backup and restore
+
+## Install on Home Assistant
+1. Settings → Apps (Add-ons) → App store → ⋮ → Repositories → add `https://github.com/anfest15-web/darts-scorer`.
+2. Install **Darts scorer**, set your Home Assistant's IP address in its Configuration tab, and start it.
+3. Open `https://<that IP>:8443` on your phones, or put it behind a Cloudflare tunnel to port 8099.
+
+### Already installed as a local app?
+Update from the Home Assistant Terminal (your players and stats are kept):
+
+```
+curl -fsSL https://raw.githubusercontent.com/anfest15-web/darts-scorer/main/update-ha.sh | sh
+```
+
+## Developing
+- `darts_scorer/index.html`: the whole app in one page. `darts_scorer/server.js`: serves it, links the phones and stores players and games (no dependencies).
+- Tests (Node 22+): `npm test` runs the engine and server tests. `npm run test:e2e` runs the browser tests (needs Playwright). See [tests/README.md](tests/README.md).

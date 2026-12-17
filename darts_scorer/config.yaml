@@ -1,0 +1,20 @@
+name: Darts scorer
+version: "1.1.0"
+slug: darts_scorer
+description: Camera darts scorer page and the link between a camera phone and a scoreboard phone
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ports:
+  8099/tcp: 8099
+  8443/tcp: 8443
+ports_description:
+  8099/tcp: Plain http (for the Cloudflare tunnel)
+  8443/tcp: https with a home-made certificate (for use on your Wi-Fi)
+options:
+  lan_ip: "192.168.1.221"
+schema:
+  lan_ip: str

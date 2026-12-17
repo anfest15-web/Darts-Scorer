@@ -1,0 +1,84 @@
+// Integration tests for server.js: starts the real server on a spare port with its own data folder.
+// Run from the darts folder:  npm test
+'use strict';
+const test=require('node:test'),assert=require('assert'),{spawn}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path'),net=require('net'),http=require('http'),crypto=require('crypto');
+const {ROOT}=require('./helpers.js');
+const {startServer}=require('./server-helpers.js');
+
+function req(port,method,p,body,headers={}){return new Promise((res,rej)=>{const r=http.request({host:'127.0.0.1',port,method,path:p,headers,agent:false},x=>{const c=[];x.on('data',d=>c.push(d));x.on('end',()=>res({status:x.statusCode,headers:x.headers,text:Buffer.concat(c).toString('utf8')}))});
+  r.on('error',rej);if(Array.isArray(body)){(async()=>{for(const b of body){r.write(b);await new Promise(z=>setTimeout(z,20))}r.end()})()}else r.end(body)})}
+const J={'Content-Type':'application/json'};
+const player=(id,name,upd=1,extra={})=>({id,name,created:'2026-12-17',hidden:false,upd,...extra});
+const game=(id,pid,extra={})=>({id,date:'2026-12-17T10:00:00Z',mode:'x01',title:'501',done:true,upd:1,players:[{pid,name:'A',won:true,pts:501,darts:15}],turns:[{p:0,d:['T20','T20','T20'],t:180,r:321}],...extra});
+
+let tmp,srv;
+test.before(async()=>{tmp=fs.mkdtempSync(path.join(os.tmpdir(),'darts-test-'));srv=await startServer(tmp)});
+test.after(async()=>{await srv?.stop();fs.rmSync(tmp,{recursive:true,force:true})});
+
+test('serves the page and nothing else',async()=>{
+  const r=await req(srv.port,'GET','/');assert.equal(r.status,200);assert.match(r.text,/<script id="core">/);assert.equal(r.headers['x-content-type-options'],'nosniff');
+  for(const p of ['/server.js','/../server.js','/%2e%2e/server.js','/..%2fserver.js','/darts-data.json','/index.html/../server.js','/etc/passwd'])
+    assert.equal((await req(srv.port,'GET',p)).status,404,p);
+  assert.equal((await req(srv.port,'GET','/darts.crt')).status,404,'no certificate when running without https');
+  assert.equal((await req(srv.port,'POST','/','x')).status,405);
+});
+
+test('sync saves players and games, and ignores bad ones',async()=>{
+  const body=JSON.stringify({players:[player('pAAAA1','Andy'),{id:'../evil',name:'x'},{id:'pBBBB2',name:'   '},player('pCCCC3','<b>Bob</b>',1,{color:'red;x',merged:'../x'})],
+    games:[game('gAAAA1','pAAAA1'),{id:'bad id!',players:[{}]},{id:'gTOOMANY',players:Array(9).fill({name:'x'})}]});
+  const r=await req(srv.port,'POST','/api/sync',body,J);assert.equal(r.status,200);const d=JSON.parse(r.text);
+  assert.deepEqual(d.players.map(p=>p.id).sort(),['pAAAA1','pCCCC3']);
+  const bob=d.players.find(p=>p.id==='pCCCC3');assert.equal(bob.color,'');assert.equal(bob.merged,'');assert.equal(bob.name,'<b>Bob</b>','names are stored as text; the page escapes them');
+  assert.deepEqual(d.games.map(g=>g.id),['gAAAA1']);assert.equal(d.games[0].turns[0].t,180);
+  const saved=JSON.parse(fs.readFileSync(path.join(tmp,'darts-data.json'),'utf8'));assert.equal(saved.games.length,1);
+});
+
+test('newer edits win, older ones are ignored, deletes are kept',async()=>{
+  await req(srv.port,'POST','/api/sync',JSON.stringify({players:[player('pAAAA1','Andrew',5,{color:'#1f6fd1'})],games:[game('gAAAA1','pAAAA1',{upd:5,deleted:true})]}),J);
+  let d=JSON.parse((await req(srv.port,'POST','/api/sync',JSON.stringify({players:[player('pAAAA1','Old name',2)],games:[game('gAAAA1','pAAAA1',{upd:2})]}),J)).text);
+  const a=d.players.find(p=>p.id==='pAAAA1');assert.equal(a.name,'Andrew');assert.equal(a.color,'#1f6fd1');assert.equal(d.games[0].deleted,true);
+});
+
+test('accented names survive being split across network packets',async()=>{
+  const b=Buffer.from(JSON.stringify({players:[player('pJOSE01','José Müller',1)]}),'utf8');const cut=b.indexOf(Buffer.from('é'))+1; // split inside the é
+  const r=await req(srv.port,'POST','/api/sync',[b.subarray(0,cut),b.subarray(cut)],J);
+  assert.equal(JSON.parse(r.text).players.find(p=>p.id==='pJOSE01').name,'José Müller');
+});
+
+test('rejects bad requests without crashing',async()=>{
+  assert.equal((await req(srv.port,'POST','/api/sync','{not json',J)).status,400);
+  assert.equal((await req(srv.port,'POST','/api/sync','{}',{'Content-Type':'text/plain'})).status,415,'other websites cannot post as plain text');
+  const big='{"players":['+'"x",'.repeat(3_000_000)+'"x"]}';const r=await req(srv.port,'POST','/api/sync',big,J).catch(()=>({status:413}));assert.equal(r.status,413);
+  assert.equal((await req(srv.port,'GET','/api/nope')).status,404);
+  assert.equal((await req(srv.port,'GET','/api/data')).status,200,'still running');
+});
+
+test('data survives a restart, and an unreadable file is kept, not overwritten',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-test-'));let s=await startServer(dir);
+  await req(s.port,'POST','/api/sync',JSON.stringify({players:[player('pKEEP01','Keep')]}),J);
+  await req(s.port,'POST','/api/sync',JSON.stringify({players:[player('pKEEP02','Keep2')]}),J);await s.stop();
+  s=await startServer(dir);assert.equal(JSON.parse((await req(s.port,'GET','/api/data')).text).players.length,2);await s.stop();
+  fs.writeFileSync(path.join(dir,'darts-data.json'),'{"players":[{"id":"half');// e.g. power cut mid-write by another tool
+  s=await startServer(dir);const d=JSON.parse((await req(s.port,'GET','/api/data')).text);
+  assert.ok(fs.readdirSync(dir).some(f=>f.startsWith('darts-data.json.unreadable-')),'the broken file is kept aside');
+  assert.equal(d.players.length,1,'falls back to the last good copy (.bak)');await s.stop();fs.rmSync(dir,{recursive:true,force:true});
+});
+
+// ---- WebSocket relay ----
+function wsConnect(port,room){return new Promise((res,rej)=>{const w=new WebSocket(`ws://127.0.0.1:${port}/ws?room=${room}`);w.msgs=[];w.onmessage=e=>w.msgs.push(JSON.parse(e.data));w.onopen=()=>res(w);w.onerror=rej})}
+const until=async(f,ms=2000)=>{const t=Date.now();while(!f()){if(Date.now()-t>ms)throw new Error('timed out');await new Promise(r=>setTimeout(r,20))}};
+test('phones in the same room hear each other, other rooms do not',async()=>{
+  const a=await wsConnect(srv.port,'test1'),b=await wsConnect(srv.port,'TEST1'),c=await wsConnect(srv.port,'other');
+  await until(()=>a.msgs.some(m=>m.type==='peers'&&m.n===2));
+  a.send(JSON.stringify({type:'act',a:'next'}));await until(()=>b.msgs.some(m=>m.a==='next'));
+  await new Promise(r=>setTimeout(r,150));assert.ok(!c.msgs.some(m=>m.a==='next'));assert.ok(!a.msgs.some(m=>m.a==='next'),'no echo to sender');
+  const long='x'.repeat(100000);a.send(JSON.stringify({type:'state',pad:long}));await until(()=>b.msgs.some(m=>m.pad?.length===100000));
+  b.close();await until(()=>a.msgs.filter(m=>m.type==='peers').at(-1).n===1);a.close();c.close();
+});
+test('oversized or unmasked WebSocket frames are refused',async()=>{
+  // raw socket sending an unmasked frame (not a browser) gets dropped
+  await new Promise((res,rej)=>{const s=net.connect(srv.port,'127.0.0.1',()=>{s.write(`GET /ws?room=raw HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+    setTimeout(()=>s.write(Buffer.from([0x81,2,0x68,0x69])),100)});let got='';s.on('data',d=>got+=d);s.on('close',res);s.on('error',res);setTimeout(()=>rej(new Error('not closed; got '+JSON.stringify(got.slice(0,60))+' log '+srv.log.slice(-200))),3000)});
+  const a=await wsConnect(srv.port,'big');let closed=false;a.onclose=()=>closed=true;a.send('x'.repeat(600*1024));await until(()=>closed);
+  assert.equal((await req(srv.port,'GET','/api/data')).status,200,'server still fine');
+});
