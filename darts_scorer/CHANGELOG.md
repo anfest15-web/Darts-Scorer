@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4
+- The two-phone pairing panel and the phone pill only show when you choose a two-phone option.
+- Camera settings and camera help are hidden with No camera and on the scoreboard.
+
 ## 1.2.3
 - No-camera play fits on one screen with no scrolling (phones in portrait, tablets in landscape): compact scores, keypad always in reach.
 - The board is hidden in no-camera play; it only appears if you choose to tap a dart on it when fixing a dart.

@@ -285,17 +285,17 @@ ol{padding-left:20px}li{margin:4px 0}
     <label class="f">Caller volume <input type="range" id="sVol" min="0.1" max="1" step="0.1"></label>
   </div>
   <label class="ck"><input type="checkbox" id="sHints"> Show checkout suggestions</label>
+  <label class="ck"><input type="checkbox" id="sCall"> Call scores out loud on this phone</label>
   <div class="row"><button id="sTest">Test the caller</button></div>
-  <h3 class="mute" style="margin:14px 0 4px">Camera detection</h3>
+  <div id="camSet"><h3 class="mute" style="margin:14px 0 4px">Camera detection</h3>
   <label class="f">Sensitivity <input type="range" id="sThr" min="10" max="60" step="1"></label>
   <label class="f">Smallest dart size <input type="range" id="sMin" min="0.3" max="4" step="0.1"></label>
   <label class="f">Which end is the tip<select id="sTip"><option value="auto">Thinner end (flight is the fat end)</option><option value="inner">End nearer the bull</option><option value="lower">Lower end in the picture</option><option value="upper">Upper end in the picture</option></select></label>
-  <label class="ck"><input type="checkbox" id="sCall"> Call scores out loud on this phone</label>
   <label class="ck"><input type="checkbox" id="sAuto"> Next turn automatically when darts are pulled</label>
-  <label class="ck"><input type="checkbox" id="sMask"> Show what the camera sees changing (red)</label>
+  <label class="ck"><input type="checkbox" id="sMask"> Show what the camera sees changing (red)</label></div>
 </details>
-<details class="xtra">
-  <summary>How to set it up</summary>
+<details class="xtra" id="howto">
+  <summary>How to set up the camera</summary>
   <ol>
     <li>Fix the phone on a stand or tripod about 1 to 2 m from the board, a little to one side or below so you are not in the way. It must not move during the game.</li>
     <li>Light the board evenly. Shadows and flicker cause false darts.</li>
@@ -922,8 +922,8 @@ $('keypad').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('mD').onclick=()=>{mult=mult===2?1:2;render()};$('mT').onclick=()=>{mult=mult===3?1:3;render()};
 $('bMiss').onclick=()=>addThrow(mk(0,0));$('bUndo').onclick=()=>undo();$('bNext').onclick=()=>{nextTurn();ref=null};
 $('devMode').addEventListener('change',()=>{const v=$('devMode').value;
-  if(v.startsWith('solo')){cfg.cam=v==='solo-cam';LS.set('cfg',cfg);$('lRole').value='solo';$('bLink').click();if(G)render();toast(v==='solo-cam'?'One phone: start the camera when the phone is on its stand.':'No camera: enter scores with the buttons.');return}
-  $('lRole').value=v;$('link').open=true;$('link').scrollIntoView({behavior:'smooth',block:'start'});
+  if(v.startsWith('solo')){twoPick=false;cfg.cam=v==='solo-cam';LS.set('cfg',cfg);$('lRole').value='solo';$('bLink').click();if(G)render();toast(v==='solo-cam'?'One phone: start the camera when the phone is on its stand.':'No camera: enter scores with the buttons.');return}
+  twoPick=true;$('link').hidden=false;$('lRole').value=v;$('link').open=true;$('link').scrollIntoView({behavior:'smooth',block:'start'});
   $('lStat').textContent='Type the same room code on both phones, then tap Connect.'});
 const svg=$('board'),D=Math.PI/180;
 function sector(r1,r2,a1,a2){const p=(r,a)=>`${(r*Math.cos(a*D)).toFixed(2)} ${(-r*Math.sin(a*D)).toFixed(2)}`;
@@ -1005,13 +1005,18 @@ function fwd(m){if(!send({type:'act',...m}))toast('Not linked to the scoreboard 
 function sendState(){send({type:'state',G:{...G,hist:[]},canUndo:G.hist.length>0})}
 function netText(){const r={solo:'',cam:'Camera',board:'Scoreboard'}[role];if(!r)return'';
   return`${r} · room code ${room} · `+(!ws||ws.readyState!==1?'connecting…':peerN>0?(role==='cam'?'scoreboard linked':'camera linked'):(role==='cam'?'waiting for scoreboard':'waiting for camera'))}
+let twoPick=false;
 function netShow(){const t=netText(),ok=ws&&ws.readyState===1&&peerN>0;$('lStat').textContent=t||'One phone does everything.';
   const pl=$('net');pl.textContent=role==='solo'?'1 phone':(role==='cam'?'Camera':'Scoreboard')+(ok?' · linked ✓':' · not linked');pl.className='pill'+(role==='solo'?'':ok?' ok':' bad');
   const nc=role==='solo'&&cfg.cam===false;$('devMode').value=role==='solo'?(nc?'solo-nocam':'solo-cam'):role;
   if(nc){pl.textContent='No camera';if(live)stopCam()}
   $('cam').hidden=role==='board'||nc;document.body.classList.toggle('big',role==='board'||nc);document.body.classList.toggle('nocam',nc);
   if(role==='cam'&&!document.body.classList.contains('standoff'))document.body.classList.add('stand');if(role!=='cam')document.body.classList.remove('stand','standoff');
-  $('standMenu').hidden=role!=='cam';if(role==='cam')renderStand()}
+  $('standMenu').hidden=role!=='cam';if(role==='cam')renderStand();
+  // show only what fits this device's mode
+  if(role!=='solo')twoPick=false;
+  $('net').hidden=role==='solo';$('link').hidden=role==='solo'&&!twoPick;
+  $('camSet').hidden=nc||role==='board';$('howto').hidden=nc||role==='board'}
 function connect(){const gen=++wsGen;clearTimeout(wsTimer);if(ws){try{ws.close()}catch{}ws=null}peerN=0;
   if(role==='solo'){netShow();return}
   const host=relay||defRelay();if(!host){status('Enter the darts server address under Two phones.');netShow();return}

@@ -19,7 +19,7 @@ test.after(async()=>{await browser?.close();await srv?.stop();if(tmp)fs.rmSync(t
 async function page(opts={}){const ctx=await browser.newContext({viewport:opts.size||{width:390,height:844},acceptDownloads:true,hasTouch:true});const p=await ctx.newPage();
   p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
   await p.goto(base);await p.evaluate(c=>{localStorage.clear();if(c)localStorage.setItem('dartscam_calib',c)},opts.calib?calib:null);await p.reload();await p.waitForTimeout(400);
-  if(opts.role){await p.click('#link summary');await p.selectOption('#lRole',opts.role);await p.fill('#lRoom',opts.room||'e2e');await p.click('#bLink');await p.waitForTimeout(300)}
+  if(opts.role){if(!(await p.isVisible('#devMode')))await p.click('#setup summary');await p.selectOption('#devMode',opts.role);await p.fill('#lRoom',opts.room||'e2e');await p.click('#bLink');await p.waitForTimeout(300)}
   return p}
 const G=p=>p.evaluate(()=>{const g=__dbg.G;return{turn:g.turn.map(t=>t.label),cur:g.s.cur,rem:g.s.players.map(q=>q.rem),names:g.s.players.map(q=>q.name),over:!!g.s.over}});
 const cards=p=>p.evaluate(()=>[...document.querySelectorAll('#players .pl b')].map(x=>x.textContent));
@@ -119,6 +119,10 @@ test('"This phone is" switches between one phone, no camera and two phones',{ski
   const p=await page({role:'board'});assert.equal(await p.inputValue('#devMode'),'board');assert.ok(await p.locator('#cam').isHidden());
   await p.click('#bMenu').catch(()=>{});if(!(await p.isVisible('#devMode')))await p.click('#setup summary');
   await p.selectOption('#devMode','solo-cam');await p.waitForTimeout(300);
-  assert.equal(await p.textContent('#net'),'1 phone');assert.ok(await p.locator('#cam').isVisible(),'camera shown for one phone');
-  await p.selectOption('#devMode','solo-nocam');await p.waitForTimeout(200);assert.equal(await p.textContent('#net'),'No camera');assert.ok(await p.locator('#cam').isHidden());
+  assert.ok(await p.locator('#cam').isVisible(),'camera shown for one phone');
+  for(const id of ['#net','#link'])assert.ok(await p.locator(id).isHidden(),id+' hidden on one phone');
+  assert.equal(await p.$eval('#camSet',e=>e.hidden),false,'camera settings kept with a camera');
+  await p.selectOption('#devMode','solo-nocam');await p.waitForTimeout(200);
+  for(const id of ['#cam','#net','#link','#camSet','#howto'])assert.ok(await p.locator(id).isHidden(),id+' hidden with no camera');
+  await p.selectOption('#devMode','board');await p.waitForTimeout(200);assert.ok(await p.locator('#link').isVisible(),'pairing shown when two phones is chosen');
   assert.deepEqual(p.errors,[]);await p.context().close()});
