@@ -151,6 +151,25 @@ body.nocam #keypad button{min-height:54px;font:700 24px "Barlow Condensed",sans-
 body.nocam #keyrow span{display:none}
 body.nocam #board{max-width:min(460px,100%)}
 @media (orientation:landscape) and (min-width:600px){body.nocam.playing:not(.menu) #board{max-width:min(440px,44vh);margin-top:8px}}
+/* no camera, playing: everything on one screen, keypad at the bottom, board only when placing a dart */
+body.nocam.playing:not(.menu):not(.placing) #board{display:none}
+body.nocam.playing:not(.menu) header{padding:4px 12px;border-bottom-width:3px}body.nocam.playing:not(.menu) h1{font-size:19px}
+body.nocam.playing:not(.menu) main{padding:6px;gap:6px}
+body.nocam.playing:not(.menu) :is(#game,#manual){padding:8px}
+body.nocam.playing:not(.menu) #gbar{margin:0 0 4px}body.nocam.playing:not(.menu) #gbar button{min-height:32px}
+body.nocam.playing:not(.menu) .pl{padding:2px 8px}body.nocam.playing:not(.menu) .pl span{font-size:13px}
+body.nocam.playing:not(.menu) .pl b{font-size:30px}body.nocam.playing:not(.menu) .pl.cur b{font-size:52px}
+body.nocam.playing:not(.menu) #turn{margin-top:6px;gap:6px}body.nocam.playing:not(.menu) .chip{min-height:50px;font-size:30px}body.nocam.playing:not(.menu) #tot{font-size:32px}
+body.nocam.playing:not(.menu) #co{margin:4px 0 0;min-height:0}body.nocam.playing:not(.menu) #co b{font-size:24px;display:inline;margin-left:8px}
+body.nocam.playing:not(.menu) #banner{margin-top:2px;font-size:19px}body.nocam.playing:not(.menu) #toast{margin:0}
+body.nocam.playing:not(.menu) #game .row{margin-top:6px}body.nocam.playing:not(.menu) #game .row button{min-height:50px}
+body.nocam.playing:not(.menu) #keyrow{margin-top:0;gap:6px}body.nocam.playing:not(.menu) #keyrow button{min-height:44px}
+body.nocam.playing:not(.menu) #keypad{gap:5px;margin-top:6px}body.nocam.playing:not(.menu) #keypad button{min-height:48px}
+@media (max-height:700px){body.nocam.playing:not(.menu) #keypad button{min-height:42px}body.nocam.playing:not(.menu) .pl.cur b{font-size:44px}}
+@media (orientation:landscape) and (max-height:560px){body.nocam.playing:not(.menu) #keypad button{min-height:36px;font-size:20px}body.nocam.playing:not(.menu) #keyrow button{min-height:36px}
+  body.nocam.playing:not(.menu) .chip{min-height:42px}body.nocam.playing:not(.menu) #game .row button{min-height:42px}body.nocam.playing:not(.menu) #gTitle{display:none}}
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){body.nocam.playing:not(.menu) .pl.cur b{font-size:110px}body.nocam.playing:not(.menu) .pl b{font-size:56px}
+  body.nocam.playing:not(.menu) .chip{min-height:96px;font-size:48px}body.nocam.playing:not(.menu) #keypad button{min-height:88px;font-size:32px}body.nocam.playing:not(.menu) #keyrow button{min-height:64px;font-size:22px}}
 /* camera on its stand, landscape: picture on the left, status strip on the right */
 @media (orientation:landscape){
   body.stand #cam{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,30%);grid-auto-rows:min-content;align-content:start;overflow:auto}

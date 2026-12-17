@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+- No-camera play fits on one screen with no scrolling (phones in portrait, tablets in landscape): compact scores, keypad always in reach.
+- The board is hidden in no-camera play; it only appears if you choose to tap a dart on it when fixing a dart.
+
 ## 1.2.2
 - Game setup starts with "This phone or tablet is": one phone with camera, no camera, or two phones (scoreboard or camera). It replaces the separate camera tickbox, which was hidden on a phone set up as a scoreboard.
 
