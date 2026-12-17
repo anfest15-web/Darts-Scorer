@@ -10,7 +10,7 @@ Scores darts automatically from a phone camera pointed at the board, or by hand.
 - Score caller, light and dark themes, backup and restore
 
 ## Install on Home Assistant
-1. Settings → Apps (Add-ons) → App store → ⋮ → Repositories → add `https://github.com/anfest15-web/darts-scorer`.
+1. Settings → Apps (Add-ons) → App store → ⋮ → Repositories → add `https://github.com/anfest15-web/Darts-Scorer`.
 2. Install **Darts scorer**, set your Home Assistant's IP address in its Configuration tab, and start it.
 3. Open `https://<that IP>:8443` on your phones, or put it behind a Cloudflare tunnel to port 8099.
 
@@ -18,7 +18,7 @@ Scores darts automatically from a phone camera pointed at the board, or by hand.
 Update from the Home Assistant Terminal (your players and stats are kept):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/anfest15-web/darts-scorer/main/update-ha.sh | sh
+curl -fsSL https://raw.githubusercontent.com/anfest15-web/Darts-Scorer/main/update-ha.sh | sh
 ```
 
 ## Developing
