@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.6
+- X01 can now start from 101 or 201 as well.
+
 ## 1.2.5
 - Find board is much more reliable: it looks for the outer red/green ring with the treble ring inside it, checks the size, and never guesses when no board is in view.
 - Calibration shows "No dartboard found" when it can't see a board, plus a small picture of where the 4 points go and a tip to turn the phone sideways.

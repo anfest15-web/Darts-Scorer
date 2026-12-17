@@ -200,7 +200,7 @@ ol{padding-left:20px}li{margin:4px 0}
 <details id="setup">
   <summary>Game setup</summary>
   <label class="f" id="devL"><b>This phone or tablet is</b><select id="devMode"><option value="solo-cam">One phone: camera and scores</option><option value="solo-nocam">No camera: I'll enter scores by hand</option><option value="board">Two phones: the scoreboard</option><option value="cam">Two phones: the camera on the stand</option></select></label>
-  <label class="f">Game<select id="gMode"><option value="x01">X01 (301, 501, 701, 1001, custom)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><option value="killer">Killer</option><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
+  <label class="f">Game<select id="gMode"><option value="x01">X01 (101, 201, 301, 501, 701, 1001, custom)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><option value="killer">Killer</option><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
   <div id="picker"><div class="f"><span>Players in this game, in throwing order <small class="mute">(tap to take out)</small></span><div id="pSel" class="chips"></div></div>
   <div class="f"><span>Tap a saved player to add them</span><div id="pAll" class="chips"></div></div>
   <label class="f">New player's name<input id="pNew" placeholder="e.g. Andrew" maxlength="40" autocomplete="off"></label>
@@ -208,7 +208,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <label class="f">Computer opponent<select id="pBotL"></select></label>
   <div class="row"><button id="pBot">Add computer</button></div></div>
   <div data-m="x01" class="grid2">
-    <label class="f">Start score<select id="oStart"><option>301</option><option selected>501</option><option>701</option><option>1001</option><option value="custom">Custom</option></select></label>
+    <label class="f">Start score<select id="oStart"><option>101</option><option>201</option><option>301</option><option selected>501</option><option>701</option><option>1001</option><option value="custom">Custom</option></select></label>
     <label class="f" id="oCustomL">Custom start<input id="oCustom" type="number" inputmode="numeric" min="2" max="9999" value="501"></label>
     <label class="f">Checkout<select id="oOut"><option value="double">Double out</option><option value="master">Master out (double or treble)</option><option value="straight">Straight out</option></select></label>
     <label class="f">Legs to win a set<input id="oLegs" type="number" inputmode="numeric" min="1" max="21" value="1"></label>
