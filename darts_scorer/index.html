@@ -180,7 +180,7 @@ ol{padding-left:20px}li{margin:4px 0}
 <div id="menuTop"><button id="bBack" class="primary">Back to the game</button><button id="bCard">Scorecard / fix a turn</button><button id="bPlayers">Players in this game</button></div>
 <details id="setup">
   <summary>Game setup</summary>
-  <label class="ck" id="oCamL"><input type="checkbox" id="oCam"> Score with this phone's camera <small class="mute">(untick to score by hand: no camera)</small></label>
+  <label class="f" id="devL"><b>This phone or tablet is</b><select id="devMode"><option value="solo-cam">One phone: camera and scores</option><option value="solo-nocam">No camera: I'll enter scores by hand</option><option value="board">Two phones: the scoreboard</option><option value="cam">Two phones: the camera on the stand</option></select></label>
   <label class="f">Game<select id="gMode"><option value="x01">X01 (301, 501, 701, 1001, custom)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><option value="killer">Killer</option><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
   <div id="picker"><div class="f"><span>Players in this game, in throwing order <small class="mute">(tap to take out)</small></span><div id="pSel" class="chips"></div></div>
   <div class="f"><span>Tap a saved player to add them</span><div id="pAll" class="chips"></div></div>
@@ -902,7 +902,10 @@ $('keypad').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   addThrow(n===50?mk(25,2):n===25?mk(25,mult===1?1:2):mk(n,mult))});
 $('mD').onclick=()=>{mult=mult===2?1:2;render()};$('mT').onclick=()=>{mult=mult===3?1:3;render()};
 $('bMiss').onclick=()=>addThrow(mk(0,0));$('bUndo').onclick=()=>undo();$('bNext').onclick=()=>{nextTurn();ref=null};
-$('oCam').addEventListener('change',()=>{cfg.cam=$('oCam').checked;LS.set('cfg',cfg);netShow();render?.()});
+$('devMode').addEventListener('change',()=>{const v=$('devMode').value;
+  if(v.startsWith('solo')){cfg.cam=v==='solo-cam';LS.set('cfg',cfg);$('lRole').value='solo';$('bLink').click();if(G)render();toast(v==='solo-cam'?'One phone: start the camera when the phone is on its stand.':'No camera: enter scores with the buttons.');return}
+  $('lRole').value=v;$('link').open=true;$('link').scrollIntoView({behavior:'smooth',block:'start'});
+  $('lStat').textContent='Type the same room code on both phones, then tap Connect.'});
 const svg=$('board'),D=Math.PI/180;
 function sector(r1,r2,a1,a2){const p=(r,a)=>`${(r*Math.cos(a*D)).toFixed(2)} ${(-r*Math.sin(a*D)).toFixed(2)}`;
   return`M${p(r2,a1)}A${r2} ${r2} 0 0 1 ${p(r2,a2)}L${p(r1,a2)}A${r1} ${r1} 0 0 0 ${p(r1,a1)}Z`}
@@ -985,7 +988,7 @@ function netText(){const r={solo:'',cam:'Camera',board:'Scoreboard'}[role];if(!r
   return`${r} · room code ${room} · `+(!ws||ws.readyState!==1?'connecting…':peerN>0?(role==='cam'?'scoreboard linked':'camera linked'):(role==='cam'?'waiting for scoreboard':'waiting for camera'))}
 function netShow(){const t=netText(),ok=ws&&ws.readyState===1&&peerN>0;$('lStat').textContent=t||'One phone does everything.';
   const pl=$('net');pl.textContent=role==='solo'?'1 phone':(role==='cam'?'Camera':'Scoreboard')+(ok?' · linked ✓':' · not linked');pl.className='pill'+(role==='solo'?'':ok?' ok':' bad');
-  const nc=role==='solo'&&cfg.cam===false;$('oCamL').hidden=role!=='solo';$('oCam').checked=cfg.cam!==false;
+  const nc=role==='solo'&&cfg.cam===false;$('devMode').value=role==='solo'?(nc?'solo-nocam':'solo-cam'):role;
   if(nc){pl.textContent='No camera';if(live)stopCam()}
   $('cam').hidden=role==='board'||nc;document.body.classList.toggle('big',role==='board'||nc);document.body.classList.toggle('nocam',nc);
   if(role==='cam'&&!document.body.classList.contains('standoff'))document.body.classList.add('stand');if(role!=='cam')document.body.classList.remove('stand','standoff');

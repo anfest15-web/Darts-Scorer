@@ -39,7 +39,7 @@ test('two phones: the camera scores darts and either phone can fix them',{skip},
   assert.deepEqual([...board.errors,...cam.errors],[]);await board.context().close();await cam.context().close()});
 
 test('one phone: typed scores, busts, impossible totals and checkout questions',{skip},async()=>{
-  const p=await page();await p.uncheck('#oCam');await p.selectOption('#oStart','custom');await p.fill('#oCustom','101');await p.click('#bNew');
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await p.selectOption('#oStart','custom');await p.fill('#oCustom','101');await p.click('#bNew');
   await typeScore(p,60);assert.match(await p.textContent('#turn'),/Typed: 60/);await p.click('#bNext');
   await p.click('#bType');for(const k of '179')await p.click(`#tsKeys [data-k="${k}"]`);await p.click('#tsKeys [data-k="ok"]');
   assert.match(await p.textContent('#tsMsg'),/isn't possible/);await p.click('#tsClose');await p.click('#bNext');
@@ -48,7 +48,7 @@ test('one phone: typed scores, busts, impossible totals and checkout questions',
   assert.match(await p.textContent('#banner'),/checks out in 5 darts/);assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('no camera: keypad and board entry, and the setting is remembered',{skip},async()=>{
-  const p=await page();await p.uncheck('#oCam');await p.click('#bNew');
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await p.click('#bNew');
   assert.ok(await p.locator('#cam').isHidden());await p.click('#mT');await p.click('#keypad button:text-is("20")');await p.click('#keypad button:text-is("Bull")');
   assert.deepEqual((await G(p)).turn,['T20','Bull']);await p.reload();await p.waitForTimeout(300);
   assert.ok(await p.evaluate(()=>document.body.classList.contains('nocam')));assert.deepEqual((await G(p)).turn,['T20','Bull'],'game resumed after reload');
@@ -63,7 +63,7 @@ test('clean game screen, menu, and changing players mid-game',{skip},async()=>{
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('scorecard fix, rematch, history, delete and backup',{skip},async()=>{
-  const p=await page();await p.uncheck('#oCam');await p.click('#pSel button');await p.click('#pSel button');
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await p.click('#pSel button');await p.click('#pSel button');
   for(const n of ['Andy','Bob']){await p.fill('#pNew',n);await p.click('#pAdd')}
   await p.selectOption('#oStart','custom');await p.fill('#oCustom','101');await p.fill('#hcBox input[data-i="1"]','61');await p.dispatchEvent('#hcBox input[data-i="1"]','change');
   await p.click('#bNew');assert.deepEqual(await cards(p),['101','61'],'handicap start');
@@ -114,3 +114,11 @@ test('a new, empty server gets the stats a phone already has',{skip},async()=>{
   await p.evaluate(d=>{localStorage.clear();localStorage.setItem('dartscam_pdata',JSON.stringify(d))},data);await p.reload();await p.waitForTimeout(1200);
   const got=await (await p.request.get(url+'api/data')).json();assert.equal(got.players[0]?.name,'Mover');assert.equal(got.games.length,1);
   await ctx.close();await s2.stop();fs.rmSync(dir,{recursive:true,force:true})});
+
+test('"This phone is" switches between one phone, no camera and two phones',{skip},async()=>{
+  const p=await page({role:'board'});assert.equal(await p.inputValue('#devMode'),'board');assert.ok(await p.locator('#cam').isHidden());
+  await p.click('#bMenu').catch(()=>{});if(!(await p.isVisible('#devMode')))await p.click('#setup summary');
+  await p.selectOption('#devMode','solo-cam');await p.waitForTimeout(300);
+  assert.equal(await p.textContent('#net'),'1 phone');assert.ok(await p.locator('#cam').isVisible(),'camera shown for one phone');
+  await p.selectOption('#devMode','solo-nocam');await p.waitForTimeout(200);assert.equal(await p.textContent('#net'),'No camera');assert.ok(await p.locator('#cam').isHidden());
+  assert.deepEqual(p.errors,[]);await p.context().close()});

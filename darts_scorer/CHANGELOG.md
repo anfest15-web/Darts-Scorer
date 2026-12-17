@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+- Game setup starts with "This phone or tablet is": one phone with camera, no camera, or two phones (scoreboard or camera). It replaces the separate camera tickbox, which was hidden on a phone set up as a scoreboard.
+
 ## 1.2.1
 - The menu shows the version number.
 - If the app is updated while a phone has the page open, a yellow bar offers to reload it.
