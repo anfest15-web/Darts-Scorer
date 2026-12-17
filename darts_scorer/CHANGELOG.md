@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+- The menu shows the version number.
+- If the app is updated while a phone has the page open, a yellow bar offers to reload it.
+- Browsers and Cloudflare are told never to keep an old copy of the page.
+
 ## 1.2.0
 - Moving to this app (or after a server reset), phones send the players and stats they have saved, so nothing is lost.
 

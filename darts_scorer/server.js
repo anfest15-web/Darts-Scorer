@@ -36,6 +36,7 @@ function saveDb() {
   if (fs.existsSync(DATA_FILE)) { try { fs.copyFileSync(DATA_FILE, DATA_FILE + '.bak'); } catch {} }
   fs.renameSync(tmp, DATA_FILE);
 }
+const APP_VERSION = String(process.env.APP_VERSION || 'dev').replace(/[^0-9A-Za-z._-]/g, '').slice(0, 20) || 'dev';
 const MAX_PLAYERS = 2000, MAX_GAMES = 100000, MAX_BODY = 10 * 1024 * 1024;
 const ID = /^[A-Za-z0-9_-]{4,40}$/;
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -79,6 +80,7 @@ function sync(body) {
 function api(req, res, p) {
   const out = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(obj)); };
   if (p === '/api/data' && req.method === 'GET') return out(200, db);
+  if (p === '/api/version' && req.method === 'GET') return out(200, { version: APP_VERSION });
   if (p === '/api/sync' && req.method === 'POST') {
     // Only JSON: a web page on another site cannot send this without the browser asking first, and we never say yes.
     if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) { req.resume(); return out(415, { error: 'send JSON' }); }
@@ -111,8 +113,10 @@ function page(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   fs.readFile(path.join(DIR, 'index.html'), (err, buf) => {
     if (err) { res.writeHead(500); return res.end('index.html missing'); }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
-    res.end(buf);
+    // Stamp the version into the page, and tell browsers and Cloudflare never to keep an old copy.
+    const html = buf.toString('utf8').replace(/__APP_VERSION__/g, APP_VERSION);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+    res.end(req.method === 'HEAD' ? undefined : html);
   });
 }
 

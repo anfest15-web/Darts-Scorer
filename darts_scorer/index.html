@@ -65,6 +65,7 @@ body.playing:not(.menu):not(.over) #stats{display:none!important}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:38px;height:38px;min-height:38px;border-radius:50%;padding:0}.sw button.on{outline:3px solid var(--ink);outline-offset:2px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .filt{display:flex;gap:8px;flex-wrap:wrap}.filt select{flex:1}
+#newVer{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffd21f;color:#111;border-radius:10px;padding:8px 12px;font-weight:600}#newVer[hidden]{display:none}
 #gbar{display:flex;gap:8px;justify-content:flex-end;margin:0 0 6px}#gbar button{padding:6px 14px;min-height:36px}body:not(.playing) #gbar,body.menu #gbar{display:none}
 .plist{display:flex;flex-direction:column;gap:6px}.plist div{display:flex;align-items:center;gap:8px;background:rgb(255 255 255/.05);border-radius:10px;padding:6px 10px}.plist span{flex:1}
 #sheet,#psheet,#tsheet,#csheet,#esheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
@@ -175,6 +176,7 @@ ol{padding-left:20px}li{margin:4px 0}
 <body>
 <header><h1>Darts auto-scorer</h1><button class="pill" id="net">1 phone</button></header>
 <main>
+<div id="newVer" hidden role="status"><span>A new version of the darts app is ready.</span><button id="bReload" class="primary">Reload now</button></div>
 <div id="menuTop"><button id="bBack" class="primary">Back to the game</button><button id="bCard">Scorecard / fix a turn</button><button id="bPlayers">Players in this game</button></div>
 <details id="setup">
   <summary>Game setup</summary>
@@ -284,6 +286,7 @@ ol{padding-left:20px}li{margin:4px 0}
     <li>The live camera only works when this page is opened from an https address (for example from Home Assistant at /local/darts/index.html). Where it is blocked, use <b>Take photo</b> after each dart instead, keeping the phone in the same place.</li>
   </ol>
 </details>
+<p id="verLine" class="mute xtra" style="text-align:center;margin:4px 0 12px">Darts scorer version <span id="appVer"></span></p>
 </main>
 
 <div id="csheet" class="sheetbg" hidden role="dialog" aria-modal="true" aria-labelledby="csTitle"><div class="sh">
@@ -1174,6 +1177,10 @@ $('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   let np=0,ng=0;const mg=(list,pend,x)=>{if(!x?.id)return 0;const i=list.findIndex(q=>q.id===x.id);if(i>=0&&(+x.upd||0)<=(+list[i].upd||0))return 0;if(i<0)list.push(x);else list[i]=x;pend.push(x);return 1};
   for(const p of d.players)np+=mg(PS.data.players,PS.pend.players,p);for(const g of d.games)ng+=mg(PS.data.games,PS.pend.games,g);
   psSave();await psync();renderPicker();renderProfiles();toast(`Restored ${np} player${np===1?'':'s'} and ${ng} game${ng===1?'':'s'}.`)};
+/* version: shown in the menu; if the server has a newer one, offer a reload */
+const APP_VERSION='__APP_VERSION__'.startsWith('__')?'preview':'__APP_VERSION__';$('appVer').textContent=APP_VERSION;
+async function checkVersion(){const b=apiBase();if(!b||APP_VERSION==='preview')return;try{const r=await fetch(b+'/api/version',{cache:'no-store'});const v=(await r.json()).version;if(v&&v!==APP_VERSION)$('newVer').hidden=false}catch{}}
+$('bReload').onclick=()=>location.reload();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setInterval(checkVersion,5*60e3);setTimeout(checkVersion,3000);
 $('hHist').onclick=()=>{profView='__hist';renderProfiles()};
 $('profiles').addEventListener('toggle',()=>{if($('profiles').open)psync()});
 $('gMode').onchange=showOpts;$('oStart').onchange=showOpts;

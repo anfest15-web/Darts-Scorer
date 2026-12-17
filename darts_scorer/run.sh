@@ -9,5 +9,5 @@ if [ ! -f /data/cert.pem ] || [ "$(cat /data/cert.ip 2>/dev/null)" != "$IP" ]; t
   echo "$IP" > /data/cert.ip
 fi
 bashio::log.info "Open https://${IP}:8443 on your phones (or your Cloudflare address)"
-export CERT_DIR=/data DATA_DIR=/data HTTPS_PORT=8443 HTTP_PORT=8099
+export APP_VERSION="$(bashio::addon.version)" CERT_DIR=/data DATA_DIR=/data HTTPS_PORT=8443 HTTP_PORT=8099
 exec node /app/server.js

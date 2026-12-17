@@ -82,3 +82,8 @@ test('oversized or unmasked WebSocket frames are refused',async()=>{
   const a=await wsConnect(srv.port,'big');let closed=false;a.onclose=()=>closed=true;a.send('x'.repeat(600*1024));await until(()=>closed);
   assert.equal((await req(srv.port,'GET','/api/data')).status,200,'server still fine');
 });
+
+test('reports its version and stamps it into the page, never cached',async()=>{
+  const v=JSON.parse((await req(srv.port,'GET','/api/version')).text).version;assert.equal(v,'dev');
+  const r=await req(srv.port,'GET','/');assert.match(r.text,/const APP_VERSION='dev'/);assert.ok(!r.text.includes('__APP_VERSION__'));assert.match(r.headers['cache-control'],/no-store/);
+});
