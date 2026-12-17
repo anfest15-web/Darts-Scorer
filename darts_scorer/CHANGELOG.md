@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.7
+- Settings: choose a Male or Female caller voice. It picks a UK English voice of that kind when the phone has one; otherwise it makes the default voice deeper or higher and says so.
+
 ## 1.2.6
 - X01 can now start from 101 or 201 as well.
 

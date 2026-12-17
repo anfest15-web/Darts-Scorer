@@ -281,7 +281,9 @@ ol{padding-left:20px}li{margin:4px 0}
   <summary>Settings</summary>
   <div class="grid2">
     <label class="f">Look<select id="sTheme"><option value="auto">Match the device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    <label class="f">Caller voice<select id="sVoice"><option value="">Default voice</option></select></label>
+    <label class="f">Caller voice<select id="sGender"><option value="female">Female</option><option value="male">Male</option></select></label>
+    <label class="f">Exact voice (optional)<select id="sVoice"><option value="">Pick for me</option></select></label>
+    <p class="mute" id="vNote" hidden style="grid-column:1/-1;margin:0"></p>
     <label class="f">Caller volume <input type="range" id="sVol" min="0.1" max="1" step="0.1"></label>
   </div>
   <label class="ck"><input type="checkbox" id="sHints"> Show checkout suggestions</label>
@@ -915,7 +917,15 @@ function renderStand(s,ended){if(role!=='cam'||!G)return;if(!s){const r=pv();s=r
     `${esc(p.name)} · ${esc(c.big)}<small>${esc(darts)} · turn ${G.turn.reduce((a,t)=>a+t.v,0)}${ended?' · pull your darts':''}</small>`}
 let lastCall=null,callReady=false;
 const sayLabel=t=>t.tot?String(t.v||'No score'):t.n===0?'miss':t.n===25?(t.m===2?'bullseye':'25'):(t.m===3?'treble ':t.m===2?'double ':'')+t.n;
-function say(txt){if(!cfg.call||role==='cam'||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';u.rate=1.02;u.volume=+cfg.vol||1;const v=speechSynthesis.getVoices().find(v=>v.voiceURI===cfg.voice);if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch{}}
+const V_F=/female|woman|libby|sonia|hazel|susan|serena|kate|fiona|moira|tessa|karen|samantha|victoria|zira|jenny|aria|emma|amy|olivia|mia|-x-(gba|gbc|gbg|sfg|tpf|tpc|iog)/i,
+  V_M=/\bmale\b|\bman\b|ryan|thomas|george|daniel|arthur|oliver|alex|fred|david|mark|guy|james|-x-(gbb|gbd|iom|iol|tpd|rjs)/i;
+function voiceGender(v){const n=v.name+' '+v.voiceURI;return V_F.test(n)?'female':V_M.test(n)?'male':''}
+// the voice to use: the exact one picked, else an English voice of the chosen kind (UK first), else none (pitch is changed instead)
+function pickVoice(){const vs=window.speechSynthesis?speechSynthesis.getVoices():[];const ex=cfg.voice&&vs.find(v=>v.voiceURI===cfg.voice);if(ex)return{v:ex,exact:true};
+  const g=cfg.gender||'female',en=vs.filter(v=>/^en/i.test(v.lang)),rank=v=>(/^en[-_]GB/i.test(v.lang)?0:/^en[-_](IE|AU|NZ)/i.test(v.lang)?1:2)+(v.localService?0:.5);
+  const m=en.filter(v=>voiceGender(v)===g).sort((a,b)=>rank(a)-rank(b));return{v:m[0]||null,exact:false}}
+function say(txt){if(!cfg.call||role==='cam'||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';u.rate=1.02;u.volume=+cfg.vol||1;
+  const {v,exact}=pickVoice();if(v){u.voice=v;u.lang=v.lang}if(!exact&&!v)u.pitch=(cfg.gender||'female')==='male'?.75:1.3;speechSynthesis.speak(u)}catch{}}
 function caller(s,ended){if(!G)return;const key=G.hist.length+'|'+G.turn.map(t=>t.label).join(',')+'|'+ended+'|'+!!s.over;
   if(!callReady){lastCall=key;callReady=true;return}if(key===lastCall)return;const prevKey=lastCall;lastCall=key;
   if(s.over&&s.winner!=null){say(`Game shot. ${s.players[s.winner].name} wins`);return}
@@ -1227,9 +1237,10 @@ $('esSave').onclick=()=>{let turn=eD.filter(Boolean);const tv=$('esTot').value;
 /* settings */
 function applyTheme(){if(cfg.theme==='light'||cfg.theme==='dark')document.documentElement.dataset.theme=cfg.theme;else delete document.documentElement.dataset.theme}
 function fillVoices(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
-  $('sVoice').innerHTML='<option value="">Default voice</option>'+vs.map(v=>`<option value="${esc(v.voiceURI)}"${v.voiceURI===cfg.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}
+  $('sVoice').innerHTML='<option value="">Pick for me</option>'+vs.map(v=>{const g=voiceGender(v);return`<option value="${esc(v.voiceURI)}"${v.voiceURI===cfg.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)}${g?', '+g:''})</option>`}).join('');
+  const {v,exact}=pickVoice(),n=$('vNote');n.hidden=exact||!!v||!vs.length;n.textContent=`This phone has no ${cfg.gender||'female'} English voice, so the default voice is made ${(cfg.gender||'female')==='male'?'deeper':'higher'} instead. You can add voices in Android Settings › Text-to-speech.`}
 fillVoices();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=fillVoices;
-bindCfg('sTheme','theme');bindCfg('sVol','vol','value',Number);bindCfg('sHints','hints','checked');bindCfg('sVoice','voice');
+bindCfg('sTheme','theme');bindCfg('sVol','vol','value',Number);bindCfg('sHints','hints','checked');bindCfg('sVoice','voice');$('sGender').value=cfg.gender||'female';$('sGender').addEventListener('change',()=>{cfg.gender=$('sGender').value;cfg.voice='';LS.set('cfg',cfg);fillVoices();$('sTest').click()});$('sVoice').addEventListener('change',fillVoices);
 $('sTheme').addEventListener('change',applyTheme);$('sHints').addEventListener('change',()=>G&&render());applyTheme();
 $('sTest').onclick=()=>{const c=cfg.call;cfg.call=true;say('One hundred and eighty!');cfg.call=c};
 /* backup and restore */
@@ -1256,7 +1267,7 @@ function start(d){G=d?.G||LS.get('game',null);if(G&&!G.s)G=null;
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 connect();
 requestAnimationFrame(draw);
-window.__dbg={af:c=>autoFind(c),cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
+window.__dbg={af:c=>autoFind(c),pv:()=>pickVoice(),fv:()=>fillVoices(),get cfg(){return cfg},cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
 }
 </script>
 </body>
