@@ -105,3 +105,12 @@ test('layouts: phone and tablet, portrait and landscape, no errors',{skip},async
     const p=await page({size});await p.click('#bNew');await typeScore(p,45);
     const over=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);assert.ok(!over,`no sideways scrolling at ${size.width}x${size.height}`);
     assert.deepEqual(p.errors,[]);await p.context().close()}});
+
+test('a new, empty server gets the stats a phone already has',{skip},async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-e2e-new-'));
+  const s2=await startServer(dir);const url=`http://127.0.0.1:${s2.port}/`;
+  const ctx=await browser.newContext();const p=await ctx.newPage();await p.goto(url);
+  const data={players:[{id:'pMOVE001',name:'Mover',created:'2026-12-17',hidden:false,upd:1}],games:[{id:'gMOVE001',date:'2026-12-17T10:00:00Z',mode:'x01',title:'501',done:true,upd:1,players:[{pid:'pMOVE001',name:'Mover',won:true,pts:501,darts:18}],turns:[]}]};
+  await p.evaluate(d=>{localStorage.clear();localStorage.setItem('dartscam_pdata',JSON.stringify(d))},data);await p.reload();await p.waitForTimeout(1200);
+  const got=await (await p.request.get(url+'api/data')).json();assert.equal(got.players[0]?.name,'Mover');assert.equal(got.games.length,1);
+  await ctx.close();await s2.stop();fs.rmSync(dir,{recursive:true,force:true})});

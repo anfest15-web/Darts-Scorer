@@ -1021,7 +1021,11 @@ const psSave=()=>{LS.set('pdata',PS.data);LS.set('ppend',PS.pend)};
 function apiBase(){const h=relay||defRelay();return h?location.protocol+'//'+h:null}
 async function psync(){if(syncing)return syncing;const b=apiBase();
   syncing=(async()=>{if(b){try{const r=await fetch(b+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(PS.pend)});
-      if(!r.ok)throw 0;const d=await r.json();if(Array.isArray(d.players)&&Array.isArray(d.games)){PS.data=d;PS.pend={players:[],games:[]};PS.online=true}}catch{PS.online=false}}
+      if(!r.ok)throw 0;let d=await r.json();
+      // A new or wiped server: send it everything this phone has, so nobody's stats are lost.
+      if(Array.isArray(d.players)&&!d.players.length&&!d.games?.length&&(PS.data.players.length||PS.data.games.length)){
+        const r2=await fetch(b+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({players:PS.data.players,games:PS.data.games})});if(!r2.ok)throw 0;d=await r2.json();setTimeout(()=>toast('Copied the players and stats saved on this phone to the server.'),300)}
+      if(Array.isArray(d.players)&&Array.isArray(d.games)){PS.data=d;PS.pend={players:[],games:[]};PS.online=true}}catch{PS.online=false}}
     else PS.online=false;psSave();renderPicker();renderProfiles()})();
   try{await syncing}finally{syncing=null}}
 const pColor=id=>id&&PS.data.players.find(q=>q.id===id)?.color||'';
