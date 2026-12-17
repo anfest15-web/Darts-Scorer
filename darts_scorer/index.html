@@ -137,7 +137,7 @@ body.calib #cam{position:fixed;inset:0;z-index:20;border:0;border-radius:0;paddi
 body.calib #cam>*:not(#stage):not(#calTop):not(#calRow){display:none!important}
 body.calib #stage{flex:1;border-radius:0;display:flex;min-height:0}
 body.calib #view{width:100%!important;height:100%!important;max-height:none!important;max-width:none!important;object-fit:contain;touch-action:none}
-#calTop{padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:#111;border-bottom:3px solid var(--red)}
+#calTop{display:flex;gap:12px;align-items:flex-start}#calTop[hidden]{display:none}#calPic{flex:0 0 auto;width:104px;height:104px}@media (orientation:portrait){#calTop{height:calc(172px + env(safe-area-inset-top));overflow:auto}#calMsg{min-height:0}}#calTop{padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:#111;border-bottom:3px solid var(--red)}
 #calStep{display:block;font:700 24px/1.15 "Barlow Condensed",sans-serif}#calMsg{display:block;color:#cfc8b4;font-size:15px;line-height:1.4;min-height:5.6em}
 body.calib #calRow{margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#111;display:flex;flex-wrap:wrap;gap:6px}
 body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1 0 auto;min-height:48px}body.calib #calRow .primary{background:var(--red);border-color:var(--red);flex:2 0 auto}
@@ -269,7 +269,7 @@ ol{padding-left:20px}li{margin:4px 0}
       <button id="bStop">Stop camera</button>
     </div>
   </details>
-  <div id="calTop" hidden><b id="calStep"></b><span id="calMsg"></span></div>
+  <div id="calTop" hidden><svg id="calPic" viewBox="-62 -62 124 124" aria-hidden="true"></svg><div><b id="calStep"></b><span id="calMsg"></span></div></div>
   <div class="row" id="calRow" hidden><button id="bCalUndo">↶ Undo</button><button id="bCalRedo">↷ Redo</button><button id="bCalAuto">Find board</button><button id="bZoomOut" aria-label="Zoom out">−</button><button id="bZoomIn" aria-label="Zoom in">＋</button><button id="bCalClear">Start again</button><button id="bCalCancel">Cancel</button><button id="bCalSave" class="primary">Save</button></div>
 </section>
 <section id="manual" aria-label="Manual entry">
@@ -679,31 +679,68 @@ function buildMask(){if(!proc)return;mask=new Uint8Array(pw*ph);
   scale=(d(p[0],p[2])+d(p[1],p[3]))/680}
 const CAL_TXT=['20 (top)','6 (right)','3 (bottom)','11 (left)'];
 let Z=1,zc=[.5,.5],undoS=[],redoS=[],pinch=null;const ptrs=new Map();
-function calHint(){const n=calPts.length;
-  $('calStep').textContent=n<4?`Point ${n+1} of 4: the ${CAL_TXT[n]}`:'Check the yellow lines';
-  $('calMsg').textContent=n<4?`Tap where the outside edge of the double ring (the outer red/green band) crosses the middle of the ${CAL_TXT[n].split(' ')[0]}. Drag to fine-tune; the magnifier shows where your finger is.`:'The yellow lines should sit on the wires of the board. Drag any red point to adjust, then tap Save.';
+let calFound=null;
+function calPicDraw(n){let h='<circle r="58" fill="#111"/><circle r="50" fill="none" stroke="#c8102e" stroke-width="6"/><circle r="50" fill="none" stroke="#0b7a3e" stroke-width="6" stroke-dasharray="7.85 7.85"/><circle r="47" fill="#e8dcc0"/><circle r="31" fill="none" stroke="#c8102e" stroke-width="4"/><circle r="31" fill="none" stroke="#0b7a3e" stroke-width="4" stroke-dasharray="4.87 4.87"/><circle r="6" fill="#0b7a3e"/><circle r="3" fill="#c8102e"/>';
+  [[0,-53,'20'],[53,0,'6'],[0,53,'3'],[-53,0,'11']].forEach(([x,y,t],i)=>{const on=i===n,done=i<n;
+    h+=`<circle cx="${x}" cy="${y}" r="${on?11:8}" fill="${on?'#ffd21f':done?'#2bb24c':'#fff'}" stroke="#111" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="${on?12:10}" font-weight="700" fill="#111">${i+1}</text>`});
+  $('calPic').innerHTML=h}
+function calHint(){const n=calPts.length,port=freeze&&freeze.height>freeze.width;calPicDraw(n);
+  $('calStep').textContent=n<4?(calFound==='none'&&n===0?'No dartboard found':`Tap point ${n+1} of 4: the ${CAL_TXT[n]}`):(calFound==='found'?'Board found: check the yellow outline':'Check the yellow outline');
+  $('calMsg').textContent=(n<4?(calFound==='none'&&n===0?'Point the camera at the board and tap Find board, or tap the 4 points in the picture yourself, starting with the top of the 20.':
+      `Tap the outside edge of the red and green ring, in the middle of the ${CAL_TXT[n].split(' ')[0]}, like point ${n+1} in the picture.`)
+    :'The yellow outline should sit on the outside edge of the board’s red and green ring. If it does, tap Save. If not, drag the red dots.')
+    +(port?' Tip: turn the phone sideways so the board fills more of the picture.':'');
   $('bCalUndo').disabled=!undoS.length;$('bCalRedo').disabled=!redoS.length;$('bZoomOut').disabled=Z<=1;$('bZoomIn').disabled=Z>=4;$('bCalSave').disabled=n<4}
 function calSnap(){undoS.push(calPts.map(p=>[...p]));if(undoS.length>60)undoS.shift();redoS=[]}
 function zoomTo(z,c){Z=Math.max(1,Math.min(4,z));const h=.5/Z;zc=[Math.max(h,Math.min(1-h,(c||zc)[0])),Math.max(h,Math.min(1-h,(c||zc)[1]))];calHint()}
 function nextGuess(){const n=calPts.length;if(n>=4||n<2)return null;const c=[(calPts[0][0]+calPts[n-1][0])/2,(calPts[0][1]+calPts[n-1][1])/2];return c}
 /* first guess at the board: find the red and green rings and take their outer edge straight up, right, down and left of the centre */
-function autoFind(){if(!freeze)return null;const W=320,Hh=Math.round(W*freeze.height/freeze.width),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;
-  const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(freeze,0,0,W,Hh);const d=x.getImageData(0,0,W,Hh).data,m=new Uint8Array(W*Hh);let xs=[],ys=[];
+function autoFind(src){src=src||freeze;if(!src)return null;const W=320,Hh=Math.round(W*src.height/src.width),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;
+  const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,W,Hh);const d=x.getImageData(0,0,W,Hh).data,m=new Uint8Array(W*Hh);let xs=[],ys=[];
   for(let i=0,j=0;i<d.length;i+=4,j++){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-    if(mx>60&&mx-mn>mx*.42&&((r===mx&&r>g*1.5)||(g===mx&&g>r*1.2&&g>b*1.05))){m[j]=1;xs.push(j%W);ys.push(j/W|0)}}
-  if(xs.length<200)return null;const med=a=>a.sort((p,q)=>p-q)[a.length>>1];let cx=med(xs.slice()),cy=med(ys.slice());
-  const ray=(dx,dy)=>{let last=null,gap=0;for(let t=1;t<W;t++){const maxGap=Math.max(W*.2,t*.6);const px=Math.round(cx+dx*t),py=Math.round(cy+dy*t);if(px<0||py<0||px>=W||py>=Hh)break;
-      let hit=0;for(let k=-1;k<=1&&!hit;k++){const qx=px+(dy?k:0),qy=py+(dx?k:0);if(qx>=0&&qy>=0&&qx<W&&qy<Hh&&m[qy*W+qx])hit=1}
-      if(hit){last=[px,py];gap=0}else if(last&&++gap>maxGap)break}return last};
-  for(let it=0;it<2;it++){const L=ray(-1,0),R=ray(1,0),U=ray(0,-1),D=ray(0,1);if(!L||!R||!U||!D)return null;cx=(L[0]+R[0])/2;cy=(U[1]+D[1])/2}
-  const U=ray(0,-1),R=ray(1,0),D=ray(0,1),L=ray(-1,0);if(!U||!R||!D||!L)return null;
-  const pts=[U,R,D,L].map(([px,py])=>[(px+.5)/W,(py+.5)/Hh]);if(Math.abs(pts[1][0]-pts[3][0])<.1||Math.abs(pts[2][1]-pts[0][1])<.1)return null;return pts}
+    if(mx>45&&mx-mn>mx*.4&&((r===mx&&r>g*1.6&&r>b*1.3)||(g===mx&&g>r*1.25&&g>b*1.05))){m[j]=1;xs.push(j%W);ys.push(j/W|0)}}
+  {const m2=new Uint8Array(W*Hh);xs=[];ys=[];for(let y=1;y<Hh-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x;if(!m[j])continue;let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)n+=m[j+dy*W+dx];if(n>=4){m2[j]=1;xs.push(x);ys.push(y)}}m.set(m2)}
+  const minD=Math.min(W,Hh);if(xs.length<minD*3)return null;
+  const med=a=>a.sort((p,q)=>p-q)[a.length>>1];let cx,cy;
+  // coloured runs along a ray from the centre: [start,end] distances
+  const runs=(dx,dy)=>{const out=[];let st=-1,gap=0,last=-1;for(let t=0;;t++){const px=Math.round(cx+dx*t),py=Math.round(cy+dy*t);const inF=px>=0&&py>=0&&px<W&&py<Hh;
+      const hit=inF&&(m[py*W+px]||(px+1<W&&m[py*W+px+1])||(py+1<Hh&&m[(py+1)*W+px]));
+      if(hit){if(st<0)st=t;last=t;gap=0}else if(st>=0&&++gap>2){out.push([st,last]);st=-1}
+      if(!inF)break}return out};
+  // the outer double ring: the outermost thin coloured band that has another thin band (the treble ring) at about 107/170 of its radius
+  const outer=(dx,dy)=>{const r=runs(dx,dy);let best=null;
+    const thin=(k,e)=>{const w=r[k][1]-r[k][0]+1;return w<=e*.22&&w>=Math.max(1,e*.025)};
+    for(let j=0;j<r.length;j++){const e=r[j][1];if(!thin(j,e))continue;
+      for(let i=Math.max(0,j-2);i<j;i++){const q=r[i][1]/e;if(q>.5&&q<.76&&thin(i,e)){best=e;break}}}return best};
+  const A=16,dirs=[...Array(A)].map((_,k)=>{const t=k/A*2*Math.PI;return[Math.sin(t),-Math.cos(t)]});
+  // score a possible centre: rays that find the double ring, plus rays that start inside the bull
+  const evalAt=(x0,y0)=>{cx=x0;cy=y0;let sc=0;const all=dirs.map(([dx,dy])=>{const r=runs(dx,dy),e=outer(dx,dy);if(e){sc++;if(r.length&&r[0][0]===0&&r[0][1]<e*.14)sc+=.5}return e});return{sc,all,x:x0,y:y0}};
+  let cands=[];const sx=W/14,sy=Hh/10;for(let gy=1;gy<10;gy++)for(let gx=1;gx<14;gx++)cands.push(evalAt(gx*sx,gy*sy));
+  cands.push(evalAt(med(xs.slice()),med(ys.slice())));cands.sort((p,q)=>q.sc-p.sc);
+  let best=null;
+  for(const c0 of cands.slice(0,4)){if(c0.sc<A*.25)break;let c=c0;
+    for(const st of[Math.max(sx,sy)/2,6,3,1.5,.75])for(let moved=true,g=0;moved&&g<20;g++){moved=false;
+      for(const[dx,dy]of[[st,0],[-st,0],[0,st],[0,-st],[st,st],[-st,-st],[st,-st],[-st,st]]){const n=evalAt(c.x+dx,c.y+dy);if(n.sc>c.sc){c=n;moved=true}}}
+    if(!best||c.sc>best.sc)best=c}
+  if(!best||best.all.filter(v=>v).length<A*.6)return null;
+  const all=best.all;cx=best.x;cy=best.y;
+  const fill=k=>all[k]||(()=>{const a=all[(k+A-1)%A],b=all[(k+1)%A];return a&&b?(a+b)/2:null})();
+  for(let k=0;k<A;k++)if(!all[k])all[k]=fill(k);if(all.some(v=>!v))return null;
+  const u=all[0],r=all[A/4],dn=all[A/2],l=all[3*A/4];
+  // sanity: a real board is a decent size and roughly round
+  if(r+l<minD*.25||u+dn<minD*.25)return null;const asp=(r+l)/(u+dn);if(asp<.45||asp>2.2)return null;
+  // how much of the fitted double and treble rings is actually red/green
+  let cov=0;const N=96;for(let k=0;k<N;k++){const f0=k/N*A,k0=Math.floor(f0),w=f0-k0,rad=all[k0]*(1-w)+all[(k0+1)%A]*w,t=k/N*2*Math.PI,ux=Math.sin(t),uy=-Math.cos(t);
+    for(const f of[.97,.6]){let h=0;for(let dd=-2;dd<=2&&!h;dd++){const px=Math.round(cx+ux*(rad*f+dd)),py=Math.round(cy+uy*(rad*f+dd));if(px>=0&&py>=0&&px<W&&py<Hh&&m[py*W+px])h=1}cov+=h}}
+  if(cov/(2*N)<.75)return null;
+  best={P:[[cx,cy-u],[cx+r,cy],[cx,cy+dn],[cx-l,cy]]};
+  return best.P.map(([px,py])=>[(px+.5)/W,(py+.5)/Hh])}
 function startCal(){const src=srcEl();if(!src){status('Start the camera first.','wait');return}
   freeze=document.createElement('canvas');freeze.width=view.width;freeze.height=view.height;freeze.getContext('2d').drawImage(src,0,0,view.width,view.height);
-  calibrating=true;calPts=calib?calib.pts.map(p=>[...p]):[];undoS=[];redoS=[];Z=1;zc=[.5,.5];
-  if(!calPts.length){const g=autoFind();if(g)calPts=g}
+  calibrating=true;undoS=[];redoS=[];Z=1;zc=[.5,.5];
+  const g=autoFind();if(g){calPts=g;calFound='found'}else{calPts=[];calFound='none';if(calib)undoS.push(calib.pts.map(p=>[...p]))}
   $('calRow').hidden=false;$('calTop').hidden=false;document.body.classList.add('calib');$('camMenu').open=false;calHint();
-  if(calPts.length===4&&!calib)$('calMsg').textContent='We found the board and made a first guess at the 4 points. Check the yellow lines sit on the wires and drag any red point that is off (pinch or ＋ to zoom in), then Save.'}
+}
 function endCal(ok){if(ok){if(calPts.length<4||!homog(calPts,CAL_BOARD)){status('Place all four points first.');return}
     calib={pts:calPts};LS.set('calib',calib);applyCalib(calib.pts);ref=null;bgOk=false;status('Lined up. Now clear the board and tap Board is empty.','wait')}
   else status(calib?'Calibration unchanged.':'Not lined up yet.','wait');
@@ -986,10 +1023,10 @@ $('tsDbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.datt=
 function tsSave(){$('tsheet').hidden=true;addThrow(tsT)}
 $('tsOk').onclick=tsSave;$('tsClose').onclick=()=>$('tsheet').hidden=true;$('bType').onclick=openType;
 $('bNew').onclick=()=>newGame();$('bBull').onclick=()=>newGame(true);$('bStart').onclick=startCam;$('photo').onchange=e=>{onPhoto(e.target.files[0]);e.target.value=''};
-$('bCal').onclick=startCal;$('bCalSave').onclick=()=>endCal(true);$('bCalCancel').onclick=()=>endCal(false);$('bCalClear').onclick=()=>{calSnap();calPts=[];zoomTo(1,[.5,.5])};
+$('bCal').onclick=startCal;$('bCalSave').onclick=()=>endCal(true);$('bCalCancel').onclick=()=>endCal(false);$('bCalClear').onclick=()=>{calSnap();calPts=[];calFound=null;zoomTo(1,[.5,.5])};
 $('bCalUndo').onclick=()=>{if(!undoS.length)return;redoS.push(calPts.map(p=>[...p]));calPts=undoS.pop();calHint()};
 $('bCalRedo').onclick=()=>{if(!redoS.length)return;undoS.push(calPts.map(p=>[...p]));calPts=redoS.pop();calHint()};
-$('bCalAuto').onclick=()=>{const g=autoFind();if(!g){$('calMsg').textContent="Couldn't find the board by itself. Place the 4 points by hand.";return}calSnap();calPts=g;zoomTo(1,[.5,.5]);$('calMsg').textContent='Found it. Check the yellow lines sit on the wires and drag any red point that is off, then Save.'};
+$('bCalAuto').onclick=()=>{const g=autoFind();calSnap();if(!g){calPts=[];calFound='none';zoomTo(1,[.5,.5]);return}calPts=g;calFound='found';zoomTo(1,[.5,.5])};
 $('bZoomIn').onclick=()=>zoomTo(Z*1.5,calPts.length<4&&calPts.length?calPts[calPts.length-1]:zc);$('bZoomOut').onclick=()=>zoomTo(Z/1.5);
 const resetBg=()=>{ref=null;bgOk=false;if(live)status('Getting ready. Keep the board clear for a moment.','wait');else{photoImg=null;status('Take a photo of the empty board.','wait')}};
 $('bRef').onclick=resetBg;$('gRef').onclick=resetBg;$('gCal').onclick=startCal;$('bStop').onclick=()=>{stopCam();$('camMenu').open=false};
@@ -1219,7 +1256,7 @@ function start(d){G=d?.G||LS.get('game',null);if(G&&!G.s)G=null;
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 connect();
 requestAnimationFrame(draw);
-window.__dbg={af:()=>autoFind(),cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
+window.__dbg={af:c=>autoFind(c),cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
 }
 </script>
 </body>

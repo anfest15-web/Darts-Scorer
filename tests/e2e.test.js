@@ -83,13 +83,13 @@ test('scorecard fix, rematch, history, delete and backup',{skip},async()=>{
 
 test('calibration: finds the board, places points by hand, undo and redo',{skip},async()=>{
   const p=await page();await p.click('#bNew');await p.click('#bStart');await p.waitForTimeout(2000);await p.click('#gCal');
-  assert.match(await p.textContent('#calStep'),/Check the yellow lines/,'auto-find placed 4 points');
+  assert.match(await p.textContent('#calStep'),/Board found/,'auto-find placed 4 points');
   const auto=await p.evaluate(()=>__dbg.cp()),want=JSON.parse(calib).pts;
   auto.forEach((q,i)=>assert.ok(Math.hypot(q[0]-want[i][0],q[1]-want[i][1])<0.05,`auto point ${i} close to the board`));
   await p.click('#bCalClear');const vb=await p.locator('#view').boundingBox(),h=vb.width*480/640,y0=vb.y+(vb.height-h)/2,S=q=>[vb.x+q[0]*vb.width,y0+q[1]*h];
   for(const q of want){const [x,y]=S([q[0]+0.02,q[1]+0.02]);await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(...S(q),{steps:4});await p.mouse.up()}
   const placed=await p.evaluate(()=>__dbg.cp());placed.forEach((q,i)=>assert.ok(Math.hypot(q[0]-want[i][0],q[1]-want[i][1])<0.005,`dragged point ${i}`));
-  await p.click('#bCalUndo');assert.match(await p.textContent('#calStep'),/Point 4/);await p.click('#bCalRedo');await p.click('#bCalSave');
+  await p.click('#bCalUndo');assert.match(await p.textContent('#calStep'),/point 4 of 4/);await p.click('#bCalRedo');await p.click('#bCalSave');
   assert.ok(!(await p.evaluate(()=>document.body.classList.contains('calib'))),'back to the game');
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
@@ -126,3 +126,12 @@ test('"This phone is" switches between one phone, no camera and two phones',{ski
   for(const id of ['#cam','#net','#link','#camSet','#howto'])assert.ok(await p.locator(id).isHidden(),id+' hidden with no camera');
   await p.selectOption('#devMode','board');await p.waitForTimeout(200);assert.ok(await p.locator('#link').isVisible(),'pairing shown when two phones is chosen');
   assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('calibration with no board in view says so and does not guess',{skip},async()=>{
+  const b2=await pw.chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+  const ctx=await b2.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(base);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);
+  await p.click('#bNew');await p.click('#bStart');await p.waitForTimeout(1500);await p.click('#gCal');
+  assert.equal(await p.textContent('#calStep'),'No dartboard found');assert.equal((await p.evaluate(()=>__dbg.cp())).length,0,'no guessed points');
+  await p.click('#bCalAuto');assert.equal(await p.textContent('#calStep'),'No dartboard found');
+  assert.deepEqual(errs,[]);await b2.close()});

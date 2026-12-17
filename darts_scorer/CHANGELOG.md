@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5
+- Find board is much more reliable: it looks for the outer red/green ring with the treble ring inside it, checks the size, and never guesses when no board is in view.
+- Calibration shows "No dartboard found" when it can't see a board, plus a small picture of where the 4 points go and a tip to turn the phone sideways.
+
 ## 1.2.4
 - The two-phone pairing panel and the phone pill only show when you choose a two-phone option.
 - Camera settings and camera help are hidden with No camera and on the scoreboard.
