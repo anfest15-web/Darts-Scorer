@@ -258,19 +258,20 @@ ol{padding-left:20px}li{margin:4px 0}
   <div id="guide">
     <h3>Set up the camera</h3>
     <div class="step" id="g1"><i>1</i><span>Put the phone on its stand facing the board</span><button id="bStart" class="primary">Start camera</button></div>
-    <div class="step" id="g2"><i>2</i><span>Line it up with four taps</span><button id="gCal">Calibrate</button></div>
+    <div class="step" id="g2"><i>2</i><span>Line up: tap the middle of the board</span><button id="gCal">Line up</button></div>
     <div class="step" id="g3"><i>3</i><span>Clear the board, then tap</span><button id="gRef">Board is empty</button></div>
   </div>
   <details id="camMenu"><summary>Camera</summary>
     <div class="row" id="camRow">
-      <button id="bCal">Calibrate again</button>
-      <button id="bRef">Board is empty: reset</button>
+      <button id="bCal">Line up the board</button>
+      <button id="bRef">Board is empty</button>
+      <button id="bCalReset">Reset line-up</button>
       <label class="btn" id="bPhotoL">Take photo<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
       <button id="bStop">Stop camera</button>
     </div>
   </details>
   <div id="calTop" hidden><svg id="calPic" viewBox="-62 -62 124 124" aria-hidden="true"></svg><div><b id="calStep"></b><span id="calMsg"></span></div></div>
-  <div class="row" id="calRow" hidden><button id="bCalUndo">↶ Undo</button><button id="bCalRedo">↷ Redo</button><button id="bCalAuto">Find board</button><button id="bZoomOut" aria-label="Zoom out">−</button><button id="bZoomIn" aria-label="Zoom in">＋</button><button id="bCalClear">Start again</button><button id="bCalCancel">Cancel</button><button id="bCalSave" class="primary">Save</button></div>
+  <div class="row" id="calRow" hidden><button id="bCamTog">Camera off</button><button id="bCalUndo">↶ Undo</button><button id="bCalRetry">Try again</button><button id="bCalCancel">Cancel</button><button id="bCalSave" class="primary">Save</button></div>
 </section>
 <section id="manual" aria-label="Manual entry">
   <div class="row" id="keyrow" style="margin-top:0"><button id="mD">Double</button><button id="mT">Treble</button><span style="align-self:center;color:var(--mute)">then a number, or tap the board</span></div>
@@ -681,23 +682,34 @@ function buildMask(){if(!proc)return;mask=new Uint8Array(pw*ph);
   scale=(d(p[0],p[2])+d(p[1],p[3]))/680}
 const CAL_TXT=['20 (top)','6 (right)','3 (bottom)','11 (left)'];
 let Z=1,zc=[.5,.5],undoS=[],redoS=[],pinch=null;const ptrs=new Map();
-let calFound=null;
+let calPhase='aim',calPrev=null,calPrevT=0;
 function calPicDraw(n){let h='<circle r="58" fill="#111"/><circle r="50" fill="none" stroke="#c8102e" stroke-width="6"/><circle r="50" fill="none" stroke="#0b7a3e" stroke-width="6" stroke-dasharray="7.85 7.85"/><circle r="47" fill="#e8dcc0"/><circle r="31" fill="none" stroke="#c8102e" stroke-width="4"/><circle r="31" fill="none" stroke="#0b7a3e" stroke-width="4" stroke-dasharray="4.87 4.87"/><circle r="6" fill="#0b7a3e"/><circle r="3" fill="#c8102e"/>';
-  [[0,-53,'20'],[53,0,'6'],[0,53,'3'],[-53,0,'11']].forEach(([x,y,t],i)=>{const on=i===n,done=i<n;
+  if(n<0)h+='<circle r="13" fill="none" stroke="#ffd21f" stroke-width="4"/><path d="M14 14l16 16" stroke="#ffd21f" stroke-width="6" stroke-linecap="round"/>';
+  else [[0,-53,'20'],[53,0,'6'],[0,53,'3'],[-53,0,'11']].forEach(([x,y,t],i)=>{const on=i===n,done=i<n;
     h+=`<circle cx="${x}" cy="${y}" r="${on?11:8}" fill="${on?'#ffd21f':done?'#2bb24c':'#fff'}" stroke="#111" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="${on?12:10}" font-weight="700" fill="#111">${i+1}</text>`});
   $('calPic').innerHTML=h}
-function calHint(){const n=calPts.length,port=freeze&&freeze.height>freeze.width;calPicDraw(n);
-  $('calStep').textContent=n<4?(calFound==='none'&&n===0?'No dartboard found':`Tap point ${n+1} of 4: the ${CAL_TXT[n]}`):(calFound==='found'?'Board found: check the yellow outline':'Check the yellow outline');
-  $('calMsg').textContent=(n<4?(calFound==='none'&&n===0?'Point the camera at the board and tap Find board, or tap the 4 points in the picture yourself, starting with the top of the 20.':
-      `Tap the outside edge of the red and green ring, in the middle of the ${CAL_TXT[n].split(' ')[0]}, like point ${n+1} in the picture.`)
-    :'The yellow outline should sit on the outside edge of the board’s red and green ring. If it does, tap Save. If not, drag the red dots.')
-    +(port?' Tip: turn the phone sideways so the board fills more of the picture.':'');
-  $('bCalUndo').disabled=!undoS.length;$('bCalRedo').disabled=!redoS.length;$('bZoomOut').disabled=Z<=1;$('bZoomIn').disabled=Z>=4;$('bCalSave').disabled=n<4}
+function calHint(){const n=calPts.length,port=(view.height>view.width),ph=calPhase;
+  calPicDraw(ph==='aim'?-1:ph==='manual'?n:4);$('calPic').toggleAttribute('hidden',ph==='check');
+  let st,msg;
+  if(ph==='aim'){st=!live?'The camera is off':calPrev?'Board in view: tap it':'Point the camera at the board';
+    msg=!live?'Tap Camera on to start it.':calPrev?'Hold the phone still and tap the middle of the board.':'Move the phone until the whole board is in the picture, then tap the middle of the board.';
+    if(port&&live)msg+=' Tip: turn the phone sideways so the board fills more of the picture.'}
+  else if(ph==='check'){st='Is the yellow outline on the board?';msg='If it sits on the outside edge of the red and green ring, tap Save. If not, drag the red dots, or tap Try again.'}
+  else{st=n<4?`Tap point ${n+1} of 4: the ${CAL_TXT[n]}`:'Is the yellow outline on the board?';
+    msg=n<4?`We couldn't find the edges by ourselves. Tap the outside edge of the red and green ring in the middle of the ${CAL_TXT[n].split(' ')[0]}, like point ${n+1} in the picture. Pinch to zoom.`:'If it sits on the outside edge of the red and green ring, tap Save. If not, drag the red dots.'}
+  $('calStep').textContent=st;$('calMsg').textContent=msg;
+  $('bCamTog').hidden=ph!=='aim';$('bCamTog').textContent=live?'Camera off':'Camera on';
+  $('bCalUndo').hidden=ph!=='manual';$('bCalUndo').disabled=!undoS.length;$('bCalRetry').hidden=ph==='aim';
+  $('bCalSave').hidden=ph==='aim';$('bCalSave').disabled=n<4}
+function calAim(){calPhase='aim';freeze=null;calPts=[];calPrev=null;undoS=[];redoS=[];Z=1;zc=[.5,.5];calHint()}
+function snapFrame(){const s=live?video:photoImg;if(!s)return null;const c=document.createElement('canvas');c.width=view.width;c.height=view.height;c.getContext('2d').drawImage(s,0,0,c.width,c.height);return c}
+function calTap(n){const f=snapFrame();if(!f)return;freeze=f;const g=autoFind(f,n);
+  if(g){calPts=g;calPhase='check'}else{calPts=[];calPhase='manual'}undoS=[];redoS=[];calHint()}
 function calSnap(){undoS.push(calPts.map(p=>[...p]));if(undoS.length>60)undoS.shift();redoS=[]}
 function zoomTo(z,c){Z=Math.max(1,Math.min(4,z));const h=.5/Z;zc=[Math.max(h,Math.min(1-h,(c||zc)[0])),Math.max(h,Math.min(1-h,(c||zc)[1]))];calHint()}
 function nextGuess(){const n=calPts.length;if(n>=4||n<2)return null;const c=[(calPts[0][0]+calPts[n-1][0])/2,(calPts[0][1]+calPts[n-1][1])/2];return c}
 /* first guess at the board: find the red and green rings and take their outer edge straight up, right, down and left of the centre */
-function autoFind(src){src=src||freeze;if(!src)return null;const W=320,Hh=Math.round(W*src.height/src.width),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;
+function autoFind(src,hint){src=src||freeze;if(!src)return null;const W=320,Hh=Math.round(W*src.height/src.width),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;
   const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,W,Hh);const d=x.getImageData(0,0,W,Hh).data,m=new Uint8Array(W*Hh);let xs=[],ys=[];
   for(let i=0,j=0;i<d.length;i+=4,j++){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
     if(mx>45&&mx-mn>mx*.4&&((r===mx&&r>g*1.6&&r>b*1.3)||(g===mx&&g>r*1.25&&g>b*1.05))){m[j]=1;xs.push(j%W);ys.push(j/W|0)}}
@@ -717,8 +729,10 @@ function autoFind(src){src=src||freeze;if(!src)return null;const W=320,Hh=Math.r
   const A=16,dirs=[...Array(A)].map((_,k)=>{const t=k/A*2*Math.PI;return[Math.sin(t),-Math.cos(t)]});
   // score a possible centre: rays that find the double ring, plus rays that start inside the bull
   const evalAt=(x0,y0)=>{cx=x0;cy=y0;let sc=0;const all=dirs.map(([dx,dy])=>{const r=runs(dx,dy),e=outer(dx,dy);if(e){sc++;if(r.length&&r[0][0]===0&&r[0][1]<e*.14)sc+=.5}return e});return{sc,all,x:x0,y:y0}};
-  let cands=[];const sx=W/14,sy=Hh/10;for(let gy=1;gy<10;gy++)for(let gx=1;gx<14;gx++)cands.push(evalAt(gx*sx,gy*sy));
-  cands.push(evalAt(med(xs.slice()),med(ys.slice())));cands.sort((p,q)=>q.sc-p.sc);
+  let cands=[];const sx=W/14,sy=Hh/10;
+  if(hint){const hx=hint[0]*W,hy=hint[1]*Hh,st=minD*.04;for(let gy=-4;gy<=4;gy++)for(let gx=-4;gx<=4;gx++)cands.push(evalAt(hx+gx*st,hy+gy*st))}
+  else{for(let gy=1;gy<10;gy++)for(let gx=1;gx<14;gx++)cands.push(evalAt(gx*sx,gy*sy));cands.push(evalAt(med(xs.slice()),med(ys.slice())))}
+  cands.sort((p,q)=>q.sc-p.sc);
   let best=null;
   for(const c0 of cands.slice(0,4)){if(c0.sc<A*.25)break;let c=c0;
     for(const st of[Math.max(sx,sy)/2,6,3,1.5,.75])for(let moved=true,g=0;moved&&g<20;g++){moved=false;
@@ -739,19 +753,15 @@ function autoFind(src){src=src||freeze;if(!src)return null;const W=320,Hh=Math.r
   return best.P.map(([px,py])=>[(px+.5)/W,(py+.5)/Hh])}
 async function startCal(){if(calibrating)return;
   if(!photoImg&&!camOk()){if(!(await startCam(true)))return}
-  const src=srcEl();if(!src){status('Start the camera first.','wait');return}setupSize();
-  freeze=document.createElement('canvas');freeze.width=view.width;freeze.height=view.height;freeze.getContext('2d').drawImage(src,0,0,view.width,view.height);
-  calibrating=true;undoS=[];redoS=[];Z=1;zc=[.5,.5];
-  const g=autoFind();if(g){calPts=g;calFound='found'}else{calPts=[];calFound='none';if(calib)undoS.push(calib.pts.map(p=>[...p]))}
-  $('calRow').hidden=false;$('calTop').hidden=false;document.body.classList.add('calib');$('camMenu').open=false;calHint();
-}
+  if(!srcEl()){status('Start the camera first.','wait');return}setupSize();
+  calibrating=true;$('calRow').hidden=false;$('calTop').hidden=false;document.body.classList.add('calib');$('camMenu').open=false;calAim()}
 function endCal(ok){if(ok){if(calPts.length<4||!homog(calPts,CAL_BOARD)){status('Place all four points first.');return}
     calib={pts:calPts};LS.set('calib',calib);applyCalib(calib.pts);ref=null;bgOk=false;status('Lined up. Now clear the board and tap Board is empty.','wait')}
   else status(calib?'Calibration unchanged.':'Not lined up yet.','wait');
   calibrating=false;freeze=null;$('calRow').hidden=true;$('calTop').hidden=true;document.body.classList.remove('calib');Z=1;guideShow()}
 
 /* ---------- camera / photo sources ---------- */
-function srcEl(){return calibrating?freeze:live?video:photoImg}
+function srcEl(){return calibrating&&freeze?freeze:live?video:photoImg}
 function srcSize(){const s=live?video:photoImg;return s?[s.videoWidth||s.width,s.videoHeight||s.height]:[0,0]}
 function setupSize(){const[w,h]=srcSize();if(!w)return;
   const vw=Math.min(1280,w),vh=Math.round(vw*h/w);if(view.width!==vw||view.height!==vh){view.width=vw;view.height=vh}
@@ -833,6 +843,8 @@ function drawOverlay(Hinv,sc=1){const c=vctx,w=view.width,hh=view.height,u=w/640
 let maskCv=null;
 function draw(){requestAnimationFrame(draw);const s=srcEl();if(!s||view.hidden)return;const w=view.width,h=view.height,c=vctx,u=w/640;
   if(calibrating){c.fillStyle='#000';c.fillRect(0,0,w,h);c.save();c.translate(w/2,h/2);c.scale(Z,Z);c.translate(-zc[0]*w,-zc[1]*h);c.drawImage(s,0,0,w,h);
+    if(calPhase==='aim'){if(live&&performance.now()-calPrevT>700){calPrevT=performance.now();const f=snapFrame(),was=!!calPrev;calPrev=f?autoFind(f):null;if(was!==!!calPrev)calHint()}
+      if(calPrev){const ph=homog(CAL_BOARD,calPrev);if(ph)drawOverlay(ph,1)}c.restore();return}
     const tmpH=calPts.length===4?homog(CAL_BOARD,calPts):null;if(tmpH)drawOverlay(tmpH,1/Z);const k=u/Z;
     calPts.forEach((p,i)=>{c.beginPath();c.arc(p[0]*w,p[1]*h,11*k,0,7);c.strokeStyle='#ff2d55';c.lineWidth=3*k;c.stroke();c.beginPath();c.arc(p[0]*w,p[1]*h,2*k,0,7);c.fillStyle='#ff2d55';c.fill();
       c.fillStyle='#fff';c.strokeStyle='#000';c.lineWidth=3*k;c.font=`700 ${18*k}px Barlow`;c.strokeText(['20','6','3','11'][i],p[0]*w+15*k,p[1]*h-13*k);c.fillText(['20','6','3','11'][i],p[0]*w+15*k,p[1]*h-13*k)});
@@ -851,8 +863,9 @@ function toNorm(e){const r=view.getBoundingClientRect(),ar=view.width/view.heigh
 view.addEventListener('pointerdown',e=>{
   if(calibrating){view.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
     if(ptrs.size===2){if(drag!=null&&undoS.length){calPts=undoS.pop()}drag=null;loupe=null;const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),Z,mid:toNorm({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2})};return}
-    const n=toNorm(e);let bi=-1,bd=0.06/Z;calPts.forEach((p,i)=>{const d=Math.hypot(p[0]-n[0],(p[1]-n[1])*view.height/view.width);if(d<bd){bd=d;bi=i}});
-    if(bi>=0){calSnap();drag=bi}else if(calPts.length<4){calSnap();calPts.push(n);drag=calPts.length-1}else drag=null;
+    const n=toNorm(e);if(calPhase==='aim'){ptrs.delete(e.pointerId);if(live||photoImg)calTap(n);return}
+    let bi=-1,bd=0.06/Z;calPts.forEach((p,i)=>{const d=Math.hypot(p[0]-n[0],(p[1]-n[1])*view.height/view.width);if(d<bd){bd=d;bi=i}});
+    if(bi>=0){calSnap();drag=bi}else if(calPhase==='manual'&&calPts.length<4){calSnap();calPts.push(n);drag=calPts.length-1}else drag=null;
     loupe=drag!=null?n:null;return}
   const n=toNorm(e);
   if(H&&sel!=null){const b=hApply(H,n);addThrow({...scoreAt(b[0],b[1]),x:b[0],y:b[1]})}});
@@ -1054,11 +1067,10 @@ $('tsDbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.datt=
 function tsSave(){$('tsheet').hidden=true;addThrow(tsT)}
 $('tsOk').onclick=tsSave;$('tsClose').onclick=()=>$('tsheet').hidden=true;$('bType').onclick=openType;
 $('bNew').onclick=()=>newGame();$('bBull').onclick=()=>newGame(true);$('bStart').onclick=()=>startCam();$('photo').onchange=e=>{onPhoto(e.target.files[0]);e.target.value=''};
-$('bCal').onclick=startCal;$('bCalSave').onclick=()=>endCal(true);$('bCalCancel').onclick=()=>endCal(false);$('bCalClear').onclick=()=>{calSnap();calPts=[];calFound=null;zoomTo(1,[.5,.5])};
-$('bCalUndo').onclick=()=>{if(!undoS.length)return;redoS.push(calPts.map(p=>[...p]));calPts=undoS.pop();calHint()};
-$('bCalRedo').onclick=()=>{if(!redoS.length)return;undoS.push(calPts.map(p=>[...p]));calPts=redoS.pop();calHint()};
-$('bCalAuto').onclick=()=>{const g=autoFind();calSnap();if(!g){calPts=[];calFound='none';zoomTo(1,[.5,.5]);return}calPts=g;calFound='found';zoomTo(1,[.5,.5])};
-$('bZoomIn').onclick=()=>zoomTo(Z*1.5,calPts.length<4&&calPts.length?calPts[calPts.length-1]:zc);$('bZoomOut').onclick=()=>zoomTo(Z/1.5);
+$('bCal').onclick=startCal;$('bCalSave').onclick=()=>endCal(true);$('bCalCancel').onclick=()=>endCal(false);$('bCalRetry').onclick=calAim;
+$('bCalUndo').onclick=()=>{if(!undoS.length)return;calPts=undoS.pop();calHint()};
+$('bCamTog').onclick=async()=>{if(live)stopCam();else await startCam(true);setupSize();calPrev=null;calHint()};
+$('bCalReset').onclick=()=>{calib=null;LS.set('calib',null);H=Hi=null;ref=null;bgOk=false;buildMask();status('Line-up cleared.','wait');startCal()};
 const resetBg=()=>{ref=null;bgOk=false;if(live)status('Getting ready. Keep the board clear for a moment.','wait');else{photoImg=null;status('Take a photo of the empty board.','wait')}};
 $('bRef').onclick=resetBg;$('gRef').onclick=resetBg;$('gCal').onclick=startCal;$('bStop').onclick=()=>{stopCam();$('camMenu').open=false};
 $('standMenu').onclick=()=>{document.body.classList.toggle('stand');$('standMenu').textContent=document.body.classList.contains('stand')?'Menu':'Back to camera';if(!document.body.classList.contains('stand'))document.body.classList.add('standoff');else document.body.classList.remove('standoff')};

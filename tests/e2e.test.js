@@ -81,15 +81,19 @@ test('scorecard fix, rematch, history, delete and backup',{skip},async()=>{
   await p.setInputFiles('#restore',f);await p.waitForTimeout(400);assert.match(await p.textContent('#toast'),/Restored 0 players and 0 games/,'restoring an older copy does not undo the delete');
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
-test('calibration: finds the board, places points by hand, undo and redo',{skip},async()=>{
-  const p=await page();await p.click('#bNew');await p.click('#bStart');await p.waitForTimeout(2000);await p.click('#gCal');
-  assert.match(await p.textContent('#calStep'),/Board found/,'auto-find placed 4 points');
-  const auto=await p.evaluate(()=>__dbg.cp()),want=JSON.parse(calib).pts;
-  auto.forEach((q,i)=>assert.ok(Math.hypot(q[0]-want[i][0],q[1]-want[i][1])<0.05,`auto point ${i} close to the board`));
-  await p.click('#bCalClear');const vb=await p.locator('#view').boundingBox(),h=vb.width*480/640,y0=vb.y+(vb.height-h)/2,S=q=>[vb.x+q[0]*vb.width,y0+q[1]*h];
+test('line-up: tap the board, check the outline, try again, or tap 4 points by hand',{skip},async()=>{
+  const p=await page();await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
+  const want=JSON.parse(calib).pts,vb=await p.locator('#view').boundingBox(),h=vb.width*480/640,y0=vb.y+(vb.height-h)/2,S=q=>[vb.x+q[0]*vb.width,y0+q[1]*h];
+  const mid=[want.reduce((a,q)=>a+q[0],0)/4,want.reduce((a,q)=>a+q[1],0)/4];
+  await p.waitForFunction(()=>/Board in view|Point the camera/.test(document.getElementById('calStep').textContent));
+  await p.mouse.click(...S(mid));assert.match(await p.textContent('#calStep'),/Is the yellow outline/,'board found from the tap');
+  const auto=await p.evaluate(()=>__dbg.cp());auto.forEach((q,i)=>assert.ok(Math.hypot(q[0]-want[i][0],q[1]-want[i][1])<0.05,`auto point ${i} close to the board`));
+  await p.click('#bCalRetry');assert.match(await p.textContent('#calStep'),/Board in view|Point the camera/,'back to aiming');
+  await p.mouse.click(...S([0.03,0.05]));assert.match(await p.textContent('#calStep'),/Tap point 1 of 4/,'off the board: tap by hand');
   for(const q of want){const [x,y]=S([q[0]+0.02,q[1]+0.02]);await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(...S(q),{steps:4});await p.mouse.up()}
   const placed=await p.evaluate(()=>__dbg.cp());placed.forEach((q,i)=>assert.ok(Math.hypot(q[0]-want[i][0],q[1]-want[i][1])<0.005,`dragged point ${i}`));
-  await p.click('#bCalUndo');assert.match(await p.textContent('#calStep'),/point 4 of 4/);await p.click('#bCalRedo');await p.click('#bCalSave');
+  await p.click('#bCalUndo');assert.match(await p.textContent('#calStep'),/point 4 of 4/);
+  const [x,y]=S(want[3]);await p.mouse.click(x,y);await p.click('#bCalSave');
   assert.ok(!(await p.evaluate(()=>document.body.classList.contains('calib'))),'back to the game');
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
@@ -127,25 +131,27 @@ test('"This phone is" switches between one phone, no camera and two phones',{ski
   await p.selectOption('#devMode','board');await p.waitForTimeout(200);assert.ok(await p.locator('#link').isVisible(),'pairing shown when two phones is chosen');
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
-test('calibration with no board in view says so and does not guess',{skip},async()=>{
+test('line-up with no board in view says so and does not guess',{skip},async()=>{
   const b2=await pw.chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
   const ctx=await b2.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(base);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);
-  await p.click('#bNew');await p.click('#bStart');await p.waitForTimeout(1500);await p.click('#gCal');
-  assert.equal(await p.textContent('#calStep'),'No dartboard found');assert.equal((await p.evaluate(()=>__dbg.cp())).length,0,'no guessed points');
-  await p.click('#bCalAuto');assert.equal(await p.textContent('#calStep'),'No dartboard found');
+  await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});await p.waitForTimeout(1500);
+  assert.equal(await p.textContent('#calStep'),'Point the camera at the board');
+  await p.click('#bCamTog');assert.equal(await p.textContent('#calStep'),'The camera is off');await p.click('#bCamTog');await p.waitForTimeout(500);
+  assert.equal(await p.textContent('#calStep'),'Point the camera at the board');
+  const vb=await p.locator('#view').boundingBox();await p.mouse.click(vb.x+vb.width/2,vb.y+vb.height/2);
+  assert.match(await p.textContent('#calStep'),/Tap point 1 of 4/);assert.equal((await p.evaluate(()=>__dbg.cp())).length,0,'no guessed points');
   assert.deepEqual(errs,[]);await b2.close()});
 
-test('Calibrate starts the camera itself, and the camera comes back after it stops',{skip},async()=>{
+test('Line up starts the camera itself, and the camera comes back after it stops',{skip},async()=>{
   const p=await page();await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
-  assert.match(await p.textContent('#calStep'),/Board found/,'camera started and the board was found');await p.click('#bCalSave');
-  // the phone stops the camera (switching apps), then the page becomes visible again
+  await p.waitForFunction(()=>document.getElementById('calStep').textContent==='Board in view: tap it',null,{timeout:5000});
+  const vb=await p.locator('#view').boundingBox();await p.mouse.click(vb.x+vb.width*0.5,vb.y+vb.height*0.52);
+  assert.match(await p.textContent('#calStep'),/Is the yellow outline/);await p.click('#bCalSave');
   await p.evaluate(()=>{for(const v of document.querySelectorAll('video'))v.srcObject?.getVideoTracks().forEach(t=>t.stop())});
-  await p.evaluate(()=>{for(const t of (window.__lastStream||{getVideoTracks:()=>[]}).getVideoTracks())t.stop()});
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await p.waitForTimeout(1500);
-  await p.click('#bMenu').catch(()=>{});
-  await p.click('#gCal').catch(async()=>{await p.evaluate(()=>document.getElementById('bCal').click())});
-  await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});assert.match(await p.textContent('#calStep'),/Board found/,'camera working again');
+  await p.evaluate(()=>document.getElementById('bCal').click());await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
+  await p.waitForFunction(()=>document.getElementById('calStep').textContent==='Board in view: tap it',null,{timeout:5000});
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('a blocked camera explains how to allow it',{skip},async()=>{

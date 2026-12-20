@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+- New, simpler line-up (calibration). The camera stays live, so you can move the phone until the board is in the picture (a yellow outline shows when it sees the board). Then tap the middle of the board. Check the outline and tap Save, or Try again.
+- Only if it can't find the edges does it ask for 4 taps.
+- Camera on/off button on the line-up screen. The Camera menu now has: Line up the board, Board is empty, Reset line-up, Take photo, Stop camera.
+
 ## 1.2.8
 - Calibrate now turns the camera on by itself, and waits for a real picture before you line up the board.
 - The camera turns itself back on when you come back to the page (phones stop it when you switch apps or the screen goes off).
