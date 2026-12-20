@@ -135,3 +135,22 @@ test('calibration with no board in view says so and does not guess',{skip},async
   assert.equal(await p.textContent('#calStep'),'No dartboard found');assert.equal((await p.evaluate(()=>__dbg.cp())).length,0,'no guessed points');
   await p.click('#bCalAuto');assert.equal(await p.textContent('#calStep'),'No dartboard found');
   assert.deepEqual(errs,[]);await b2.close()});
+
+test('Calibrate starts the camera itself, and the camera comes back after it stops',{skip},async()=>{
+  const p=await page();await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
+  assert.match(await p.textContent('#calStep'),/Board found/,'camera started and the board was found');await p.click('#bCalSave');
+  // the phone stops the camera (switching apps), then the page becomes visible again
+  await p.evaluate(()=>{for(const v of document.querySelectorAll('video'))v.srcObject?.getVideoTracks().forEach(t=>t.stop())});
+  await p.evaluate(()=>{for(const t of (window.__lastStream||{getVideoTracks:()=>[]}).getVideoTracks())t.stop()});
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await p.waitForTimeout(1500);
+  await p.click('#bMenu').catch(()=>{});
+  await p.click('#gCal').catch(async()=>{await p.evaluate(()=>document.getElementById('bCal').click())});
+  await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});assert.match(await p.textContent('#calStep'),/Board found/,'camera working again');
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('a blocked camera explains how to allow it',{skip},async()=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();
+  await p.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}});
+  await p.goto(base);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);
+  await p.click('#bNew');await p.click('#bStart');await p.waitForTimeout(300);
+  assert.match(await p.textContent('#status'),/Camera permission is blocked/);await ctx.close()});

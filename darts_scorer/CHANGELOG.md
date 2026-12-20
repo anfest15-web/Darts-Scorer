@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.8
+- Calibrate now turns the camera on by itself, and waits for a real picture before you line up the board.
+- The camera turns itself back on when you come back to the page (phones stop it when you switch apps or the screen goes off).
+- Clear messages when the camera can't start: permission blocked (and how to allow it), camera in use by another app, or no picture.
+
 ## 1.2.7
 - Settings: choose a Male or Female caller voice. It picks a UK English voice of that kind when the phone has one; otherwise it makes the default voice deeper or higher and says so.
 

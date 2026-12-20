@@ -668,7 +668,7 @@ function status(t,k='ok'){const e=$('status');e.textContent=t;e.className=k;guid
 function toast(t){const e=$('toast');e.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>e.textContent='',4000);if(role!=='board')status(t,'wait')}
 function guideShow(){const have=live||!!photoImg,st=[have,!!calib,have&&!!calib&&bgOk];
   ['g1','g2','g3'].forEach((id,i)=>{const e=$(id);e.className='step'+(st[i]?' done':i===st.indexOf(false)?' now':'')});
-  $('bStart').textContent=live?'Camera on':'Start camera';$('bStart').disabled=live;$('gCal').disabled=!have;$('gRef').disabled=!have||!calib;
+  $('bStart').textContent=live?'Camera on':'Start camera';$('bStart').disabled=live;$('gCal').disabled=false;$('gRef').disabled=!have||!calib;
   const ready=st.every(Boolean);$('guide').hidden=ready||calibrating;$('camMenu').hidden=!ready||calibrating;$('bStop').hidden=!live}
 function save(){if(role==='cam')return;LS.set('game',G);window.claude?.hot?.snapshot?.(()=>({G}));if(role==='board')sendState()}
 
@@ -737,7 +737,9 @@ function autoFind(src){src=src||freeze;if(!src)return null;const W=320,Hh=Math.r
   if(cov/(2*N)<.75)return null;
   best={P:[[cx,cy-u],[cx+r,cy],[cx,cy+dn],[cx-l,cy]]};
   return best.P.map(([px,py])=>[(px+.5)/W,(py+.5)/Hh])}
-function startCal(){const src=srcEl();if(!src){status('Start the camera first.','wait');return}
+async function startCal(){if(calibrating)return;
+  if(!photoImg&&!camOk()){if(!(await startCam(true)))return}
+  const src=srcEl();if(!src){status('Start the camera first.','wait');return}setupSize();
   freeze=document.createElement('canvas');freeze.width=view.width;freeze.height=view.height;freeze.getContext('2d').drawImage(src,0,0,view.width,view.height);
   calibrating=true;undoS=[];redoS=[];Z=1;zc=[.5,.5];
   const g=autoFind();if(g){calPts=g;calFound='found'}else{calPts=[];calFound='none';if(calib)undoS.push(calib.pts.map(p=>[...p]))}
@@ -756,18 +758,37 @@ function setupSize(){const[w,h]=srcSize();if(!w)return;
   const nh=Math.round(PW*h/w);if(!proc||ph!==nh){pw=PW;ph=nh;proc=document.createElement('canvas');proc.width=pw;proc.height=ph;pctx=proc.getContext('2d',{willReadFrequently:true});
     cur=new Uint8Array(pw*ph);tmpF=new Float32Array(pw*ph);bin=new Uint8Array(pw*ph);ref=prev=null;buildMask()}
   view.hidden=false;$('empty').hidden=true}
-async function startCam(){
-  if(live){stopCam();return}
-  try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('none');
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
-  }catch(e){status('The camera is blocked here. Allow camera access for this site, or open the Camera menu and use Take photo after each dart.','pull');$('guide').hidden=true;$('camMenu').hidden=false;$('camMenu').open=true;return}
-  video=document.createElement('video');video.playsInline=true;video.muted=true;video.srcObject=stream;await video.play();
-  live=true;
+function camErr(e){const n=e&&e.name;
+  return !window.isSecureContext?'The camera only works when the page is opened from an https address, such as https://darts.anfest.co.uk.':
+    n==='NotAllowedError'||n==='SecurityError'?'Camera permission is blocked. In Chrome, tap the icon at the left of the address bar, choose Permissions, then Camera, then Allow, and reload the page. If you opened the page inside another app, open it in Chrome instead.':
+    n==='NotReadableError'||n==='AbortError'?'Another app is using the camera. Close it (or restart the phone), then tap Start camera again.':
+    n==='NotFoundError'||n==='OverconstrainedError'?'No camera was found on this device.':
+    n==='Timeout'?'The camera did not send a picture. Tap Start camera again; if it stays black, reload the page.':
+    'The camera could not start here. Reload the page and try again, or open the Camera menu and use Take photo after each dart.'}
+let wantCam=false;const camOk=()=>live&&video&&video.videoWidth>0&&stream?.getVideoTracks().some(t=>t.readyState==='live');
+async function startCam(force){
+  if(live&&!force){stopCam();return false}
+  if(live||stream){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());live=false}
+  status('Starting the camera…','wait');
+  try{if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('none'),{name:'NotSupported'});
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}
+    catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='NotReadableError'))stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});else throw e}
+    video=document.createElement('video');video.playsInline=true;video.muted=true;video.autoplay=true;video.srcObject=stream;
+    try{await video.play()}catch{}
+    // wait for real frames (up to 5 s)
+    const t0=Date.now();while(!video.videoWidth&&Date.now()-t0<5000)await new Promise(r=>setTimeout(r,100));
+    if(!video.videoWidth)throw Object.assign(new Error('no frames'),{name:'Timeout'});
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());stream=null;video=null;live=false;
+    const msg=camErr(e);status(msg,'pull');if(calibrating)$('calMsg').textContent=msg;$('guide').hidden=false;$('camMenu').hidden=false;guideShow();return false}
+  stream.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(live){live=false;status('The camera stopped. Tap Start camera to turn it back on.','pull');guideShow()}}));
+  live=true;wantCam=true;
   try{await navigator.wakeLock?.request('screen')}catch{}
   setupSize();ref=null;stable=0;
-  timer=setInterval(tick,120);
-  status(calib?'Getting ready. Keep the board clear for a moment.':'Now line it up: tap Calibrate.','wait')}
-function stopCam(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());live=false;video=null;bgOk=false;status('Camera off.','wait')}
+  clearInterval(timer);timer=setInterval(tick,120);
+  status(calib?'Getting ready. Keep the board clear for a moment.':'Now line it up: tap Calibrate.','wait');guideShow();return true}
+// phones stop the camera when you switch apps or the screen turns off: turn it back on when you come back
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wantCam&&!calibrating&&!camOk())startCam(true)});
+function stopCam(){wantCam=false;clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());live=false;video=null;bgOk=false;status('Camera off.','wait')}
 function grab(){const s=live?video:photoImg;pctx.drawImage(s,0,0,pw,ph);const d=pctx.getImageData(0,0,pw,ph).data;
   const g=new Uint8Array(pw*ph);toGray(d,pw*ph,cur);return blur3(cur,pw,ph,tmpF,g)}
 
@@ -1032,7 +1053,7 @@ $('tsUsed').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.used
 $('tsDbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.datt=+b.dataset.v;[...$('tsDbl').children].forEach(x=>x.className=x===b?'on':'')};
 function tsSave(){$('tsheet').hidden=true;addThrow(tsT)}
 $('tsOk').onclick=tsSave;$('tsClose').onclick=()=>$('tsheet').hidden=true;$('bType').onclick=openType;
-$('bNew').onclick=()=>newGame();$('bBull').onclick=()=>newGame(true);$('bStart').onclick=startCam;$('photo').onchange=e=>{onPhoto(e.target.files[0]);e.target.value=''};
+$('bNew').onclick=()=>newGame();$('bBull').onclick=()=>newGame(true);$('bStart').onclick=()=>startCam();$('photo').onchange=e=>{onPhoto(e.target.files[0]);e.target.value=''};
 $('bCal').onclick=startCal;$('bCalSave').onclick=()=>endCal(true);$('bCalCancel').onclick=()=>endCal(false);$('bCalClear').onclick=()=>{calSnap();calPts=[];calFound=null;zoomTo(1,[.5,.5])};
 $('bCalUndo').onclick=()=>{if(!undoS.length)return;redoS.push(calPts.map(p=>[...p]));calPts=undoS.pop();calHint()};
 $('bCalRedo').onclick=()=>{if(!redoS.length)return;undoS.push(calPts.map(p=>[...p]));calPts=redoS.pop();calHint()};
