@@ -136,7 +136,8 @@ function frame(text, opcode = 1) {
 function send(c, text) { if (!c.sock.destroyed && c.sock.writable) c.sock.write(frame(text)); }
 function peers(room) {
   const set = rooms.get(room); if (!set) return;
-  const msg = JSON.stringify({ type: 'peers', n: set.size });
+  const count = r => [...set].filter(c => c.role === r).length;
+  const msg = JSON.stringify({ type: 'peers', n: set.size, board: count('board'), cam: count('cam') });
   for (const c of set) send(c, msg);
 }
 function leave(c) {
@@ -153,7 +154,8 @@ function upgrade(req, sock) {
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   sock.setNoDelay(true);
   const room = (u.searchParams.get('room') || 'HOME').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'HOME';
-  const c = { sock, room, buf: Buffer.alloc(0), alive: true };
+  const role = u.searchParams.get('role') === 'cam' ? 'cam' : 'board';
+  const c = { sock, room, role, buf: Buffer.alloc(0), alive: true };
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(c);
   peers(room);
@@ -177,6 +179,7 @@ function upgrade(req, sock) {
       if (op === 10) { c.alive = true; continue; }
       if (op === 1) {
         const text = data.toString('utf8');
+        if (text === '{"type":"ping"}') { c.alive = true; send(c, '{"type":"pong"}'); continue; } // a phone checking its connection
         for (const o of rooms.get(room) || []) if (o !== c) send(o, text);
       }
     }

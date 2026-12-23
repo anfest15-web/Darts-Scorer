@@ -388,7 +388,9 @@ function changeMap(now,ref,w,h,mask){const n=w*h,out=new Uint8Array(n),raw=new U
     out[i]=m;raw[i]=m0}
   out.raw=raw;return out}
 // Finds the new dart in a change map. Returns {x,y (mm on the board),conf,area} or null when the change doesn't look like a dart.
-function dartFit(ch,w,h,mask,pts,sens=1){const cam=boardCamera(pts,w,h);if(!cam)return null;
+// How much each clue counts (tuned with tests/vision-bench.js)
+const CLUE={body:.6,left:1.3,back:.75,past:.25,lean:.5,side:.35,flight:.45,shadow:.2,shadowMin:.8,miss:.5};
+function dartFit(ch,w,h,mask,pts,sens=1){const K=CLUE;const cam=boardCamera(pts,w,h);if(!cam)return null;
   // noise level, then "how surely changed" for each pixel from 0 to 1
   const hist=new Uint32Array(256);let cnt=0;for(let i=0;i<ch.length;i+=5)if(mask[i]){hist[ch[i]]++;cnt++}let acc=0,med=0;while(med<255&&(acc+=hist[med])<cnt*.7)med++;
   const thr=Math.max(9,med*3+6)*sens,s1=new Float32Array(w*h),E=new Float32Array(w*h);
@@ -408,26 +410,26 @@ function dartFit(ch,w,h,mask,pts,sens=1){const cam=boardCamera(pts,w,h);if(!cam)
   if(!blobs.length||blobs[0].length<Math.max(8,60*mm*mm))return null;
   const Ev=(x,y,E1=E)=>{const E=E1;x-=.5;y-=.5;if(x<0||y<0||x>=w-1||y>=h-1)return-1;const x0=x|0,y0=y|0,a=x-x0,b=y-y0,i=y0*w+x0;if(!mask[i])return-1;return(E[i]*(1-a)+E[i+1]*a)*(1-b)+(E[i+w]*(1-a)+E[i+w+1]*a)*b};
   const Hm=homog(pts,CAL_BOARD),PX=[];{const all=blobs.slice(0,5).flat(),e=Math.max(1,all.length/280);for(let k=0;k<all.length;k+=e){const p=all[k|0];PX.push(p%w+.5,(p/w|0)+.5)}}
-  const FL=.45,NP=PX.length/2,got=new Uint8Array(NP),BACK=[2.5,5,8,12,17,23,30,40],PAST=[7,11,16,22];
+  const NP=PX.length/2,got=new Uint8Array(NP),BACK=[2.5,5,8,12,17,23,30,40],PAST=[7,11,16,22];
   // One arm from the tip T to a tail: the dart itself (up=1, standing off the board) or its shadow (up=0, flat on the board).
   // Its length should have changed, just behind the tip and past the tail should not. Marks the pixels it explains.
   const arm=(x,y,u,v,up,fine,skip)=>{const T=cam.project(x,y,0),tail=cam.project(x+u*150,y+v*150,up*150);let dx=tail[0]-T[0],dy=tail[1]-T[1];const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const vis=Math.min(1,len/(45*mm));
     let s=0,n=0;const step=fine?4:9;
-    for(let z=3;z<=150;z+=step){const p=cam.project(x+u*z,y+v*z,up*z),e=Ev(p[0],p[1],z<30?E2:E);if(e<0)continue;const wt=z<30?1.6:1;s+=wt*(e*1.5-.5);n+=wt;
-      if(z<75){const wd=(z<30?6:8.5)*mm;let lo=1;for(const k of[-1,1]){const e2=Ev(p[0]-dy*wd*k,p[1]+dx*wd*k);if(e2>=0&&e2<lo)lo=e2}s-=.35*lo*vis}
-      else{const nr=z<108,wd=(nr?11:12)*mm;if(nr||z>122){let hi=0;for(const k of[-1,1])hi=Math.max(hi,Ev(p[0]-dy*wd*k,p[1]+dx*wd*k));s+=(nr?-hi:hi-.5)*FL*vis}}}
+    for(let z=3;z<=150;z+=step){const p=cam.project(x+u*z,y+v*z,up*z),e=Ev(p[0],p[1],z<30?E2:E);if(e<0)continue;const wt=z<30?1.6:1;s+=wt*(e*(1+K.miss)-K.miss);n+=wt;
+      if(z<75){const wd=(z<30?6:8.5)*mm;let lo=1;for(const k of[-1,1]){const e2=Ev(p[0]-dy*wd*k,p[1]+dx*wd*k);if(e2>=0&&e2<lo)lo=e2}s-=K.side*lo*vis}
+      else{const nr=z<108,wd=(nr?11:12)*mm;if(nr||z>122){let hi=0;for(const k of[-1,1])hi=Math.max(hi,Ev(p[0]-dy*wd*k,p[1]+dx*wd*k));s+=(nr?-hi:hi-.5)*K.flight*vis}}}
     if(n<150/step*.3)return-9;s/=n;let back=0,past=0;if(!skip)for(const k of BACK){let e=0;for(const o of k<6?[-2,0,2]:[-6,-3,0,3,6])e=Math.max(e,Ev(T[0]+(-dx*k-dy*o)*mm,T[1]+(-dy*k+dx*o)*mm,E2));back+=e}
     for(const k of PAST){let e=0;for(const o of[-7,0,7])e=Math.max(e,Ev(tail[0]+(dx*k-dy*o)*mm,tail[1]+(dy*k+dx*o)*mm));past+=e}
     for(let i=0;i<NP;i++){if(got[i])continue;const a=PX[i*2]-T[0],b=PX[i*2+1]-T[1],t=a*dx+b*dy,o=Math.abs(a*dy-b*dx),z=t/len*150;if(t>-2.5*mm&&t<len+5*mm&&o<(z<30?3.5:z<108?5.5:22)*mm)got[i]=1}
-    return s-(.75*back/BACK.length+.25*past/PAST.length)*vis};
+    return s-(K.back*back/BACK.length+K.past*past/PAST.length)*vis};
   const unexplained=()=>{let m=0;for(let i=0;i<NP;i++)m+=1-got[i];return m/NP};
   // q: tip x,y, dart lean u,v, then up to two shadows (each its tail offset per mm)
   const dir=(q,k)=>{const T=cam.project(q[0],q[1],0),p=cam.project(q[0]+q[k]*150,q[1]+q[k+1]*150,k===2?150:0),a=p[0]-T[0],b=p[1]-T[1],l=Math.hypot(a,b)||1;return[a/l,b/l,l/mm]};
   const total=(q,fine)=>{const D=[];let s=0;
     // a shadow only counts if it is long enough to see and points clearly away from the dart
     for(let k=2;k<q.length;k+=2){const d=dir(q,k);if(k>2&&d[2]<22)return-9;for(const o of D)if(d[0]*o[0]+d[1]*o[1]>.955)return-9;D.push(d)}
-    got.fill(0);for(let k=2;k<q.length;k+=2){const d=D[k/2-1],opp=D.some(o=>o!==d&&d[0]*o[0]+d[1]*o[1]<-.8);const a=arm(q[0],q[1],q[k],q[k+1],k===2?1:0,fine,opp);s+=k===2?.6*a:.2*(a-.8)-.03}
-    return s-1.3*unexplained()-.5*(q[2]*q[2]+(q[3]-.12)*(q[3]-.12))};
+    got.fill(0);for(let k=2;k<q.length;k+=2){const d=D[k/2-1],opp=D.some(o=>o!==d&&d[0]*o[0]+d[1]*o[1]<-.8);const a=arm(q[0],q[1],q[k],q[k+1],k===2?1:0,fine,opp);s+=k===2?K.body*a:K.shadow*(a-K.shadowMin)-.03}
+    return s-K.left*unexplained()-K.lean*(q[2]*q[2]+(q[3]-.12)*(q[3]-.12))};
   const LE=[-.36,-.18,0,.18,.36],top=[];let best=null;
   const main=blobs.filter(b=>b.length>Math.max(12*mm*mm,blobs[0].length*.12)).slice(0,4);
   for(const pix of main){const every=Math.max(1,pix.length/(420*pix.length/main.reduce((a,b)=>a+b.length,0)+30));
@@ -438,7 +440,7 @@ function dartFit(ch,w,h,mask,pts,sens=1){const cam=boardCamera(pts,w,h);if(!cam)
   const addShadow=c=>{const base=total(c[1]);if(base<-8)return c;const D=[];for(let k=2;k<c[1].length;k+=2)D.push(dir(c[1],k));const keep=got.slice(),u0=unexplained();let m=c,add=null;
     if(u0<.04)return c;
     for(const[a,b]of SH){const d=dir([c[1][0],c[1][1],0,0,a,b],4);if(d[2]<22||D.some(o=>d[0]*o[0]+d[1]*o[1]>.955))continue;got.set(keep);
-      const s=arm(c[1][0],c[1][1],a,b,0,0,D.some(o=>d[0]*o[0]+d[1]*o[1]<-.8)),g=base+.2*(s-.8)-.03+1.3*(u0-unexplained());if(g>m[0]+.02){m=[g,c[1]];add=[a,b]}}
+      const s=arm(c[1][0],c[1][1],a,b,0,0,D.some(o=>d[0]*o[0]+d[1]*o[1]<-.8)),g=base+K.shadow*(s-K.shadowMin)-.03+K.left*(u0-unexplained());if(g>m[0]+.02){m=[g,c[1]];add=[a,b]}}
     if(add){const q=[...c[1],...add];return[total(q),q]}return c};
   top.sort((a,b)=>b[0]-a[0]);const pick=[];for(const t of top)if(pick.length<44&&!pick.some(o=>Math.hypot(o[1][0]-t[1][0],o[1][1]-t[1][1])<7))pick.push(t);
   for(let i=0;i<pick.length;i++){pick[i]=addShadow(pick[i])}
@@ -447,7 +449,7 @@ function dartFit(ch,w,h,mask,pts,sens=1){const cam=boardCamera(pts,w,h);if(!cam)
     for(const[dp,da]of[[5,.1],[2.5,.05],[1.2,.025],[.6,.012]]){for(let g=0,mv=true;mv&&g<10;g++){mv=false;
         for(let k=0;k<c[1].length*2;k++){const q=c[1].slice(),j=k>>1;q[j]+=(k&1?1:-1)*(j<2?dp:da);if(Math.abs(q[2])>.6||Math.abs(q[3])>.6)continue;const s=total(q,1);if(s>c[0]+1e-6){c=[s,q];mv=true}}
         // slide the tip along the dart, keeping the tail where it is
-        for(const sg of[-1,1]){const o=c[1],a=cam.project(o[0],o[1],0),b2=cam.project(o[0]+o[2]*30,o[1]+o[3]*30,30),l=Math.hypot(b2[0]-a[0],b2[1]-a[1])||1,n=hApply(Hm,[(a[0]+(b2[0]-a[0])/l*sg*dp*mm)/w,(a[1]+(b2[1]-a[1])/l*sg*dp*mm)/h]);
+        for(const sg of dp===5?[-1,1,-2.4,2.4,-4.5,4.5]:[-1,1]){const o=c[1],a=cam.project(o[0],o[1],0),b2=cam.project(o[0]+o[2]*30,o[1]+o[3]*30,30),l=Math.hypot(b2[0]-a[0],b2[1]-a[1])||1,n=hApply(Hm,[(a[0]+(b2[0]-a[0])/l*sg*dp*mm)/w,(a[1]+(b2[1]-a[1])/l*sg*dp*mm)/h]);
           const ex=(o[0]-n[0])/150,ey=(o[1]-n[1])/150,q=[n[0],n[1]];for(let k=2;k<o.length;k+=2)q.push(o[k]+ex,o[k+1]+ey);if(Math.abs(q[2])>.6||Math.abs(q[3])>.6)continue;const s=total(q,1);if(s>c[0]+1e-6){c=[s,q];mv=true}}}
       if(dp===5&&c[1].length<8){const s=addShadow(c);if(s[1].length>c[1].length){const f=total(s[1],1);if(f>c[0]+.01)c=[f,s[1]]}}}
     if(!best||c[0]>best[0])best=c}
@@ -1074,11 +1076,11 @@ function newGame(bull){const picks=pickList.length?pickList:[{pid:null,name:'Pla
   startGame(mode,o,names,pids,bots)}
 function startGame(mode,o,names,pids,bots,next){if(mode==='killer'&&names.length<2)return;
   if(G&&!G.saved)recordGame(false);
-  document.body.classList.remove('menu');G={mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(b=>Math.max(0,Math.min(12,b|0))),pos:{},next:next||null,saved:mode==='bulloff'};sel=null;$('setup').open=false;save();render()}
+  document.body.classList.remove('menu');G={gid:uid(),mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(b=>Math.max(0,Math.min(12,b|0))),pos:{},next:next||null,saved:mode==='bulloff'};sel=null;$('setup').open=false;save();render()}
 const M=()=>MODES[G.mode];
 function pv(fin){const s=clone(G.s);s.msg='';s.cls='';const ended=G.s.over?true:M().play(s,G.turn,!!fin);return{s,ended}}
 function turnDone(){return G.s.over||G.turn.length>=3||!!G.turn[0]?.tot||pv().ended}
-function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});sel=null;mult=1;render();return}
+function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});addThrow(t,{sel});return}
   if(G.s.over&&sel==null){mult=1;render();toast('Game over. Tap Play again.');return}
   if(t.tot){G.turn=[t];sel=null;mult=1;save();render();return}
   if(G.turn[0]?.tot){G.turn=[]}
@@ -1088,7 +1090,7 @@ function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});sel=null;
   else G.turn.push(t);
   newIdx=t.auto?G.turn.indexOf(t):-1;if(t.auto&&role==='board')navigator.vibrate?.(60);
   mult=1;save();render();newIdx=-1}
-function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});return}
+function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});if(!G.s.over)nextTurn(true);return}
   if(G.s.over&&G.next){const w=G.s.winner||0,k=G.s.players.length,ord=[...Array(k)].map((_,i)=>(w+i)%k);
     startGame(G.next.mode,G.next.o,ord.map(i=>G.s.players[i].name),ord.map(i=>G.pids[i]||null),ord.map(i=>G.bots[i]||0));return}
   if(G.s.over){const k=G.s.players.length,ord=[...Array(k)].map((_,i)=>(i+1)%k);
@@ -1097,7 +1099,7 @@ function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});return}
   const P=(G.pos||={})[G.s.cur]||=[],pl=P.length;if(G.mode!=='bulloff')for(const t of G.turn){const q=dartPos(t);if(q&&P.length<600)P.push(q)}
   G.hist.push({s:G.s,turn:G.turn,pl});if(G.hist.length>800)G.hist.shift();
   r.s.msg='';r.s.cls='';r.s.note='';if(!r.s.over)M().advance(r.s);G.s=r.s;G.turn=[];sel=null;if(G.s.over&&!G.saved)recordGame(true);save();render()}
-function undo(from){if(role==='cam'&&!from){if(sel!=null){sel=null;render()}else fwd({a:'undo'});return}
+function undo(from){if(role==='cam'&&!from){if(sel!=null){sel=null;render()}else{fwd({a:'undo'});if(G.turn.length)undo(true)}return}
   if(sel!=null)sel=null;else if(G.turn.length)G.turn.pop();else if(G.hist.length){const h=G.hist.pop();G.s=h.s;G.turn=h.turn;const P=G.pos?.[G.s.cur];if(P&&h.pl!=null)P.length=Math.min(P.length,h.pl)}
   save();render()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
@@ -1176,7 +1178,7 @@ $('shMiss').onclick=()=>shSet(mk(0,0));$('shBounce').onclick=()=>shSet({...mk(0,
 $('shDel').onclick=()=>{closeSheet();delThrow(shI)};$('shClose').onclick=closeSheet;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('shBoard').onclick=()=>{closeSheet();sel=shI<G.turn.length?shI:null;render();$('board').scrollIntoView({behavior:'smooth',block:'center'})};
-function delThrow(i,from){if(role==='cam'&&!from){fwd({a:'del',i});return}if(!(i>=0&&i<G.turn.length))return;G.turn.splice(i,1);sel=null;save();render()}
+function delThrow(i,from){if(role==='cam'&&!from){fwd({a:'del',i});delThrow(i,true);return}if(!(i>=0&&i<G.turn.length))return;G.turn.splice(i,1);sel=null;save();render()}
 
 /* ---------- keypad and board ---------- */
 $('keypad').innerHTML=[...Array(20)].map((_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')+'<button data-n="25">25</button><button data-n="50">Bull</button>';
@@ -1263,11 +1265,23 @@ $('net').onclick=()=>{openMenu();const d=$('link');d.open=true;d.scrollIntoView(
 let role=LS.get('role','solo'),room=LS.get('room',''),relay=LS.get('relay',''),ws=null,wsGen=0,peerN=0,wsTimer=null;
 const defRelay=()=>/^https?:$/.test(location.protocol)&&!/claude|localhost:0/.test(location.hostname)?location.host:'';
 function send(m){if(ws&&ws.readyState===1){ws.send(JSON.stringify(m));return true}return false}
-function fwd(m){if(!send({type:'act',...m}))toast('Not linked to the scoreboard phone. Tap the pill at the top.')}
-function sendState(){send({type:'state',G:{...G,hist:[]},canUndo:G.hist.length>0})}
+// The camera phone keeps every action until the scoreboard says it has it, so a wifi drop loses nothing.
+// Each one carries the game and turn it belongs to; the scoreboard skips anything that is out of date or that it already has.
+let outbox=LS.get('outbox',[]),seenActs=LS.get('seen',[]),lastHeard=0;
+const turnNo=()=>(G.hn||0)+G.hist.length,linked=()=>!!(ws&&ws.readyState===1&&peerN>0);
+function fwd(m){outbox.push({type:'act',id:uid(),at:Date.now(),gid:G?.gid,tn:G?turnNo():0,...m});if(outbox.length>60)outbox.shift();LS.set('outbox',outbox);flush();
+  if(!linked())toast('Not linked to the scoreboard right now. Your darts are kept and sent when it is back.')}
+function flush(){if(role!=='cam')return;const n=outbox.length;outbox=outbox.filter(m=>Date.now()-m.at<6e5);if(outbox.length<n)LS.set('outbox',outbox);if(linked())outbox.forEach(send)}
+function gotAct(m){if(m.id){if(seenActs.includes(m.id))return false;seenActs.push(m.id);if(seenActs.length>120)seenActs.shift();LS.set('seen',seenActs)}
+  return m.a==='new'||!(m.gid&&G.gid&&m.gid!==G.gid)&&(m.a==='undo'||m.tn==null||m.tn===turnNo())}
+function sendState(){send({type:'state',G:{...G,hist:[],hn:G.hist.length},canUndo:G.hist.length>0})}
+// a phone that loses wifi can look connected for minutes: ask the server for a sign of life and reconnect if there is none
+setInterval(()=>{if(role==='solo'||!ws||ws.readyState!==1)return;if(Date.now()-lastHeard>11000){connect();return}send({type:'ping'});if(outbox.length)flush()},4000);
+addEventListener('online',()=>{if(role!=='solo')connect()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role!=='solo'&&(!ws||ws.readyState!==1||Date.now()-lastHeard>9000))connect()});
 function netText(){const r={solo:'',cam:'Camera',board:'Scoreboard'}[role];if(!r)return'';
-  return`${r} · room code ${room} · `+(!ws||ws.readyState!==1?'connecting…':peerN>0?(role==='cam'?'scoreboard linked':'camera linked'):(role==='cam'?'waiting for scoreboard':'waiting for camera'))}
-let twoPick=false;
+  return`${r} · room code ${room} · `+(twoBoards?'another scoreboard is using this room code too, so change one of them':!ws||ws.readyState!==1?'connecting…':peerN>0?(role==='cam'?'scoreboard linked':'camera linked'):(role==='cam'?'waiting for scoreboard':'waiting for camera'))}
+let twoPick=false,twoBoards=false;
 function netShow(){const t=netText(),ok=ws&&ws.readyState===1&&peerN>0;$('lStat').textContent=t||'One phone does everything.';
   const pl=$('net');pl.textContent=role==='solo'?'1 phone':(role==='cam'?'Camera':'Scoreboard')+(ok?' · linked ✓':' · not linked');pl.className='pill'+(role==='solo'?'':ok?' ok':' bad');
   const nc=role==='solo'&&cfg.cam===false;$('devMode').value=role==='solo'?(nc?'solo-nocam':'solo-cam'):role;
@@ -1279,29 +1293,33 @@ function netShow(){const t=netText(),ok=ws&&ws.readyState===1&&peerN>0;$('lStat'
   if(role!=='solo')twoPick=false;
   $('net').hidden=role==='solo';$('link').hidden=role==='solo'&&!twoPick;
   $('camSet').hidden=nc||role==='board';$('howto').hidden=nc||role==='board'}
-function connect(){const gen=++wsGen;clearTimeout(wsTimer);if(ws){try{ws.close()}catch{}ws=null}peerN=0;
+let cut=false; // only used by the tests, to act out a wifi drop
+function connect(){if(cut)return;const gen=++wsGen;clearTimeout(wsTimer);if(ws){try{ws.close()}catch{}ws=null}peerN=0;
   if(role==='solo'){netShow();return}
   const host=relay||defRelay();if(!host){status('Enter the darts server address under Two phones.');netShow();return}
-  let w;try{w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+host+'/ws?room='+encodeURIComponent(room))}catch{status('That server address is not valid.');return}
-  ws=w;netShow();
+  let w;try{w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+host+'/ws?role='+role+'&room='+encodeURIComponent(room))}catch{status('That server address is not valid.');return}
+  ws=w;lastHeard=Date.now();netShow();
   w.onopen=()=>{if(gen!==wsGen)return;netShow();if(role==='board')sendState();else send({type:'hello'})};
-  w.onmessage=e=>{if(gen!==wsGen)return;let m;try{m=JSON.parse(e.data)}catch{return}onNet(m)};
-  w.onclose=()=>{if(gen!==wsGen)return;ws=null;peerN=0;netShow();wsTimer=setTimeout(()=>{if(gen===wsGen)connect()},2000)}}
+  w.onmessage=e=>{if(gen!==wsGen)return;lastHeard=Date.now();let m;try{m=JSON.parse(e.data)}catch{return}onNet(m)};
+  w.onclose=()=>{if(gen!==wsGen)return;ws=null;peerN=0;netShow();wsTimer=setTimeout(()=>{if(gen===wsGen)connect()},1500)}}
 function onNet(m){
-  if(m.type==='peers'){peerN=m.n-1;netShow();if(role==='board'&&peerN>0)sendState();return}
+  if(m.type==='pong')return;
+  if(m.type==='peers'){peerN=role==='cam'?m.board:m.cam;twoBoards=role==='board'&&m.board>1;netShow();if(role==='board'&&peerN>0)sendState();if(role==='cam')flush();return}
   if(role==='board'){
     if(m.type==='hello')sendState();
-    else if(m.type==='act'){if(m.a==='add'&&m.t&&typeof m.t.n==='number'){const t=m.t;addThrow({...mk(t.n,t.m),...(t.label==='Bounce'&&t.n===0?{label:'Bounce'}:{}),x:t.x,y:t.y,auto:!!t.auto,...(t.low?{low:true}:{})},{sel:Number.isInteger(m.sel)?m.sel:null})}
+    else if(m.type==='act'){if(!gotAct(m)){/* old or already done */}else if(m.a==='add'&&m.t&&typeof m.t.n==='number'){const t=m.t;addThrow({...mk(t.n,t.m),...(t.label==='Bounce'&&t.n===0?{label:'Bounce'}:{}),x:t.x,y:t.y,auto:!!t.auto,...(t.low?{low:true}:{})},{sel:Number.isInteger(m.sel)?m.sel:null})}
       else if(m.a==='del'&&Number.isInteger(m.i))delThrow(m.i,true)
       else if(m.a==='next')nextTurn(true);else if(m.a==='undo')undo(true);
       else if(m.a==='new'&&MODES[m.mode]&&Array.isArray(m.names)){const nm=m.names.map(String).slice(0,8);const pids=Array.isArray(m.pids)?m.pids.map(x=>typeof x==='string'?x:null):[],bots=Array.isArray(m.bots)?m.bots.map(x=>x|0):[];
-        if(m.bull&&nm.length>1)startGame('bulloff',{},nm,pids,bots,{mode:m.mode,o:m.o});else startGame(m.mode,m.o,nm,pids,bots);writeOpts(G.next?.mode||G.mode,G.next?.o||G.o);pickList=nm.map((n,i)=>({name:n,pid:pids[i]||null,bot:bots[i]||0}));renderPicker()}}}
-  else if(role==='cam'&&m.type==='state'&&m.G?.s&&MODES[m.G.mode]){G=m.G;render()}}
+        if(m.bull&&nm.length>1)startGame('bulloff',{},nm,pids,bots,{mode:m.mode,o:m.o});else startGame(m.mode,m.o,nm,pids,bots);writeOpts(G.next?.mode||G.mode,G.next?.o||G.o);pickList=nm.map((n,i)=>({name:n,pid:pids[i]||null,bot:bots[i]||0}));renderPicker()}
+      if(m.id)send({type:'ack',id:m.id});sendState()}}
+  else if(role==='cam'&&m.type==='ack'){outbox=outbox.filter(x=>x.id!==m.id);LS.set('outbox',outbox)}
+  else if(role==='cam'&&m.type==='state'&&!outbox.length&&m.G?.s&&MODES[m.G.mode]){G=m.G;render()}}
 $('lRole').value=role;$('lRoom').value=room;$('lRelay').value=relay||defRelay();
 $('bLink').onclick=()=>{role=$('lRole').value;room=($('lRoom').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!room){room=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random()*23|0]).join('');$('lRoom').value=room}
   relay=$('lRelay').value.trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,'');
-  LS.set('role',role);LS.set('room',room);LS.set('relay',relay);
+  outbox=[];LS.set('outbox',outbox);LS.set('role',role);LS.set('room',room);LS.set('relay',relay);
   if(role==='solo'){const g=LS.get('game',null);if(g?.s)G=g;render()}
   $('lRoom').value=room;$('link').open=false;window.scrollTo(0,0);connect();psync()};
 
@@ -1475,14 +1493,14 @@ $('hHist').onclick=()=>{profView='__hist';renderProfiles()};
 $('profiles').addEventListener('toggle',()=>{if($('profiles').open)psync()});
 $('gMode').onchange=showOpts;$('oStart').onchange=showOpts;
 function start(d){G=d?.G||LS.get('game',null);if(G&&!G.s)G=null;
-  if(G){writeOpts(G.mode,G.o);if(!LS.get('picks',null))pickList=G.s.players.map((p,i)=>({name:p.name,pid:G.pids?.[i]||null}));render();if(!G.s.over&&(G.hist.length||G.turn.length))setTimeout(()=>toast('Game resumed where you left off.'),300)}else{showOpts();newGame();openMenu()}
+  if(G){writeOpts(G.mode,G.o);if(!LS.get('picks',null))pickList=G.s.players.map((p,i)=>({name:p.name,pid:G.pids?.[i]||null}));render();if(!G.s.over&&(G.hist.length||G.turn.length))setTimeout(()=>toast('Game resumed where you left off.'),300)}else{showOpts();if(role==='cam')startGame('x01',readOpts(),['Player 1','Player 2']);else newGame();openMenu()}
   renderPicker();psync();
   if(calib)applyCalib(calib.pts);
   status(calib?'Lined up from last time. Start the camera when the phone is in place.':'Start the camera to begin.','wait')}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 connect();
 requestAnimationFrame(draw);
-window.__dbg={pv:()=>pickVoice(),fv:()=>fillVoices(),get cfg(){return cfg},cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
+window.__dbg={throw:(n,m)=>addThrow({...mk(n,m),auto:true}),next:()=>nextTurn(),cutWifi(on){cut=on;if(on){ws?.close();peerN=0}else connect()},pv:()=>pickVoice(),fv:()=>fillVoices(),get cfg(){return cfg},cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
 }
 </script>
 </body>
