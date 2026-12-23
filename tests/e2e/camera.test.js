@@ -1,0 +1,76 @@
+// Browser tests that use the camera: line-up, scoring darts, two phones.
+'use strict';
+const test=require('node:test'),assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path');
+const T=require('./browser.js'),{skip,page,G,typeScore,pw,startServer}=T;T.setup(true);
+const step=(p,re)=>p.waitForFunction(r=>new RegExp(r).test(document.getElementById('calStep').textContent),re.source,{timeout:10000});
+
+test('two phones: the camera scores darts and either phone can fix them',{skip},async()=>{
+  const board=await page({role:'board',calib:true});await board.click('#bNew');
+  const cam=await page({role:'cam',calib:true});
+  await cam.waitForFunction(()=>/linked/.test(document.getElementById('net').textContent));
+  await cam.click('#bStart');await board.waitForFunction(()=>__dbg.G.turn.length===3,null,{timeout:15000});
+  assert.deepEqual((await G(board)).turn,['T20','15','D3'],'camera found all three darts');
+  assert.deepEqual((await G(cam)).turn,['T20','15','D3'],'camera phone shows the same turn');
+  await board.click('.chip[data-i="1"]');await board.click('#sheet .mxr [data-x="2"]');await board.click('#shNums [data-n="5"]');
+  assert.deepEqual((await G(board)).turn,['T20','D5','D3'],'fixed on the scoreboard');
+  await cam.click('#standMenu');await cam.click('.chip[data-i="2"]');await cam.click('#shDel');await board.waitForTimeout(300);
+  assert.deepEqual((await G(board)).turn,['T20','D5'],'removed from the camera phone');
+  assert.deepEqual([...board.errors,...cam.errors],[]);await board.context().close();await cam.context().close()});
+
+
+test('line-up: tap the board, check the outline, try again, or tap 4 points by hand',{skip},async()=>{
+  const p=await page();await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
+  const want=JSON.parse(T.calib).pts,vb=await p.locator('#view').boundingBox(),h=vb.width*540/960,y0=vb.y+(vb.height-h)/2,S=q=>[vb.x+q[0]*vb.width,y0+q[1]*h];
+  const mid=[want.reduce((a,q)=>a+q[0],0)/4,want.reduce((a,q)=>a+q[1],0)/4];
+  await p.waitForFunction(()=>/Board in view|Point the camera/.test(document.getElementById('calStep').textContent));
+  await p.mouse.click(...S(mid));await step(p,/Is the yellow outline/);
+  const auto=await p.evaluate(()=>__dbg.cp());auto.forEach((q,i)=>assert.ok(Math.hypot(q[0]-want[i][0],q[1]-want[i][1])<0.006,`auto point ${i} close to the board`));
+  await p.click('#bCalRetry');assert.match(await p.textContent('#calStep'),/Board in view|Point the camera/,'back to aiming');
+  await p.mouse.click(...S([0.03,0.05]));await step(p,/Tap point 1 of 4/);
+  for(const q of want){const [x,y]=S([q[0]+0.02,q[1]+0.02]);await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(...S(q),{steps:4});await p.mouse.up()}
+  const placed=await p.evaluate(()=>__dbg.cp());placed.forEach((q,i)=>assert.ok(Math.hypot(q[0]-want[i][0],q[1]-want[i][1])<0.005,`dragged point ${i}`));
+  await p.click('#bCalUndo');assert.match(await p.textContent('#calStep'),/point 4 of 4/);
+  const [x,y]=S(want[3]);await p.mouse.click(x,y);await p.click('#bCalSave');
+  assert.ok(!(await p.evaluate(()=>document.body.classList.contains('calib'))),'back to the game');
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+
+test('line-up with no board in view says so and does not guess',{skip},async t=>{
+  const b2=await pw.chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});t.after(()=>b2.close());
+  const ctx=await T.context({browser:b2});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(T.base);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);
+  await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});await p.waitForTimeout(1500);
+  assert.equal(await p.textContent('#calStep'),'Point the camera at the board');
+  await p.click('#bCamTog');assert.equal(await p.textContent('#calStep'),'The camera is off');await p.click('#bCamTog');await p.waitForTimeout(500);
+  assert.equal(await p.textContent('#calStep'),'Point the camera at the board');
+  const vb=await p.locator('#view').boundingBox();await p.mouse.click(vb.x+vb.width/2,vb.y+vb.height/2);
+  await step(p,/Tap point 1 of 4/);assert.equal((await p.evaluate(()=>__dbg.cp())).length,0,'no guessed points');
+  assert.deepEqual(errs,[])});
+
+
+test('Line up starts the camera itself, and the camera comes back after it stops',{skip},async()=>{
+  const p=await page();await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
+  await p.waitForFunction(()=>document.getElementById('calStep').textContent==='Board in view: tap it',null,{timeout:5000});
+  const vb=await p.locator('#view').boundingBox();await p.mouse.click(vb.x+vb.width*0.5,vb.y+vb.height*0.52);
+  await step(p,/Is the yellow outline/);await p.click('#bCalSave');
+  await p.evaluate(()=>{for(const v of document.querySelectorAll('video'))v.srcObject?.getVideoTracks().forEach(t=>t.stop())});
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await p.waitForTimeout(1500);
+  await p.evaluate(()=>document.getElementById('bCal').click());await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
+  await p.waitForFunction(()=>document.getElementById('calStep').textContent==='Board in view: tap it',null,{timeout:5000});
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+
+test('a blocked camera explains how to allow it',{skip},async()=>{
+  const ctx=await T.context();const p=await ctx.newPage();
+  await p.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}});
+  await p.goto(T.base);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);
+  await p.click('#bNew');await p.click('#bStart');await p.waitForTimeout(300);
+  assert.match(await p.textContent('#status'),/Camera permission is blocked/);await ctx.close()});
+
+test('one phone: three darts are scored, and pulling them out starts the next turn',{skip},async()=>{
+  const p=await page({calib:true});await p.click('#bNew');await p.click('#bStart');
+  await p.waitForFunction(()=>__dbg.G.turn.length===3,null,{timeout:30000});assert.deepEqual((await G(p)).turn,['T20','15','D3']);
+  await p.waitForFunction(()=>__dbg.G.s.cur===1,null,{timeout:15000});const g=await G(p);
+  assert.deepEqual([g.turn,g.rem[0]],[[],501-60-15-6],'next player, with the score taken off');
+  await p.waitForFunction(()=>__dbg.G.turn.length===3,null,{timeout:30000});assert.deepEqual((await G(p)).turn,['T20','15','D3'],'the second player is scored too');
+  assert.deepEqual(p.errors,[]);await p.context().close()});
