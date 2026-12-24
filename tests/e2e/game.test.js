@@ -104,3 +104,47 @@ test('head-to-head records show in a player\'s stats',{skip},async()=>{
   await p.request.post(T.base+'api/sync',{data:{players:[P('pAnn001','Ann'),P('pBob001','Bob')],games:[g(1,true),g(2,true),g(3,false)]}});
   await p.reload();await p.waitForTimeout(500);if(await p.isVisible('#bMenu'))await p.click('#bMenu');await p.click('#profiles summary');await p.click('.plist button:has-text("Ann")');
   assert.match((await p.textContent('#h2h')).replace(/\s+/g,' '),/Bob21/);assert.deepEqual(p.errors,[]);await p.context().close()});
+
+const guests=async(p,names)=>{while(await p.locator('#pSel button').count())await p.click('#pSel button >> nth=0');for(const n of names){await p.fill('#pNew',n);await p.click(n.startsWith('*')?'#pGuest':'#pAdd')}};
+const next=async p=>{await p.waitForTimeout(950);await p.click('#bNext')};
+
+test('teams: 2 against 2, shared score, own stats, rematch',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['Tina','Theo','Una','Umar']);
+  await p.check('#oTeam');assert.match(await p.textContent('#teamTxt'),/Tina & Theo\s+v\s+Una & Umar/);assert.ok(!(await p.isVisible('#hcWrap')));
+  await p.selectOption('#gMode','killer');assert.ok(!(await p.isVisible('#oTeam')));await p.selectOption('#gMode','x01');
+  await p.selectOption('#oStart','custom');await p.fill('#oCustom','101');await p.click('#bNew');assert.deepEqual((await G(p)).names,['Tina & Theo','Una & Umar']);
+  const up=()=>p.textContent('#co');
+  assert.match(await up(),/^Tina to throw/);assert.equal(await p.textContent('.pl.cur u'),'Tina');await typeScore(p,60);await next(p);assert.match(await up(),/^Una to throw/);await typeScore(p,26);await next(p);
+  assert.match(await up(),/^Theo to throw/);await p.click('#bUndo');await p.click('#bUndo');await typeScore(p,45);await next(p);assert.match(await up(),/^Theo to throw/);
+  await p.click('#bMenu');await p.click('#bPlayers');assert.ok(!(await p.isVisible('#psheet')));await p.click('#bCard');assert.match(await p.textContent('#csBody'),/Tina.*60.*Una.*45/s);await p.click('#csClose');await p.click('#bBack');
+  await typeScore(p,41);assert.match(await p.textContent('#banner'),/Theo checks out/);await next(p);assert.match(await p.textContent('#banner'),/Tina & Theo win!/);assert.match(await p.textContent('#statsT'),/Tina 60.0 · Theo 41.0|Tina 60.0 · Theo \d/);
+  await p.waitForTimeout(500);const g=(await (await p.request.get(T.base+'api/data')).json()).games.find(g=>g.players.some(q=>q.name==='Tina'));
+  assert.deepEqual(g.players.map(q=>[q.name,q.team,q.won,q.pts]),[['Tina',0,true,60],['Una',1,false,45],['Theo',0,true,41],['Umar',1,false,0]]);
+  await next(p);assert.match(await up(),/^Una to throw/,'the other side starts the rematch');assert.deepEqual((await G(p)).names,['Una & Umar','Theo & Tina']);
+  await p.click('#bMenu');await p.click('#profiles summary');await p.click('#hHist');assert.match(await p.textContent('#profBody table'),/Tina & Theo v Una & Umar/);
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('teams: bull-off first, and a computer team-mate',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['*A','*B','*C']);await p.click('#pBot');await p.check('#oTeam');await p.click('#bBull');
+  await p.evaluate(()=>__dbg.throw(20,1));await next(p);await p.evaluate(()=>__dbg.throw(25,2));await next(p);assert.match(await p.textContent('#banner'),/\*C & Computer L6 throw first!/);
+  await next(p);assert.deepEqual((await G(p)).names,['*C & Computer L6','*B & *A']);
+  await typeScore(p,20);await next(p);await typeScore(p,20);await next(p);await p.waitForFunction(()=>__dbg.G.s.cur===1&&__dbg.G.hist.length===3,null,{timeout:12000});assert.match(await p.textContent('#co'),/^\*A to throw/);
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('a knockout for three: play, undo a result, reload, and a final table',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');const evil='<img src=x onerror="window.__pwned=1">';await guests(p,['*Ann','*Bo',evil]);await p.selectOption('#oStart','custom');await p.fill('#oCustom','40');
+  await p.click('#bTour');await p.click('#toBody [data-t="ko"]');assert.match(await p.textContent('#toBody'),/goes straight through/);
+  const win=async()=>{await p.click('#toBody [data-p].primary');const w=(await G(p)).names[0];await typeScore(p,40);await next(p);assert.equal(await p.textContent('#bNext'),'Save the result');return w};
+  const w1=await win();await next(p);assert.ok(await p.isVisible('#tosheet'));assert.match(await p.textContent('#toBody'),new RegExp(w1.replace(/[*()<>?"=.]/g,'\\$&')+' won'));
+  await p.click('#toBody [data-u]');await p.click('#toBody [data-u]');assert.ok(!(await p.locator('#toBody [data-u]').count()),'back to the start');
+  const w2=await win();await next(p);await p.reload();await p.waitForFunction(()=>window.__dbg?.G);await p.click('#bMenu');await p.click('#bTour2');assert.match(await p.textContent('#toBody'),/Next match/);
+  const w3=await win();await next(p);const t=await p.textContent('#toBody');assert.ok(t.startsWith(w3+' wins the tournament!'),t);assert.equal(await p.locator('#toBody table tr').count(),4);
+  assert.equal(await p.evaluate(()=>window.__pwned),undefined);await p.click('#toBody [data-e]');await p.click('#toBody [data-e]');await p.waitForTimeout(950);assert.match(await p.textContent('#bNext'),/Rematch/);
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('everyone plays everyone: undo after saving, and the table',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['*A','*B','*C']);await p.selectOption('#oStart','custom');await p.fill('#oCustom','40');await p.click('#bTour');await p.click('#toBody [data-t="rr"]');
+  await p.click('#toBody [data-p].primary');const [a]=(await G(p)).names;await typeScore(p,40);await next(p);await next(p);assert.match(await p.textContent('#toBody table'),/\+1/);
+  await p.click('#toClose');await p.click('#bUndo');assert.ok(!(await G(p)).over);await p.click('#bUndo');await typeScore(p,20);await next(p);await typeScore(p,40);await next(p);await next(p);
+  const row=await p.textContent('#toBody table tr:nth-child(2)');assert.ok(!row.includes(a),'the corrected result counts: '+row);assert.match(row,/110\+1/);
+  assert.deepEqual(p.errors,[]);await p.context().close()});

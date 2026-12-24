@@ -32,7 +32,7 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offs
 .pl{border:2px solid var(--line);border-radius:10px;padding:6px 10px}
 .pl.cur{border-color:var(--red);background:light-dark(#fde9ec,#2a1418)}
 .pl b{display:block;font:700 52px/1 "Barlow Condensed",sans-serif}
-.pl span{color:var(--mute);font-size:14px}.pl.dead{opacity:.45}
+.pl span{color:var(--mute);font-size:14px}.pl.dead{opacity:.45}.pl u{font-weight:700;color:var(--ink);text-decoration-thickness:2px;text-underline-offset:3px}
 #gTitle{margin:0 0 8px;color:var(--mute);font-size:14px}
 #setup,#link,#profiles{grid-column:1/-1}.mute{color:var(--mute);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;min-height:44px}.chips button{border-radius:999px}.chips .sel{background:var(--green);border-color:var(--green);color:#fff}
@@ -70,10 +70,11 @@ body.playing:not(.menu):not(.over) #stats{display:none!important}
 #newVer{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffd21f;color:#111;border-radius:10px;padding:8px 12px;font-weight:600}#newVer[hidden]{display:none}
 #gbar{display:flex;gap:8px;justify-content:flex-end;margin:0 0 6px}#gbar button{padding:6px 14px;min-height:36px}body:not(.playing) #gbar,body.menu #gbar{display:none}
 .plist{display:flex;flex-direction:column;gap:6px}.plist div{display:flex;align-items:center;gap:8px;background:rgb(255 255 255/.05);border-radius:10px;padding:6px 10px}.plist span{flex:1}
-#sheet,#psheet,#tsheet,#csheet,#esheet,#pvsheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#sheet,#psheet,#tsheet,#csheet,#esheet,#pvsheet,#tosheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .sh{background:var(--panel);width:100%;max-width:560px;max-height:100%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .pic{position:relative;overflow:hidden;width:100%;height:min(260px,42vh);margin-top:10px;border-radius:10px;border:0;padding:0;background:#000;display:block;color:#f1e8d4}#pvPic .pic{height:min(560px,72vh)}
 .pic img{position:absolute;max-width:none;pointer-events:none}.pic i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ffd21f;border-radius:50%;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111;pointer-events:none}.pic span{position:absolute;inset:auto 0 0 0;padding:4px 8px;font:600 13px Barlow,sans-serif;background:rgb(0 0 0/.6);text-align:center}
+.tm{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.tm span{flex:1}.tm button{min-height:40px}.tm .w{font-weight:700;color:var(--green)}#toBody .big{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:8px 0}#toBody td,#toBody th{padding:5px 6px}
 .card .pd{min-height:34px;padding:0 8px;margin:1px 2px 1px 0;text-decoration:underline dotted}
 .shHead{display:flex;align-items:center;gap:8px}.shHead b{flex:1;font:700 26px "Barlow Condensed",sans-serif}
 .sh h3{margin:12px 0 6px;font-size:14px;color:var(--mute);font-weight:600}
@@ -201,7 +202,7 @@ ol{padding-left:20px}li{margin:4px 0}
 <header><h1>Darts auto-scorer</h1><button class="pill" id="net">1 phone</button></header>
 <main>
 <div id="newVer" hidden role="status"><span>A new version of the darts app is ready.</span><button id="bReload" class="primary">Reload now</button></div>
-<div id="menuTop"><button id="bBack" class="primary">Back to the game</button><button id="bCard">Scorecard / fix a turn</button><button id="bPlayers">Players in this game</button></div>
+<div id="menuTop"><button id="bBack" class="primary">Back to the game</button><button id="bCard">Scorecard / fix a turn</button><button id="bPlayers">Players in this game</button><button id="bTour2" hidden>Tournament</button></div>
 <details id="setup">
   <summary>Game setup</summary>
   <label class="f" id="devL"><b>This phone or tablet is</b><select id="devMode"><option value="solo-cam">One phone: camera and scores</option><option value="solo-nocam">No camera: I'll enter scores by hand</option><option value="board">Two phones: the scoreboard</option><option value="cam">Two phones: the camera on the stand</option></select></label>
@@ -212,6 +213,8 @@ ol{padding-left:20px}li{margin:4px 0}
   <div class="row"><button id="pAdd">Save as a player</button><button id="pGuest">Add as guest (not saved)</button></div>
   <label class="f">Computer opponent<select id="pBotL"></select></label>
   <div class="row"><button id="pBot">Add computer</button></div></div>
+  <label class="ck" data-m="x01 cricket atc shanghai halveit countup"><input type="checkbox" id="oTeam"> Teams: two sides, each sharing one score</label>
+  <div id="teamBox" class="row" style="align-items:center" hidden><b id="teamTxt" style="flex:1"></b><button id="bMix">Mix up the teams</button></div>
   <div data-m="x01" class="grid2">
     <label class="f">Start score<select id="oStart"><option>101</option><option>201</option><option>301</option><option selected>501</option><option>701</option><option>1001</option><option value="custom">Custom</option></select></label>
     <label class="f" id="oCustomL">Custom start<input id="oCustom" type="number" inputmode="numeric" min="2" max="9999" value="501"></label>
@@ -227,7 +230,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <label class="f" data-m="shanghai">Rounds<select id="oRounds"><option value="7">1 to 7</option><option value="20">1 to 20</option></select></label>
   <label class="f" data-m="practice">Drill<select id="oDrill"><option value="doubles">Doubles: D1 to bull</option><option value="singles">Singles: 1 to bull</option><option value="score">Scoring: 10 turns</option></select></label>
   <label class="f" data-m="killer">Lives<select id="oLives"><option>3</option><option>5</option></select></label>
-  <div class="row"><button id="bNew" class="primary">Start new game</button><button id="bBull">Bull-off first, then start</button></div>
+  <div class="row"><button id="bNew" class="primary">Start new game</button><button id="bBull">Bull-off first, then start</button><button id="bTour">Tournament</button></div>
 </details>
 <details id="profiles">
   <summary>Players and stats</summary>
@@ -342,6 +345,7 @@ ol{padding-left:20px}li{margin:4px 0}
 </div></div>
 <div id="pvsheet" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle" style="z-index:12"><div class="sh">
   <div class="shHead"><b id="pvTitle">Dart</b><button id="pvSave">Save picture</button><button id="pvClose">Close</button></div><div id="pvPic"></div></div></div>
+<div id="tosheet" hidden role="dialog" aria-modal="true" aria-labelledby="toTitle"><div class="sh"><div class="shHead"><b id="toTitle">Tournament</b><button id="toClose">Close</button></div><div id="toBody"></div></div></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="sh">
   <div class="shHead"><b id="shTitle">Fix dart</b><button id="shClose">Cancel</button></div>
   <div id="shPic"></div>
@@ -678,6 +682,46 @@ function roundAdvance(s,score,low){s.cur=(s.cur+1)%s.players.length;if(s.cur===0
   if(s.round>s.rounds){s.over=true;s.winner=best(s,score,low)}}
 const RTARGET=r=>r>20?25:r;
 const tName=(n,m)=>m===2?(n===25?'Bull':'D'+n):n===25?'Bull':String(n);
+// ---------- teams: each side is one "player" with one score, and its members take turns to throw ----------
+const TEAM_MODES=['x01','cricket','atc','shanghai','halveit','countup'],TEAM_STAT=['pts','darts','datt','dhit','t100','t140','t180','lw'];
+const winWord=p=>p?.mem?'win':'wins';
+// who: everyone in throwing order (side one, side two, side one, ...). Returns the names of the two sides.
+const teamNames=who=>[0,1].map(k=>who.filter((_,i)=>i%2===k).map(p=>p.name).join(' & '));
+function makeTeams(s,who){s.players.forEach((p,k)=>{p.mem=who.map((_,i)=>i).filter(i=>i%2===k);p.mn=p.mem.map(i=>who[i].name);p.ti=0;p.ms=p.mem.map(()=>({hco:0}))})}
+// the person throwing now: their name, and i = their place in the throwing order
+function thrower(s,k=s.cur){const p=s.players[k],j=p.mem?p.ti%p.mem.length:0;return p.mem?{name:p.mn[j],i:p.mem[j],j}:{name:p.name,i:k,j:0}}
+// after a turn: give the team member who threw their share of the numbers, and move on to their team-mate
+function teamTurn(was,now){const k=was.cur,a=was.players[k],b=now.players[k];if(!b.mem)return;const m=b.ms[a.ti%b.mem.length];
+  for(const f of TEAM_STAT)if(b[f]!=null)m[f]=(m[f]||0)+b[f]-(a[f]||0);if((b.lw||0)>(a.lw||0))m.hco=Math.max(m.hco,a.rem);
+  b.ti=a.ti+1}
+// ---------- tournaments ----------
+const TOUR_MODES=['x01','cricket','atc','shanghai','killer','halveit','countup'];
+// kind: 'ko' knockout, 'rr' everyone plays everyone. Players are drawn at random.
+function tourMake(kind,players,rand=Math.random){const n=players.length,o=players.map((_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(rand()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+  const T={kind,players,matches:[],log:[]};
+  if(kind==='rr'){const c=n%2?[...o,null]:o.slice(),L=c.length;for(let r=0;r<L-1;r++){for(let i=0;i<L/2;i++){let a=c[i],b=c[L-1-i];if(a==null||b==null)continue;if(i?i%2:r%2)[a,b]=[b,a];T.matches.push({r,k:i,a,b,w:null})}c.splice(1,0,c.pop())}return T}
+  let pos=[0];while(pos.length<n)pos=pos.flatMap(p=>[p,pos.length*2-1-p]);const slot=pos.map(p=>p<n?o[p]:null);
+  for(let r=0,m=pos.length/2;m>=1;r++,m/=2)for(let k=0;k<m;k++){const a=r?null:slot[2*k],b=r?null:slot[2*k+1];T.matches.push({r,k,a,b,w:null,...(!r&&(a==null||b==null)?{bye:true}:{})})}
+  tourFill(T);return T}
+// put the winners of each knockout round into the next
+function tourFill(T){if(T.kind!=='ko')return;const at=(r,k)=>T.matches.find(m=>m.r===r&&m.k===k),won=m=>m.bye?m.a??m.b:m.w;for(const m of T.matches)if(m.r){m.a=won(at(m.r-1,2*m.k));m.b=won(at(m.r-1,2*m.k+1))}}
+const tourReady=m=>!m.bye&&m.a!=null&&m.b!=null&&m.w==null;
+const tourNext=T=>T.matches.findIndex(tourReady),tourOver=T=>T.matches.every(m=>m.bye||m.w!=null);
+// side: 0 or 1, who won; legs and st: legs won, and points and darts, for each side
+function tourResult(T,i,side,legs,st){const m=T.matches[i];if(!m||!tourReady(m)||!(side===0||side===1))return false;m.w=side?m.b:m.a;m.legs=legs||[0,0];m.st=st||null;T.log.push(i);tourFill(T);return true}
+function tourUndo(T){const i=T.log.pop();if(i==null)return null;const m=T.matches[i];m.w=null;delete m.legs;delete m.st;tourFill(T);return i}
+// the table, best first. Everyone plays everyone: wins, then leg difference, then (two level) their own match, then average.
+function tourTable(T){const R=T.players.map((p,i)=>({i,name:p.name,p:0,w:0,l:0,ld:0,pts:0,darts:0,out:null}));
+  for(const m of T.matches){if(m.w==null)continue;[m.a,m.b].forEach((x,k)=>{const q=R[x];q.p++;if(m.w===x)q.w++;else{q.l++;q.out=m.r}q.ld+=m.legs[k]-m.legs[1-k];if(m.st?.[k]){q.pts+=m.st[k][0];q.darts+=m.st[k][1]}})}
+  const avg=q=>q.darts?q.pts/q.darts*3:0,last=Math.max(...T.matches.map(m=>m.r));let key;
+  if(T.kind==='ko')key=q=>[q.out==null?last+1:q.out];else key=q=>[q.w,q.ld];
+  const cmp=(a,b)=>{const x=key(a),y=key(b);for(let k=0;k<x.length;k++)if(x[k]!==y[k])return y[k]-x[k];return 0};R.sort((a,b)=>cmp(a,b));
+  let out=[];for(let i=0;i<R.length;){let j=i+1;while(j<R.length&&!cmp(R[i],R[j]))j++;const g=R.slice(i,j);let tie=()=>true;
+    if(T.kind==='rr'&&g.length===2){const m=T.matches.find(m=>m.w!=null&&[m.a,m.b].includes(g[0].i)&&[m.a,m.b].includes(g[1].i));if(m){if(m.w===g[1].i)g.reverse();tie=()=>false}else{g.sort((a,b)=>avg(b)-avg(a));tie=(a,b)=>avg(a)===avg(b)}}
+    else if(T.kind==='rr'){g.sort((a,b)=>avg(b)-avg(a));tie=(a,b)=>avg(a)===avg(b)}
+    g.forEach((q,k)=>{q.place=k&&tie(g[k-1],q)?g[k-1].place:i+k+1;q.avg=avg(q)});out=out.concat(g);i=j}
+  return out}
+const tourRound=(T,r)=>{if(T.kind==='rr')return`Round ${r+1}`;const n=Math.max(...T.matches.map(m=>m.r))-r;return n===0?'Final':n===1?'Semi-finals':n===2?'Quarter-finals':`Round ${r+1}`};
 const MODES={
  x01:{name:'X01',
   title:o=>`${o.start}${o.hc&&Object.keys(o.hc).length?' (handicaps)':''} · ${o.din?'double in · ':''}${o.out} out · first to ${o.legs} leg${o.legs>1?'s':''}${o.sets>1?`, ${o.sets} sets`:''}`,
@@ -698,11 +742,11 @@ const MODES={
     p.darts+=n;p.ld+=n;if(p.lt<3){p.f9p+=scored;p.f9d+=n}p.lt++;p.datt+=att;
     if(scored===180)p.t180++;else if(scored>=140)p.t140++;else if(scored>=100)p.t100++;
     if(bust){s.msg='Bust! Score stays the same.';s.cls='bust'}else{p.pts+=scored;p.rem=rem;p.in=inn}
-    if(win){p.dhit++;p.lw++;p.hco=Math.max(p.hco,before);p.best=p.best?Math.min(p.best,p.ld):p.ld;s.legWin=s.cur;s.msg=`${p.name} checks out in ${p.ld} darts!`;s.cls='win'}
+    if(win){p.dhit++;p.lw++;p.hco=Math.max(p.hco,before);p.best=p.best?Math.min(p.best,p.ld):p.ld;s.legWin=s.cur;s.msg=`${thrower(s).name} checks out in ${p.ld} darts!`;s.cls='win'}
     return bust||win},
   advance(s){const o=s.o,n=s.players.length;
-    if(s.legWin!=null){const w=s.players[s.legWin];w.legs++;s.note=`${w.name} wins the leg in ${w.ld} darts.`;
-      if(w.legs>=o.legs){w.sets++;s.players.forEach(p=>p.legs=0);s.note=`${w.name} wins the set.`;
+    if(s.legWin!=null){const w=s.players[s.legWin];w.legs++;s.note=`${w.name} ${winWord(w)} the leg in ${w.ld} darts.`;
+      if(w.legs>=o.legs){w.sets++;s.players.forEach(p=>p.legs=0);s.note=`${w.name} ${winWord(w)} the set.`;
         if(w.sets>=o.sets){s.over=true;s.winner=s.legWin;return}}
       s.players.forEach(p=>{p.rem=p.st||o.start;p.in=!o.din;p.lt=0;p.ld=0});
       s.legStarter=o.starter==='winner'?s.legWin:(s.legStarter+1)%n;s.cur=s.legStarter;s.legWin=null;return}
@@ -770,7 +814,7 @@ const MODES={
   init:(o,names)=>({players:names.map(n=>({name:n,pts:0})),cur:0,round:1,rounds:o.rounds,o}),
   play(s,d){const p=s.players[s.cur],ms=new Set;
     for(const t of d)if(t.n===s.round){p.pts+=t.v;ms.add(t.m)}
-    if(ms.size===3){s.over=true;s.winner=s.cur;s.msg=`Shanghai! ${p.name} wins outright.`;s.cls='win';return true}
+    if(ms.size===3){s.over=true;s.winner=s.cur;s.msg=`Shanghai! ${p.name} ${winWord(p)} outright.`;s.cls='win';return true}
     return false},
   advance(s){roundAdvance(s,p=>p.pts)},
   card:(s,i)=>({big:s.players[i].pts,sub:`Round ${Math.min(s.round,s.rounds)} of ${s.rounds}`}),
@@ -853,7 +897,7 @@ function cdrill(name,title,attempts,visits,target,score){return{name,title:()=>t
   card:(s,i)=>{const p=s.players[i];return{big:p.done?p.pts+' pts':p.rem,sub:p.done?`${p.succ}/${attempts} checked out`:`target ${p.tgt} · ${visits*3-p.used} darts left · ${p.att+1}/${attempts} · ${p.pts} pts`}},
   hint(s,left){const p=s.players[s.cur];return coText(p.rem,Math.min(left,visits*3-p.used),'double')}}}
 // one player's record against each saved opponent, most played first
-function headToHead(games,pid){const R=new Map();for(const g of games){if(g.deleted||!g.done)continue;const me=g.players.find(p=>p.pid===pid);if(!me)continue;
+function headToHead(games,pid){const R=new Map();for(const g of games){if(g.deleted||!g.done||g.players.some(p=>p.team!=null))continue;const me=g.players.find(p=>p.pid===pid);if(!me)continue;
     for(const o of g.players){if(!o.pid||o.pid===pid)continue;const r=R.get(o.pid)||{pid:o.pid,name:o.name,games:0,won:0,lost:0,pts:0,darts:0,opts:0,odarts:0};r.games++;if(me.won)r.won++;else if(o.won)r.lost++;
       if(g.mode==='x01'){r.pts+=me.pts||0;r.darts+=me.darts||0;r.opts+=o.pts||0;r.odarts+=o.darts||0}R.set(o.pid,r)}}
   return[...R.values()].sort((a,b)=>b.games-a.games||b.won-a.won)}
@@ -868,12 +912,12 @@ Object.assign(MODES,{
 function replayTurns(G,k,newTurn){const M=MODES[G.mode];if(!G.hist[k])return false;
   const old=G.hist.slice(k),nh=G.hist.slice(0,k);let s=clone(old[0].s);
   for(let j=0;j<old.length&&!s.over;j++){const turn=j===0?newTurn:old[j].turn;nh.push({s,turn,pl:old[j].pl});
-    const r=clone(s);r.msg='';r.cls='';r.note='';M.play(r,turn,true);r.msg='';r.cls='';r.note='';if(!r.over)M.advance(r);s=r}
+    const r=clone(s);r.msg='';r.cls='';r.note='';M.play(r,turn,true);teamTurn(s,r);r.msg='';r.cls='';r.note='';if(!r.over)M.advance(r);s=r}
   G.hist=nh;G.s=s;if(s.over)G.turn=[];return true}
 const legSum=s=>s.players.reduce((a,q)=>a+(q.legs||0)+(q.sets||0)*1000,0)+(s.over?1e6:0);
 function turnLog(G){const L=[];let leg=0;
   for(let j=0;j<G.hist.length;j++){const h=G.hist[j],after=G.hist[j+1]?.s||G.s,p=h.s.cur;
-    const e={p,d:h.turn.map(t=>t.tot?'='+t.v:t.label),t:h.turn.reduce((a,t)=>a+t.v,0),r:null,b:false,l:leg};
+    const e={p:thrower(h.s).i,d:h.turn.map(t=>t.tot?'='+t.v:t.label),t:h.turn.reduce((a,t)=>a+t.v,0),r:null,b:false,l:leg};
     if(G.mode==='x01'){const bp=h.s.players[p],ap=after.players[p],won=legSum(after)!==legSum(h.s);
       e.r=won?0:ap.rem;e.b=!won&&ap.rem===bp.rem&&e.t>0;if(won)leg++}
     L.push(e)}return L}
@@ -1039,7 +1083,7 @@ function tick(){if(calibrating||!H||!live||!video.videoWidth)return;setupSize();
   // darts are worked out one at a time, in the order they landed
   const now=hiRef;dartQ=dartQ.then(()=>ev==='dart'?scoreDart(now,was):boardCleared()).catch(e=>console.error(e))}
 function hiSnap(){hiRef=pixels(960);hiT=performance.now()}
-async function scoreDart(now,was){if(!was||!now||was.w!==now.w||was.h!==now.h||!calib||G.s.over||G.bots?.[G.s.cur]||turnDone())return false;const turn=G.hist.length+'/'+G.s.cur;
+async function scoreDart(now,was){if(!was||!now||was.w!==now.w||was.h!==now.h||!calib||G.s.over||botNow()||turnDone())return false;const turn=G.hist.length+'/'+G.s.cur;
   const r=await job('dart',{now:now.d,ref:was.d,w:now.w,h:now.h,pts:calib.pts,sens:cfg.thr/26});lastDet=r;
   if(!r||r.x==null||r.conf<0){if(live){status('Something changed, but it did not look like a dart. If it was, tap + add.','wait');recheck()}return false}
   if(turnDone()||turn!==G.hist.length+'/'+G.s.cur)return false;
@@ -1072,7 +1116,7 @@ function openPic(t,name){pvNow=t;$('pvTitle').textContent=(name?name+': ':'')+t.
 const closePic=()=>{$('pvsheet').hidden=true;$('pvPic').innerHTML='';pvNow=null};
 $('pvClose').onclick=closePic;$('pvsheet').onclick=e=>{if(e.target.id==='pvsheet')closePic()};
 $('pvSave').onclick=async()=>{const t=pvNow;if(!t)return;try{const q=await fetch(picUrl(t.pic));if(!q.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await q.blob());a.download=`dart-${t.label}${t.was&&t.was!==t.label?'-camera-said-'+t.was:''}.jpg`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch{$('pvTitle').textContent='That picture is not available.'}};
-function boardCleared(){if(G.s.over||G.bots?.[G.s.cur]||!G.turn.length){status('Watching for darts.');return}
+function boardCleared(){if(G.s.over||botNow()||!G.turn.length){status('Watching for darts.');return}
   if(cfg.auto){nextTurn();status('Darts pulled. Next player.')}else status('Darts pulled. Tap Next.','wait')}
 // the picture changed a lot and stayed that way: was the phone knocked, or did the light change?
 async function recheck(long){if(rechecking||!live||!calib)return;rechecking=true;try{const px=pixels(640);if(!px)return;const r=await job('refit',{...px,pts:calib.pts,span:[14,9,5,3,2]})||await job('find',px);
@@ -1136,21 +1180,32 @@ view.addEventListener('wheel',e=>{if(!calibrating)return;e.preventDefault();zoom
 /* ---------- game ---------- */
 function readOpts(){const sv=$('oStart').value;
   return{start:sv==='custom'?Math.max(2,Math.min(9999,+$('oCustom').value||501)):+sv,legs:Math.max(1,+$('oLegs').value||1),sets:Math.max(1,+$('oSets').value||1),
-    starter:$('oStarter').value,din:$('oDin').checked,out:$('oOut').value,cut:$('oCut').checked,skip:$('oSkip').checked,rounds:+$('oRounds').value,drill:$('oDrill').value,lives:+$('oLives').value}}
+    starter:$('oStarter').value,din:$('oDin').checked,out:$('oOut').value,cut:$('oCut').checked,skip:$('oSkip').checked,rounds:+$('oRounds').value,drill:$('oDrill').value,lives:+$('oLives').value,team:$('oTeam').checked&&TEAM_MODES.includes($('gMode').value)}}
 function writeOpts(m,o){$('gMode').value=m;const std=['301','501','701','1001'].includes(String(o.start));$('oStart').value=std?String(o.start):'custom';$('oCustom').value=o.start;
   $('oLegs').value=o.legs;$('oSets').value=o.sets;$('oStarter').value=o.starter;$('oDin').checked=o.din;$('oOut').value=o.out;$('oCut').checked=o.cut;$('oSkip').checked=o.skip;
-  $('oRounds').value=o.rounds;$('oDrill').value=o.drill;$('oLives').value=o.lives;showOpts()}
-function showOpts(){const m=$('gMode').value;document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.split(' ').includes(m));$('oCustomL').hidden=m!=='x01'||$('oStart').value!=='custom'}
+  $('oRounds').value=o.rounds;$('oDrill').value=o.drill;$('oLives').value=o.lives;$('oTeam').checked=!!o.team;showOpts()}
+function showOpts(){const m=$('gMode').value;document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.split(' ').includes(m));$('oCustomL').hidden=m!=='x01'||$('oStart').value!=='custom';teamLine()}
+function teamLine(){const on=$('oTeam').checked&&TEAM_MODES.includes($('gMode').value),n=pickList.length,h=n/2,nm=a=>a.map(p=>p.name).join(' & ');$('teamBox').hidden=!on;$('hcWrap').hidden=on||$('gMode').value!=='x01';if(on)$('teamTxt').textContent=n<4||n%2||n>8?'Teams need 4, 6 or 8 players.':`${nm(pickList.slice(0,h))}  v  ${nm(pickList.slice(h))}`}
 function newGame(bull){const picks=pickList.length?pickList:[{pid:null,name:'Player 1'}],names=picks.map(p=>p.name),pids=picks.map(p=>p.pid),bots=picks.map(p=>p.bot||0),mode=$('gMode').value,o=readOpts();
   if(mode==='x01'){const hc={};picks.forEach(p=>{const v=+p.hc;if(v>=2&&v<=9999&&v!==o.start)hc[p.name]=v});if(Object.keys(hc).length)o.hc=hc}
+  if(picks.length>8){toast('A game takes up to 8 players. For more, start a tournament.');return}
+  if(o.team){if(picks.length<4||picks.length%2){toast('Teams need 4, 6 or 8 players.');return}
+    delete o.hc;const h=picks.length/2,mix=a=>a.map((_,i)=>a[i%2*h+(i>>1)]);for(const a of[names,pids,bots])a.splice(0,a.length,...mix(a))}
   if(role==='cam'){fwd({a:'new',mode,o,names,pids,bots,bull:!!bull});$('setup').open=false;return}
-  if(bull===true&&names.length>1){startGame('bulloff',{},names,pids,bots,{mode,o});return}
+  if(bull===true&&names.length>1){startGame('bulloff',{team:o.team},names,pids,bots,{mode,o});return}
   if(mode==='killer'&&names.length<2){toast('Killer needs at least 2 players.');return}
   startGame(mode,o,names,pids,bots)}
 function startGame(mode,o,names,pids,bots,next){if(mode==='killer'&&names.length<2)return;
+  if(G?.tour&&G.s.over)tourCommit();
+  let who=null;if(o?.team&&names.length>=4&&names.length%2===0&&(mode==='bulloff'||TEAM_MODES.includes(mode))){who=names.map((n,i)=>({name:n,pid:pids?.[i]||null,bot:Math.max(0,Math.min(12,bots?.[i]|0))}));names=teamNames(who);pids=[];bots=[]}
   if(G&&!G.saved)recordGame(false);
-  document.body.classList.remove('menu');G={gid:uid(),mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(b=>Math.max(0,Math.min(12,b|0))),pos:{},next:next||null,saved:mode==='bulloff'};sel=null;$('setup').open=false;save();render()}
+  document.body.classList.remove('menu');G={gid:uid(),mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(b=>Math.max(0,Math.min(12,b|0))),pos:{},next:next||null,saved:mode==='bulloff'};if(who){G.who=who;makeTeams(G.s,who)}sel=null;$('setup').open=false;save();render()}
 const M=()=>MODES[G.mode];
+// who is throwing now, how strong if it is the computer, and everybody in the game (for teams, each member)
+const botNow=()=>G.who?G.who[thrower(G.s).i]?.bot||0:G.bots?.[G.s.cur]||0;
+const people=()=>G.who||G.s.players.map((p,i)=>({name:p.name,pid:G.pids?.[i]||null,bot:G.bots?.[i]||0}));
+const gameTitle=()=>M().title(G.o)+(G.who?' · teams':'');
+const sideName=(p,on)=>p.mem?p.mn.map((n,j)=>on&&j===p.ti%p.mn.length?`<u>${esc(n)}</u>`:esc(n)).join(' &amp; '):esc(p.name);
 function pv(fin){const s=clone(G.s);s.msg='';s.cls='';const ended=G.s.over?true:M().play(s,G.turn,!!fin);return{s,ended}}
 function turnDone(){return G.s.over||G.turn.length>=3||!!G.turn[0]?.tot||pv().ended}
 function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});addThrow(t,{sel});return}
@@ -1164,43 +1219,42 @@ function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});addThrow(
   newIdx=t.auto?G.turn.indexOf(t):-1;if(t.auto&&role==='board')navigator.vibrate?.(60);
   mult=1;save();render();newIdx=-1}
 function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});if(!G.s.over)nextTurn(true);return}
-  if(G.s.over&&G.next){const w=G.s.winner||0,k=G.s.players.length,ord=[...Array(k)].map((_,i)=>(w+i)%k);
-    startGame(G.next.mode,G.next.o,ord.map(i=>G.s.players[i].name),ord.map(i=>G.pids[i]||null),ord.map(i=>G.bots[i]||0));return}
-  if(G.s.over){const k=G.s.players.length,ord=[...Array(k)].map((_,i)=>(i+1)%k);
-    startGame(G.mode,G.o,ord.map(i=>G.s.players[i].name),ord.map(i=>G.pids?.[i]||null),ord.map(i=>G.bots?.[i]||0));toast(`Rematch: ${G.s.players[0].name} throws first.`);return}
+  if(G.s.over&&tourOn()){tourCommit();openTour();return}
+  if(G.s.over){const P=people(),k=P.length,from=G.next?G.s.winner||0:1,ord=P.map((_,i)=>P[(from+i)%k]),nx=G.next;
+    startGame(nx?nx.mode:G.mode,nx?nx.o:G.o,ord.map(p=>p.name),ord.map(p=>p.pid),ord.map(p=>p.bot));if(!nx)toast(`Rematch: ${thrower(G.s).name} throws first.`);return}
   const r=pv(true);if(!r.ended&&G.turn.length&&G.turn.length<3&&G.mode==='x01')say(String(G.turn.reduce((a,t)=>a+t.v,0)||'No score'));
-  const P=(G.pos||={})[G.s.cur]||=[],pl=P.length;if(G.mode!=='bulloff')for(const t of G.turn){const q=dartPos(t);if(q&&P.length<600)P.push(q)}
+  const P=(G.pos||={})[thrower(G.s).i]||=[],pl=P.length;if(G.mode!=='bulloff')for(const t of G.turn){const q=dartPos(t);if(q&&P.length<600)P.push(q)}
   G.hist.push({s:G.s,turn:G.turn,pl});if(G.hist.length>800)G.hist.shift();
-  r.s.msg='';r.s.cls='';r.s.note='';if(!r.s.over)M().advance(r.s);G.s=r.s;G.turn=[];sel=null;if(G.s.over&&!G.saved)recordGame(true);save();render()}
+  teamTurn(G.s,r.s);r.s.msg='';r.s.cls='';r.s.note='';if(!r.s.over)M().advance(r.s);G.s=r.s;G.turn=[];sel=null;if(G.s.over&&!G.saved)recordGame(true);save();render()}
 // A second tap just after the turn changed (a double tap, both phones at once, or as the darts are pulled) must not skip a player.
 let turnAt=0,turnWas='';
 function tapNext(){if(!G.turn.length&&Date.now()-turnAt<900)return;nextTurn()}
 function undo(from){if(role==='cam'&&!from){if(sel!=null){sel=null;render()}else{fwd({a:'undo'});if(G.turn.length)undo(true)}return}
-  if(sel!=null)sel=null;else if(G.turn.length)G.turn.pop();else if(G.hist.length){const h=G.hist.pop();G.s=h.s;G.turn=h.turn;const P=G.pos?.[G.s.cur];if(P&&h.pl!=null)P.length=Math.min(P.length,h.pl)}
+  if(sel!=null)sel=null;else if(G.turn.length)G.turn.pop();else if(G.hist.length){const h=G.hist.pop();if(G.tour?.done)tourUncommit();G.s=h.s;G.turn=h.turn;const P=G.pos?.[thrower(G.s).i];if(P&&h.pl!=null)P.length=Math.min(P.length,h.pl)}
   save();render()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 const MARK=['','/','X','Ⓧ'];
 function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);document.body.classList.toggle('cantype',!!G&&['x01','countup'].includes(G.mode));const r0=pv(),s=r0.s,ended=r0.ended||G.turn.length>=3||!!G.turn[0]?.tot,tot=G.turn.reduce((a,t)=>a+t.v,0),n=s.players.length;
-  $('gTitle').textContent=M().title(G.o);
-  if(G.mode==='cricket'){$('players').innerHTML=`<table class="cr"><tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur?'cur':''}">${esc(p.name)}</th>`).join('')}</tr>`+
+  $('gTitle').textContent=gameTitle();
+  if(G.mode==='cricket'){$('players').innerHTML=`<table class="cr"><tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur?'cur':''}">${sideName(p,i===s.cur&&!s.over)}</th>`).join('')}</tr>`+
     M().NUM.map(k=>`<tr><th>${k===25?'Bull':k}</th>${s.players.map(p=>`<td>${MARK[Math.min(3,p.mk[k])]}</td>`).join('')}</tr>`).join('')+
     `<tr class="pts"><th>Pts</th>${s.players.map((p,i)=>`<td class="${i===s.cur?'cur':''}">${p.pts}</td>`).join('')}</tr></table>`}
-  else $('players').innerHTML=s.players.map((p,i)=>{const c=M().card(s,i),col=pColor(G.pids?.[i]);return`<div class="pl${i===s.cur&&!s.over?' cur':''}${c.dead?' dead':''}"${col?` style="border-left:8px solid ${col}"`:''}><span>${esc(p.name)}${c.sub?' · '+esc(c.sub):''}</span><b>${esc(c.big)}</b></div>`}).join('');
+  else $('players').innerHTML=s.players.map((p,i)=>{const c=M().card(s,i),col=pColor(G.pids?.[i]);return`<div class="pl${i===s.cur&&!s.over?' cur':''}${c.dead?' dead':''}"${col?` style="border-left:8px solid ${col}"`:''}><span>${sideName(p,i===s.cur&&!s.over)}${c.sub?' · '+esc(c.sub):''}</span><b>${esc(c.big)}</b></div>`}).join('');
   const bn=$('banner');
-  if(s.over){bn.className='win';bn.textContent=s.winner!=null&&s.players[s.winner]?(G.mode==='bulloff'?`${s.players[s.winner].name} throws first!`:`${s.players[s.winner].name} wins!`)+(s.msg&&s.cls!=='win'?' '+s.msg:''):'Game over.'}
+  if(s.over){bn.className='win';bn.textContent=s.winner!=null&&s.players[s.winner]?(G.mode==='bulloff'?`${s.players[s.winner].name} ${s.players[s.winner].mem?'throw':'throws'} first!`:`${s.players[s.winner].name} ${winWord(s.players[s.winner])}!`)+(s.msg&&s.cls!=='win'?' '+s.msg:''):'Game over.'}
   else{bn.className=s.cls||'';bn.textContent=s.msg||(G.turn.length?'':G.s.note||'')}
   $('turn').innerHTML=G.turn[0]?.tot?`<button class="chip long" data-i="0" style="grid-column:1/4" aria-label="Typed score, tap to change">Typed: ${G.turn[0].v}${G.turn[0].used<3?` in ${G.turn[0].used} dart${G.turn[0].used>1?'s':''}`:''}</button><span id="tot"><small>Turn</small>${tot}</span>`:[0,1,2].map(i=>{const t=G.turn[i];const add=!t&&i===G.turn.length&&!G.s.over&&!ended;return`<button class="chip${sel===i?' sel':''}${t?.auto?' auto':''}${t?.low?' low':''}${t&&i===newIdx?' new':''}${add?' add':''}${t&&t.label.length>4?' long':''}" data-i="${i}" aria-label="Dart ${i+1}">${t?esc(t.label):add?'+ add':'–'}</button>`}).join('')+`<span id="tot"><small>Turn</small>${tot}</span>`;
   const left=3-G.turn.length;
   const hint=!ended&&left>0&&!s.over&&!(cfg.hints===false&&G.mode==='x01'&&s.players[s.cur].in!==false)?M().hint(s,left)||'':'';
-  $('co').innerHTML=sel!=null?`<b>Tap the right spot on the board for dart ${sel+1}</b>`:(!ended&&left>0&&!s.over?esc(s.players[s.cur].name)+(n>1?' to throw':'')+(hint?`<b>${esc(hint)}</b>`:''):ended&&!s.over?`<b>${s.legWin!=null?'Leg won! Tap Next leg':(live||role==='board'&&peerN>0)?'Pull your darts':'Tap Next'}</b>`:'');
+  $('co').innerHTML=sel!=null?`<b>Tap the right spot on the board for dart ${sel+1}</b>`:(!ended&&left>0&&!s.over?esc(thrower(s).name)+(n>1?' to throw':'')+(hint?`<b>${esc(hint)}</b>`:''):ended&&!s.over?`<b>${s.legWin!=null?'Leg won! Tap Next leg':(live||role==='board'&&peerN>0)?'Pull your darts':'Tap Next'}</b>`:'');
   document.body.classList.toggle('placing',sel!=null);renderStand(s,ended);caller(s,ended);
-  const hp=G.mode!=='bulloff'&&G.pos&&Object.keys(G.pos).length;$('heat').innerHTML=hp?s.players.map((p,i)=>G.pos[i]?.length?`<figure>${heatSvg(G.pos[i])}<figcaption>${esc(p.name)} · ${G.pos[i].length} darts</figcaption></figure>`:'').join(''):'';
+  const hp=G.mode!=='bulloff'&&G.pos&&Object.keys(G.pos).length;$('heat').innerHTML=hp?people().map((p,i)=>G.pos[i]?.length?`<figure>${heatSvg(G.pos[i])}<figcaption>${esc(p.name)} · ${G.pos[i].length} darts</figcaption></figure>`:'').join(''):'';
   if(!M().stats&&hp){$('stats').hidden=false;$('statsT').innerHTML='';$('statsH').textContent=s.over?'Where the darts landed':'Where the darts landed';}
   botTick();
-  const SX=M().stats;if(SX||!hp)$('stats').hidden=!SX;if(SX){const rows=SX(s);$('statsH').textContent=s.over?'Match stats':s.legWin!=null?'Stats after this leg':'Stats';
+  const SX=M().stats;if(SX||!hp)$('stats').hidden=!SX;if(SX){const rows=SX(s);if(G.who)rows.splice(1,0,['Each player',p=>p.mn.map((n,j)=>`${n} ${p.ms[j].darts?(p.ms[j].pts/p.ms[j].darts*3).toFixed(1):'–'}`).join(' · ')]);$('statsH').textContent=s.over?'Match stats':s.legWin!=null?'Stats after this leg':'Stats';
     if((s.over||s.legWin!=null)&&!statsAuto){statsAuto=1;$('stats').open=true}if(!s.over&&s.legWin==null)statsAuto=0;document.body.classList.toggle('over',!!(s.over||s.legWin!=null));
     $('statsT').innerHTML=`<tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur&&!s.over?'cur':''}">${esc(p.name)}</th>`).join('')}</tr>`+rows.map(([l,f])=>`<tr><th>${l}</th>${s.players.map(p=>`<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}
-  $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over?(n>1?`Rematch (${s.players[1].name} starts)`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
+  $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over&&tourOn()?(G.tour.done?'Back to the tournament':'Save the result'):G.s.over?(n>1?`Rematch (${s.players[1].name} ${s.players[1].mem?'start':'starts'})`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
   const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas)turnAt=Date.now();turnWas=tk;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
   drawMarkers();stayAwake()}
@@ -1208,8 +1262,8 @@ $('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)r
 /* ---------- stand screen + caller ---------- */
 function renderStand(s,ended){if(role!=='cam'||!G)return;if(!s){const r=pv();s=r.s;ended=r.ended||G.turn.length>=3}
   const p=s.players[s.cur],c=M().card?M().card(s,s.cur):{big:''},darts=[0,1,2].map(i=>G.turn[i]?.label||'–').join('  ');
-  $('standBar').innerHTML=s.over?`${esc(s.players[s.winner]?.name||'')} wins!<small>Tap Menu to start a new game</small>`:
-    `${esc(p.name)} · ${esc(c.big)}<small>${esc(darts)} · turn ${G.turn.reduce((a,t)=>a+t.v,0)}${ended?' · pull your darts':''}</small>`}
+  $('standBar').innerHTML=s.over?`${esc(s.players[s.winner]?.name||'')} ${winWord(s.players[s.winner])}!<small>Tap Menu to start a new game</small>`:
+    `${esc(thrower(s).name)} · ${esc(c.big)}<small>${esc(darts)} · turn ${G.turn.reduce((a,t)=>a+t.v,0)}${ended?' · pull your darts':''}</small>`}
 let lastCall=null,callReady=false;
 const sayLabel=t=>t.tot?String(t.v||'No score'):t.n===0?'miss':t.n===25?(t.m===2?'bullseye':'25'):(t.m===3?'treble ':t.m===2?'double ':'')+t.n;
 const V_F=/female|woman|libby|sonia|hazel|susan|serena|kate|fiona|moira|tessa|karen|samantha|victoria|zira|jenny|aria|emma|amy|olivia|mia|-x-(gba|gbc|gbg|sfg|tpf|tpc|iog)/i,
@@ -1223,17 +1277,17 @@ function say(txt){if(!cfg.call||role==='cam'||!window.speechSynthesis||!txt)retu
   const {v,exact}=pickVoice();if(v){u.voice=v;u.lang=v.lang}if(!exact&&!v)u.pitch=(cfg.gender||'female')==='male'?.75:1.3;speechSynthesis.speak(u)}catch{}}
 function caller(s,ended){if(!G)return;const key=G.hist.length+'|'+G.turn.map(t=>t.label).join(',')+'|'+ended+'|'+!!s.over;
   if(!callReady){lastCall=key;callReady=true;return}if(key===lastCall)return;const prevKey=lastCall;lastCall=key;
-  if(s.over&&s.winner!=null){say(`Game shot. ${s.players[s.winner].name} wins`);return}
-  if(ended){if(G.mode==='x01'){if(s.cls==='bust')say('Bust');else if(s.cls==='win')say(`Game shot, and the leg, ${s.players[s.cur].name}`);else{const t=G.turn.reduce((a,b)=>a+b.v,0);say(t?String(t):'No score')}}
+  if(s.over&&s.winner!=null){say(`Game shot. ${s.players[s.winner].name.replace(/&/g,'and')} ${winWord(s.players[s.winner])}`);return}
+  if(ended){if(G.mode==='x01'){if(s.cls==='bust')say('Bust');else if(s.cls==='win')say(`Game shot, and the leg, ${thrower(s).name}`);else{const t=G.turn.reduce((a,b)=>a+b.v,0);say(t?String(t):'No score')}}
     else if(s.msg)say(s.msg.replace(/!/g,'.'));else say(G.turn.map(sayLabel).join(', '));return}
   if(!G.turn.length&&prevKey&&!prevKey.startsWith(G.hist.length+'|')){const p=s.players[s.cur];
-    if(G.mode==='x01'&&p.in&&p.rem<=170&&checkout(p.rem,3,s.o.out))say(`${p.name}, you require ${p.rem}`);
+    if(G.mode==='x01'&&p.in&&p.rem<=170&&checkout(p.rem,3,s.o.out))say(`${thrower(s).name}, you require ${p.rem}`);
     else if(s.note)say(s.note)}}
 document.addEventListener('pointerdown',()=>{if(window.speechSynthesis&&!window._su){window._su=1;try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch{}}},{once:true});
 /* ---------- computer player + heatmap ---------- */
 let botT=null;
-function botTick(){if(botT||role==='cam'||!G||G.s.over&&!G.next)return;const lvl=G.bots?.[G.s.cur];if(!lvl||G.s.over)return;
-  const done=turnDone();botT=setTimeout(()=>{botT=null;if(!G||!G.bots?.[G.s.cur]||G.s.over)return;
+function botTick(){if(botT||role==='cam'||!G||G.s.over&&!G.next)return;const lvl=botNow();if(!lvl||G.s.over)return;
+  const done=turnDone();botT=setTimeout(()=>{botT=null;if(!G||!botNow()||G.s.over)return;
     if(turnDone()){nextTurn();return}const r=pv(),[n,m]=botAim(G.mode,r.s,3-G.turn.length);addThrow(botThrow(lvl,n,m))},done?1600:900)}
 function heatSvg(pts){const dots=pts.slice(-2000).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="9" fill="#ffd21f" stroke="#111" stroke-width="1.5" fill-opacity="${pts.length>300?.5:.85}"/>`).join('');
   return`<svg class="heatsvg" viewBox="-230 -230 460 460" role="img" aria-label="Where the darts landed"><g opacity=".7">${boardArt()}</g>${dots}</svg>`}
@@ -1295,6 +1349,7 @@ function closeMenu(){document.body.classList.remove('menu');$('game').scrollInto
 $('bMenu').onclick=openMenu;$('bBack').onclick=closeMenu;
 const pKey=p=>p.pid||('g:'+p.name+':'+(p.bot||0));
 function openPlayers(){if(!G)return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
+  if(G.who||tourOn()){toast(G.who?'To change the teams, start a new game.':'The players in a tournament match are fixed.');return}
   pickList=G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0}));
   $('psSlot').appendChild($('picker'));renderPicker();$('psheet').hidden=false}
 function applyPlayers(){$('psheet').hidden=true;$('setup').insertBefore($('picker'),$('setup').querySelector('summary').nextSibling);
@@ -1337,6 +1392,38 @@ $('bRef').onclick=resetBg;$('gRef').onclick=resetBg;$('gCal').onclick=startCal;$
 $('standMenu').onclick=()=>{document.body.classList.toggle('stand');$('standMenu').textContent=document.body.classList.contains('stand')?'Menu':'Back to camera';if(!document.body.classList.contains('stand'))document.body.classList.add('standoff');else document.body.classList.remove('standoff')};
 $('net').onclick=()=>{openMenu();const d=$('link');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
 
+
+/* ---------- tournaments ---------- */
+let T=LS.get('tour',null);if(T&&!Array.isArray(T.matches))T=null;
+const tourOn=()=>!!(T&&G?.tour&&G.tour.id===T.id),tourSave=()=>{LS.set('tour',T);$('bTour2').hidden=!T||role==='cam'};
+// a match counts once its result is saved with Next, so a wrong last dart can still be fixed
+function tourCommit(){if(!tourOn()||G.tour.done||!G.s.over)return;const s=G.s,x=G.mode==='x01',w=s.winner;
+  if(tourResult(T,G.tour.m,w,x?s.players.map(p=>p.lw||0):[+(w===0),+(w===1)],x?s.players.map(p=>[p.pts||0,p.darts||0]):null)){G.tour.done=true;tourSave();save();render()}}
+function tourUncommit(){if(tourOn()&&T.log[T.log.length-1]===G.tour.m){tourUndo(T);tourSave()}if(G.tour)G.tour.done=false}
+function tourPlay(i){const m=T.matches[i];if(!m||!tourReady(m))return;const P=[T.players[m.a],T.players[m.b]];$('tosheet').hidden=true;startGame(T.mode,T.o,P.map(p=>p.name),P.map(p=>p.pid||null),[0,0]);G.tour={id:T.id,m:i,done:false};save();render()}
+function openTour(){if(role==='cam'){toast('Start and follow tournaments on the scoreboard.');return}$('tosheet').hidden=false;showTour()}
+function showTour(){const b=$('toBody'),nm=i=>i==null?'…':esc(T.players[i].name);
+  if(!T){const P=pickList.filter(p=>!p.bot),n=P.length,mode=$('gMode').value;$('toTitle').textContent='New tournament';
+    if(!TOUR_MODES.includes(mode)){b.innerHTML='<p>Pick a game with a winner in Game setup first, such as X01 or Cricket.</p>';return}
+    const o=readOpts();b.innerHTML=`<p><b>${n} player${n===1?'':'s'}:</b> ${P.map(p=>esc(p.name)).join(', ')||'none yet'}</p><p><b>Each match:</b> ${esc(MODES[mode].title(o))}</p><p class="mute">Change either of these in Game setup. ${pickList.length>n?'Computer players sit this out. ':''}The draw is random.</p>`+
+      (n<3?'<p><b>Add at least 3 players first.</b></p>':`<div class="acts"><button data-t="ko" class="primary">Knockout (${n-1} matches)</button><button data-t="rr" class="primary">Everyone plays everyone (${n*(n-1)/2} matches)</button></div>`);return}
+  const over=tourOver(T),tb=tourTable(T),x=T.mode==='x01',rr=T.kind==='rr',next=tourNext(T),live=G?.tour?.id===T.id&&!G.tour.done?G.tour.m:-1;$('toTitle').textContent=rr?'Everyone plays everyone':'Knockout';
+  const table=`<table class="games"><tr><th></th><th></th>${rr?'<th>Played</th><th>Won</th><th>Lost</th>'+(x?'<th>Legs +/–</th>':''):'<th>Won</th>'}${x?'<th>Average</th>':''}</tr>${tb.map(q=>`<tr><td>${q.place}</td><td><b>${esc(q.name)}</b></td>${rr?`<td>${q.p}</td><td>${q.w}</td><td>${q.l}</td>${x?`<td>${q.ld>0?'+':''}${q.ld}</td>`:''}`:`<td>${q.w}</td>`}${x?`<td>${q.darts?q.avg.toFixed(1):'–'}</td>`:''}</tr>`).join('')}</table>`;
+  const top=tb.filter(q=>q.place===1).map(q=>esc(q.name)),rounds=[...new Set(T.matches.map(m=>m.r))];
+  b.innerHTML=(over?`<p class="big">${top.length>1?`${top.join(' and ')} share first place`:`${top[0]} wins the tournament!`}</p><h3>Final table</h3>${table}`:
+      `<h3>${next===live&&live>=0?'Playing now':'Next match'}</h3><p class="big">${nm(T.matches[next].a)} v ${nm(T.matches[next].b)}</p><div class="acts">${live===next?'<button data-back="1" class="primary">Back to the match</button>':`<button data-p="${next}" class="primary">Play this match</button>`}</div>${rr?`<h3>Table</h3>${table}`:''}`)+
+    rounds.map(r=>`<h3>${tourRound(T,r)}</h3>`+T.matches.map((m,i)=>({m,i})).filter(q=>q.m.r===r).map(({m,i})=>m.bye?`<div class="tm"><span>${nm(m.a??m.b)} goes straight through</span></div>`:
+      `<div class="tm"><span><span class="${m.w!=null&&m.w===m.a?'w':''}">${nm(m.a)}</span> v <span class="${m.w!=null&&m.w===m.b?'w':''}">${nm(m.b)}</span></span>${m.w!=null?(x&&m.legs[0]+m.legs[1]>1?`<b>${m.legs[0]}–${m.legs[1]}</b>`:`<b>${nm(m.w)} won</b>`):tourReady(m)&&i!==next&&live<0?`<button data-p="${i}">Play</button>`:''}</div>`).join('')).join('')+
+    `<div class="acts">${T.log.length?'<button data-u="1">Undo the last result</button>':''}<button data-e="1">${over?'Finish and clear':'End the tournament'}</button></div>`}
+$('toBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t){const P=pickList.filter(p=>!p.bot).map(p=>({name:p.name,pid:p.pid||null})),o=readOpts();o.team=false;const hc={};pickList.forEach(p=>{const v=+p.hc;if($('gMode').value==='x01'&&!p.bot&&v>=2&&v<=9999&&v!==o.start)hc[p.name]=v});if(Object.keys(hc).length)o.hc=hc;
+    T={id:uid(),mode:$('gMode').value,o,...tourMake(d.t,P)};tourSave();showTour();$('tosheet').firstElementChild.scrollTop=0}
+  else if(d.p)tourPlay(+d.p);else if(d.back){$('tosheet').hidden=true;closeMenu()}
+  else if((d.u||d.e)&&!d.sure){d.sure=1;b.textContent=d.u?'Tap again to undo it':'Tap again to clear it'}
+  else if(d.u){const i=tourUndo(T);if(G?.tour?.id===T.id&&G.tour.m===i)G.tour=null;tourSave();save();render();showTour()}
+  else if(d.e){T=null;if(G)G.tour=null;tourSave();save();render();$('tosheet').hidden=true}};
+$('toClose').onclick=()=>$('tosheet').hidden=true;$('tosheet').onclick=e=>{if(e.target.id==='tosheet')$('tosheet').hidden=true};$('bTour').onclick=$('bTour2').onclick=openTour;
+$('oTeam').onchange=teamLine;$('bMix').onclick=()=>{const was=JSON.stringify(pickList);for(let t=0;t<9&&JSON.stringify(pickList)===was;t++)for(let i=pickList.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pickList[i],pickList[j]]=[pickList[j],pickList[i]]}renderPicker()};
 
 /* ---------- two phones ---------- */
 let role=LS.get('role','solo'),room=LS.get('room',''),relay=LS.get('relay',''),ws=null,wsGen=0,peerN=0,wsTimer=null;
@@ -1388,7 +1475,7 @@ function onNet(m){
       else if(m.a==='del'&&Number.isInteger(m.i))delThrow(m.i,true)
       else if(m.a==='next')nextTurn(true);else if(m.a==='undo')undo(true);
       else if(m.a==='new'&&MODES[m.mode]&&Array.isArray(m.names)){const nm=m.names.map(String).slice(0,8);const pids=Array.isArray(m.pids)?m.pids.map(x=>typeof x==='string'?x:null):[],bots=Array.isArray(m.bots)?m.bots.map(x=>x|0):[];
-        if(m.bull&&nm.length>1)startGame('bulloff',{},nm,pids,bots,{mode:m.mode,o:m.o});else startGame(m.mode,m.o,nm,pids,bots);writeOpts(G.next?.mode||G.mode,G.next?.o||G.o);pickList=nm.map((n,i)=>({name:n,pid:pids[i]||null,bot:bots[i]||0}));renderPicker()}
+        if(m.bull&&nm.length>1)startGame('bulloff',{team:!!m.o?.team},nm,pids,bots,{mode:m.mode,o:m.o});else startGame(m.mode,m.o,nm,pids,bots);writeOpts(G.next?.mode||G.mode,G.next?.o||G.o);pickList=nm.map((n,i)=>({name:n,pid:pids[i]||null,bot:bots[i]||0}));if(G.who)pickList=[0,1].flatMap(k=>pickList.filter((_,i)=>i%2===k));renderPicker()}
       if(m.id)send({type:'ack',id:m.id});sendState()}}
   else if(role==='cam'&&m.type==='ack'){outbox=outbox.filter(x=>x.id!==m.id);LS.set('outbox',outbox)}
   else if(role==='cam'&&m.type==='state'&&!outbox.length&&m.G?.s&&MODES[m.G.mode]){G=m.G;render()}}
@@ -1425,23 +1512,24 @@ function addPlayer(name){name=name.trim().slice(0,40);if(!name)return null;
 function recordGame(done){if(role==='cam'||!G||G.mode==='bulloff')return;const s=G.s;
   const darts=s.players.reduce((a,p)=>a+(p.darts||0),0);if(!done&&!(G.mode==='x01'&&darts>=9))return;
   const K=['pts','darts','f9p','f9d','datt','dhit','hco','best','t100','t140','t180','lw'];
-  const g={id:G.recId||(G.recId=uid()),date:G.recDate||(G.recDate=new Date().toISOString()),upd:Date.now(),mode:G.mode,title:M().title(G.o),done,turns:turnLog(G),
-    players:s.players.map((p,i)=>{const o={pid:G.pids?.[i]||null,name:p.name,won:done&&s.winner===i,bot:G.bots?.[i]||0,pos:(G.pos?.[i]||[]).slice(0,600)};if(G.mode==='x01')for(const k of K)o[k]=p[k]||0;return o})};
+  const g={id:G.recId||(G.recId=uid()),date:G.recDate||(G.recDate=new Date().toISOString()),upd:Date.now(),mode:G.mode,title:gameTitle(),done,turns:turnLog(G),
+    players:people().map((q,i)=>{const k=G.who?i%2:i,p=G.who?s.players[k].ms[i>>1]:s.players[i],o={pid:q.pid,name:q.name,won:done&&s.winner===k,bot:q.bot,pos:(G.pos?.[i]||[]).slice(0,600)};if(G.who)o.team=k;if(G.mode==='x01')for(const f of K)o[f]=p[f]||0;return o})};
   G.saved=true;const rp=(a,x)=>{const i=a.findIndex(q=>q.id===x.id);if(i<0)a.push(x);else a[i]=x};rp(PS.data.games,g);rp(PS.pend.games,g);psSave();psync()}
 function renderPicker(){const inGame=new Set(pickList.map(p=>p.pid).filter(Boolean));
   $('pSel').innerHTML=pickList.map((p,i)=>`<button class="sel${p.pid||p.bot?'':' guest'}" data-i="${i}">${i+1}. ${esc(p.name)}</button>`).join('')||'<span class="mute">Nobody yet. Add players below.</span>';
   const av=livePlayers().filter(p=>!inGame.has(p.id));
   $('pAll').innerHTML=av.map(p=>`<button data-id="${esc(p.id)}">${esc(p.name)}</button>`).join('')||'<span class="mute">No other saved players.</span>';
-  LS.set('picks',pickList);renderHc()}
+  LS.set('picks',pickList);renderHc();teamLine()}
 function renderHc(){const b=$('hcBox');if(!b)return;b.innerHTML=pickList.map((p,i)=>`<label class="f">${esc(p.name)}<input type="number" inputmode="numeric" min="2" max="9999" data-i="${i}" value="${p.hc||''}" placeholder="normal"></label>`).join('')}
 $('hcBox').addEventListener('change',e=>{const i=+e.target.dataset.i;if(pickList[i]){const v=+e.target.value;pickList[i].hc=v>=2&&v<=9999?v:undefined;LS.set('picks',pickList)}});
 $('pSel').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickList.splice(+b.dataset.i,1);renderPicker()};
-$('pAll').onclick=e=>{const b=e.target.closest('button');if(!b||pickList.length>=8)return;const p=PS.data.players.find(q=>q.id===b.dataset.id);if(p)pickList.push({pid:p.id,name:p.name});renderPicker()};
-$('pAdd').onclick=()=>{if(pickList.length>=8)return;const p=addPlayer($('pNew').value);if(!p)return;if(!pickList.some(q=>q.pid===p.id))pickList.push({pid:p.id,name:p.name});$('pNew').value='';renderPicker()};
+$('pAll').onclick=e=>{const b=e.target.closest('button');if(!b||pickList.length>=16)return;const p=PS.data.players.find(q=>q.id===b.dataset.id);if(p)pickList.push({pid:p.id,name:p.name});renderPicker()};
+$('pAdd').onclick=()=>{if(pickList.length>=16)return;const p=addPlayer($('pNew').value);if(!p)return;if(!pickList.some(q=>q.pid===p.id))pickList.push({pid:p.id,name:p.name});$('pNew').value='';renderPicker()};
 $('pBotL').innerHTML=BOT_AVG.slice(1).map((a,i)=>`<option value="${i+1}"${i===5?' selected':''}>Level ${i+1} (about ${a} average)</option>`).join('');
-$('pBot').onclick=()=>{if(pickList.length>=8)return;const l=+$('pBotL').value;pickList.push({pid:null,name:`Computer L${l}`,bot:l});renderPicker()};
-$('pGuest').onclick=()=>{if(pickList.length>=8)return;const n=$('pNew').value.trim().slice(0,40)||`Guest ${pickList.length+1}`;pickList.push({pid:null,name:n});$('pNew').value='';renderPicker()};
+$('pBot').onclick=()=>{if(pickList.length>=16)return;const l=+$('pBotL').value;pickList.push({pid:null,name:`Computer L${l}`,bot:l});renderPicker()};
+$('pGuest').onclick=()=>{if(pickList.length>=16)return;const n=$('pNew').value.trim().slice(0,40)||`Guest ${pickList.length+1}`;pickList.push({pid:null,name:n});$('pNew').value='';renderPicker()};
 let pFilt={days:0,mode:''};
+const gameNames=g=>{const nm=q=>q.won?`<b>${esc(q.name)}</b>`:esc(q.name);return g.players.some(q=>q.team!=null)?[0,1].map(k=>g.players.filter(q=>q.team===k).map(nm).join(' &amp; ')).join(' v '):g.players.map(nm).join(' v ')};
 const liveGames=()=>PS.data.games.filter(g=>!g.deleted);
 function lifetime(pid,f=pFilt){const since=f.days?Date.now()-f.days*864e5:0;
   const gs=liveGames().filter(g=>g.players.some(p=>p.pid===pid)&&(!f.mode||g.mode===f.mode)&&(!since||Date.parse(g.date)>=since)).sort((a,b)=>a.date<b.date?-1:1);
@@ -1475,8 +1563,8 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
       <h3 class="mute" style="margin:12px 0 6px">Where ${esc(p.name)}'s darts land</h3><div style="max-width:340px">${A.pos.length?heatSvg(A.pos):'<p class="mute">Appears after a game.</p>'}</div>
       ${(()=>{const h=headToHead(A.list,p.id);return h.length?`<h3 class="mute" style="margin:12px 0 6px">Head to head</h3><table class="games" id="h2h"><tr><th>Against</th><th>Won</th><th>Lost</th><th>Averages</th></tr>${h.slice(0,12).map(o=>`<tr><td>${esc(PS.data.players.find(q=>q.id===o.pid)?.name||o.name)}</td><td>${o.won}</td><td>${o.lost}</td><td>${o.darts?`${f1(o.pts,o.darts,3)} v ${f1(o.opts,o.odarts,3)}`:'–'}</td></tr>`).join('')}</table>`:''})()}
       <h3 class="mute" style="margin:12px 0 6px">Recent games</h3>
-      <table class="games">${A.list.slice(-15).reverse().map(g=>{const me=g.players.find(q=>q.pid===p.id),others=g.players.filter(q=>q!==me).map(q=>q.name).join(', ');
-        return`<tr data-g="${esc(g.id)}" style="cursor:pointer"><td>${esc(new Date(g.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</td><td>${esc(MODES[g.mode]?.name||g.mode)}${others?' v '+esc(others):''}</td><td>${g.mode==='x01'&&me.darts?f1(me.pts,me.darts,3):''}</td><td>${g.done?(me.won?'<b style="color:var(--green)">Won</b>':'Lost'):'Unfinished'}</td></tr>`}).join('')||'<tr><td class="mute">No games yet.</td></tr>'}</table>
+      <table class="games">${A.list.slice(-15).reverse().map(g=>{const me=g.players.find(q=>q.pid===p.id),others=g.players.filter(q=>q!==me&&(me.team==null||q.team!==me.team)).map(q=>q.name).join(me.team==null?', ':' & '),mate=me.team==null?'':g.players.filter(q=>q!==me&&q.team===me.team).map(q=>q.name).join(' & ');
+        return`<tr data-g="${esc(g.id)}" style="cursor:pointer"><td>${esc(new Date(g.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</td><td>${esc(MODES[g.mode]?.name||g.mode)}${mate?' with '+esc(mate):''}${others?' v '+esc(others):''}</td><td>${g.mode==='x01'&&me.darts?f1(me.pts,me.darts,3):''}</td><td>${g.done?(me.won?'<b style="color:var(--green)">Won</b>':'Lost'):'Unfinished'}</td></tr>`}).join('')||'<tr><td class="mute">No games yet.</td></tr>'}</table>
       <h3 class="mute" style="margin:16px 0 6px">Manage ${esc(p.name)}</h3>
       <div class="row"><input id="pRen" value="${esc(p.name)}" maxlength="40" aria-label="New name" style="flex:1"><button id="pRenB">Rename</button></div>
       <div class="f" style="margin-top:8px"><span>Colour</span><div class="sw" id="pSw">${PCOL.map(c=>`<button data-c="${c}" class="${p.color===c?'on':''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}<button data-c="" aria-label="No colour">✕</button></div></div>
@@ -1493,7 +1581,7 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
     return}
   if(profView==='__hist'){const gs=liveGames().sort((a,b)=>a.date<b.date?1:-1).slice(0,60);
     el.innerHTML=`<div class="row" style="margin-top:4px"><button id="profBack">‹ All players</button></div><h3 style="font:700 30px 'Barlow Condensed',sans-serif;margin:10px 0 6px">Match history</h3>
-      <table class="games">${gs.map(g=>`<tr data-g="${esc(g.id)}" style="cursor:pointer"><td>${esc(new Date(g.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</td><td>${esc(MODES[g.mode]?.name||g.mode)}</td><td>${g.players.map(q=>q.won?`<b>${esc(q.name)}</b>`:esc(q.name)).join(' v ')}</td><td>${g.done?'':'Unfinished'}</td></tr>`).join('')||'<tr><td class="mute">No games yet.</td></tr>'}</table>`;
+      <table class="games">${gs.map(g=>`<tr data-g="${esc(g.id)}" style="cursor:pointer"><td>${esc(new Date(g.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</td><td>${esc(MODES[g.mode]?.name||g.mode)}</td><td>${gameNames(g)}</td><td>${g.done?'':'Unfinished'}</td></tr>`).join('')||'<tr><td class="mute">No games yet.</td></tr>'}</table>`;
     $('profBack').onclick=()=>{profView=null;renderProfiles()};
     el.querySelectorAll('tr[data-g]').forEach(r=>r.onclick=()=>{profBack='__hist';profView='g:'+r.dataset.g;renderProfiles()});return}
   if(profView?.startsWith('g:')){const g=PS.data.games.find(q=>q.id===profView.slice(2));if(!g){profView=profBack||null;return renderProfiles()}
@@ -1524,13 +1612,13 @@ function cardHtml(log,names,mode,edit,pics){if(!log?.length)return'<p class="mut
     return`${legs.length>1||x?`<h3 class="mute" style="margin:10px 0 4px">Leg ${l+1}</h3>`:''}<table class="card"><tr><th>Player</th><th>Darts</th><th>Scored</th>${x?'<th>Left</th>':''}${edit?'<th></th>':''}</tr>`+
       rows.map(({e,j})=>`<tr><td>${esc(names[e.p]||'?')}</td><td>${(e.d||[]).map((d,k)=>pics?.[j]?.[k]?`<button class="pd" data-pj="${j}" data-k="${k}" aria-label="Picture of ${esc(d)}">${esc(d)}</button>`:esc(d.startsWith('=')?'typed':d)).join(' ')||'–'}</td><td class="n${e.b?' bust':''}">${e.b?'Bust':e.t}</td>${x?`<td class="n${e.r===0?' co':''}">${e.r===0?'Out!':e.r??''}</td>`:''}${edit?`<td><button data-j="${j}">Fix</button></td>`:''}</tr>`).join('')+'</table>'}).join('')}
 function openCard(){if(!G)return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
-  $('csBody').innerHTML=cardHtml(turnLog(G),G.s.players.map(p=>p.name),G.mode,true,G.hist.map(h=>h.turn.map(t=>!!t.pic)))+(G.hist.some(h=>h.turn.some(t=>t.pic))?'<p class="mute">Tap an underlined dart to see its picture. Pictures are kept for 2 days, for the last 300 darts.</p>':'')+(G.turn.length?'<p class="mute">The turn being thrown now is not listed until you tap Next.</p>':'');$('csheet').hidden=false}
+  $('csBody').innerHTML=cardHtml(turnLog(G),people().map(p=>p.name),G.mode,true,G.hist.map(h=>h.turn.map(t=>!!t.pic)))+(G.hist.some(h=>h.turn.some(t=>t.pic))?'<p class="mute">Tap an underlined dart to see its picture. Pictures are kept for 2 days, for the last 300 darts.</p>':'')+(G.turn.length?'<p class="mute">The turn being thrown now is not listed until you tap Next.</p>':'');$('csheet').hidden=false}
 $('bCard').onclick=openCard;$('csClose').onclick=()=>$('csheet').hidden=true;
-$('csBody').onclick=e=>{const v=e.target.closest('button[data-pj]');if(v){const h=G.hist[+v.dataset.pj],t=h?.turn[+v.dataset.k];if(t?.pic)openPic(t,h.s.players[h.s.cur].name);return}const b=e.target.closest('button[data-j]');if(b)openEdit(+b.dataset.j)};
+$('csBody').onclick=e=>{const v=e.target.closest('button[data-pj]');if(v){const h=G.hist[+v.dataset.pj],t=h?.turn[+v.dataset.k];if(t?.pic)openPic(t,thrower(h.s).name);return}const b=e.target.closest('button[data-j]');if(b)openEdit(+b.dataset.j)};
 let eJ=-1,eD=[],eS=0,eM=1;
 $('esNums').innerHTML=[...Array(20)].map((_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')+'<button data-n="25">25</button><button data-n="50">Bull</button>';
 function openEdit(j){const h=G.hist[j];if(!h)return;eJ=j;eD=h.turn.map(t=>({...t}));$('esTot').value='';if(eD[0]?.tot){$('esTot').value=eD[0].v;eD=[]}
-  eS=Math.min(eD.length,2);eM=1;$('esTotRow').hidden=!['x01','countup'].includes(G.mode);$('esTitle').textContent=`Fix turn: ${h.s.players[h.s.cur].name}`;esShow();$('esheet').hidden=false}
+  eS=Math.min(eD.length,2);eM=1;$('esTotRow').hidden=!['x01','countup'].includes(G.mode);$('esTitle').textContent=`Fix turn: ${thrower(h.s).name}`;esShow();$('esheet').hidden=false}
 function esShow(){$('esSlots').innerHTML=[0,1,2].map(i=>`<button data-s="${i}" class="${i===eS?'on':''}">${eD[i]?esc(eD[i].label):i===eD.length?'+ add':'–'}</button>`).join('');
   document.querySelectorAll('#esMx button').forEach(b=>b.className=+b.dataset.x===eM?'on':'')}
 function esPut(d){const o=eD[eS];if(o?.pic&&!d.pic){d.pic=o.pic;d.was=o.was||o.label}$('esTot').value='';if(eS>eD.length)eS=eD.length;eD[eS]=d;eS=Math.min(eS+1,2);eM=1;esShow()}
@@ -1544,6 +1632,7 @@ $('esSave').onclick=()=>{let turn=eD.filter(Boolean);const tv=$('esTot').value;
     const h=G.hist[eJ],pp=h.s.players[h.s.cur];turn=[totDart(v,3,G.mode==='x01'&&pp.rem===v?1:0)]}
   const was=G.s.over;replayTurns(G,eJ,turn);sel=null;
   if(G.saved&&G.mode!=='bulloff'){if(G.s.over)recordGame(true);else if(was)G.saved=false}
+  if(G.tour?.done)tourUncommit();
   save();render();$('esheet').hidden=true;openCard();toast('Turn fixed. Scores worked out again.')};
 /* settings */
 function applyTheme(){if(cfg.theme==='light'||cfg.theme==='dark')document.documentElement.dataset.theme=cfg.theme;else delete document.documentElement.dataset.theme}
@@ -1574,7 +1663,7 @@ $('bReload').onclick=()=>location.reload();document.addEventListener('visibility
 $('hHist').onclick=()=>{profView='__hist';renderProfiles()};
 $('profiles').addEventListener('toggle',()=>{if($('profiles').open)psync()});
 $('gMode').onchange=showOpts;$('oStart').onchange=showOpts;
-function start(d){G=d?.G||LS.get('game',null);if(G&&!G.s)G=null;
+function start(d){tourSave();G=d?.G||LS.get('game',null);if(G&&!G.s)G=null;
   if(G){writeOpts(G.mode,G.o);if(!LS.get('picks',null))pickList=G.s.players.map((p,i)=>({name:p.name,pid:G.pids?.[i]||null}));render();if(!G.s.over&&(G.hist.length||G.turn.length))setTimeout(()=>toast('Game resumed where you left off.'),300)}else{showOpts();if(role==='cam')startGame('x01',readOpts(),['Player 1','Player 2']);else newGame();openMenu()}
   renderPicker();psync();
   if(calib)applyCalib(calib.pts);

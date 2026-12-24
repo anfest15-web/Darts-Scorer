@@ -170,3 +170,39 @@ test('head to head: wins, losses and averages against each opponent',()=>{
   const g=(won,mode='x01',x={})=>({mode,done:true,players:[{pid:'ann1',name:'Ann',won:won===0,pts:501,darts:20},{pid:'bob1',name:'Bob',won:won===1,pts:400,darts:20},{pid:null,name:'Guest',won:false}],...x});
   const r=headToHead([g(0),g(0),g(1),g(1,'cricket'),g(0,'x01',{deleted:true}),g(0,'x01',{done:false})],'ann1');
   assert.equal(r.length,1);assert.deepEqual([r[0].games,r[0].won,r[0].lost,r[0].darts],[4,2,2,60]);assert.deepEqual(headToHead([g(0)],'bob1').map(x=>[x.won,x.lost]),[[0,1]]);assert.deepEqual(headToHead([g(0)],'nobody'),[])});
+test('teams: one score a side, members take turns, and each keeps their own numbers',()=>{
+  const who=['Ann','Bob','Cat','Dan'].map(name=>({name})),o={start:101,legs:2,sets:1,starter:'alternate',din:false,out:'double',team:true};
+  assert.deepEqual(teamNames(who),['Ann & Cat','Bob & Dan']);
+  const g={mode:'x01',o,who,hist:[],turn:[],s:MODES.x01.init(o,teamNames(who))};makeTeams(g.s,who);
+  const go=darts=>{const s=clone(g.s);s.msg='';MODES.x01.play(s,darts.map(P),true);teamTurn(g.s,s);g.hist.push({s:g.s,turn:darts.map(P)});const msg=s.msg;if(!s.over)MODES.x01.advance(s);g.s=s;return msg};
+  const order=[];for(const d of [['20'],['5'],['1'],['T20','T20']]){order.push(thrower(g.s).name);go(d)}
+  assert.deepEqual(order,['Ann','Bob','Cat','Dan']);assert.deepEqual(g.s.players.map(p=>p.rem),[80,96],'Dan bust: the side keeps its score');
+  assert.equal(thrower(g.s).name,'Ann');assert.match(go(['T20','D10']),/^Ann checks out/);assert.equal(g.s.players[0].legs,1);assert.match(g.s.note,/Ann & Cat win the leg/);
+  const m=g.s.players[0].ms;assert.deepEqual([m[0].pts,m[0].darts,m[0].hco,m[0].lw,m[1].pts],[100,5,80,1,1]);
+  assert.equal(m[0].pts+m[1].pts,g.s.players[0].pts);assert.equal(m[0].darts+m[1].darts,g.s.players[0].darts);
+  assert.equal(thrower(g.s).name,'Bob','the other side starts the next leg, and its order carries on');
+  assert.deepEqual(turnLog(g).map(e=>e.p),[0,1,2,3,0],'the scorecard says who threw');
+  replayTurns(g,0,['T20'].map(P));assert.equal(g.s.players[0].rem,40-0);assert.equal(g.s.players[0].ms[0].pts,60,'fixing a turn also fixes their own numbers');assert.equal(thrower(g.s).name,'Bob')});
+
+test('team games stay out of head to head',()=>{const q=(pid,team,won)=>({pid,name:pid,team,won});
+  assert.deepEqual(headToHead([{mode:'x01',done:true,players:[q('aaaa',0,true),q('bbbb',1,false),q('cccc',0,true),q('dddd',1,false)]}],'aaaa'),[])});
+
+const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+test('tournaments of 3 to 16 players: every match is played once and someone wins',()=>{for(let n=3;n<=16;n++)for(const kind of ['ko','rr']){
+  const R=seeded(n),T=tourMake(kind,[...Array(n)].map((_,i)=>({name:'P'+i})),R),start=JSON.stringify(T),real=T.matches.filter(m=>!m.bye).length;assert.equal(real,kind==='ko'?n-1:n*(n-1)/2);
+  if(kind==='rr'){const seen=new Set(),first=Array(n).fill(0);for(const m of T.matches){const k=[m.a,m.b].sort().join();assert.ok(!seen.has(k));seen.add(k);first[m.a]++}assert.equal(seen.size,real);
+    for(const r of new Set(T.matches.map(m=>m.r))){const p=T.matches.filter(m=>m.r===r).flatMap(m=>[m.a,m.b]);assert.equal(new Set(p).size,p.length,'nobody plays twice in a round')}
+    assert.ok(Math.max(...first)-Math.min(...first)<=2,`starting is shared fairly: ${first}`)}
+  else assert.ok(T.matches.filter(m=>m.bye).every(m=>(m.a==null)!==(m.b==null)),'no empty matches');
+  let k=0;for(let i;(i=tourNext(T))>=0;k++){assert.ok(!tourOver(T));assert.ok(tourResult(T,i,R()<.5?0:1,[1,0]));assert.ok(!tourResult(T,i,0),'only once')}
+  assert.equal(k,real);assert.ok(tourOver(T));const tb=tourTable(T);assert.equal(tb.length,n);assert.equal(tb[0].place,1);
+  if(kind==='ko'){assert.deepEqual(tb.map(q=>q.place).slice(0,3),[1,2,3]);assert.equal(tb[0].i,T.matches.at(-1).w)}
+  assert.ok(tb.every((q,i)=>!i||q.place>=tb[i-1].place));while(tourUndo(T)!=null);assert.equal(JSON.stringify(T),start,'undoing everything puts it back')}});
+
+test('the table splits ties: legs, then their own match, then average',()=>{
+  const T={kind:'rr',players:['A','B','C','D'].map(name=>({name})),log:[],matches:[]},add=(a,b,side,legs,st)=>{T.matches.push({r:0,k:0,a,b,w:null});tourResult(T,T.matches.length-1,side,legs,st)};
+  add(0,1,1,[1,2]);add(0,2,0,[2,1]);add(1,2,1,[1,2]);add(0,3,0,[2,0]);add(1,3,0,[2,0]);add(2,3,1,[1,2]);
+  // A and B: 2 wins each, A is +2 on legs, B is +2 too, and B beat A
+  assert.deepEqual(tourTable(T).slice(0,2).map(q=>[q.name,q.place,q.w,q.ld]),[['B',1,2,2],['A',2,2,2]]);
+  const U={kind:'rr',players:['A','B','C'].map(name=>({name})),log:[],matches:[]},ad=(a,b,st)=>{U.matches.push({r:0,k:0,a,b,w:null});tourResult(U,U.matches.length-1,0,[1,0],st)};
+  ad(0,1,[[100,6],[90,6]]);ad(1,2,[[100,6],[90,6]]);ad(2,0,[[130,6],[90,6]]);assert.deepEqual(tourTable(U).map(q=>[q.name,q.place]),[['C',1],['A',2],['B',2]],'a circle is split by average, and level averages share a place')});

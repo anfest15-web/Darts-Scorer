@@ -1,5 +1,5 @@
 name: Darts scorer
-version: "1.6.0"
+version: "1.7.0"
 slug: darts_scorer
 description: Camera darts scorer page and the link between a camera phone and a scoreboard phone
 arch:

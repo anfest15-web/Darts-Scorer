@@ -52,6 +52,7 @@ function cleanGame(g) {
     turns: Array.isArray(g.turns) ? g.turns.slice(0, 800).map(t => ({ p: Math.max(0, Math.min(7, (t && t.p) | 0)), d: Array.isArray(t && t.d) ? t.d.slice(0, 3).map(x => str(x, 12)) : [], t: Math.max(-999, Math.min(999, (t && t.t) | 0)), r: t && Number.isFinite(+t.r) && t.r !== null ? Math.max(-1, Math.min(99999, +t.r)) : null, b: !!(t && t.b), l: Math.max(0, Math.min(999, (t && t.l) | 0)) })) : [],
     players: g.players.map(p => {
       const o = { pid: p && ID.test(p.pid) ? p.pid : null, name: str(p && p.name, 40), won: !!(p && p.won), bot: Math.max(0, Math.min(12, (p && p.bot) | 0)) };
+      if (p && (p.team === 0 || p.team === 1)) o.team = p.team;
       if (p && Array.isArray(p.pos)) o.pos = p.pos.slice(0, 600).filter(q => Array.isArray(q) && Math.abs(q[0]) < 300 && Math.abs(q[1]) < 300).map(q => [Math.round(q[0]), Math.round(q[1])]);
       for (const k of NUMS) if (p && Number.isFinite(+p[k])) o[k] = Math.max(0, Math.min(1e7, +p[k]));
       return o;

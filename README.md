@@ -7,6 +7,9 @@ Scores darts automatically from a phone camera pointed at the board, or by hand.
 - Goes on the home screen and works offline
 - Two-phone mode: one phone films the board, another phone or tablet keeps score
 - X01 (legs, sets, double/master/straight out, double in, handicaps), Cricket, Around the Clock, 121, Bob's 27, Shanghai, Killer, Halve-It, Count Up, JDC Challenge and more practice games
+- Teams: 2 v 2, 3 v 3 or 4 v 4, sharing one score
+- Home tournaments for 3 to 16 players: knockout or everyone plays everyone
+- A camera picture of each dart (the last 300, kept for up to 2 days)
 - Computer opponent with 12 levels
 - Player profiles with averages, first 9, doubles %, heatmaps and match history, saved on the Home Assistant server
 - Score caller, light and dark themes, backup and restore

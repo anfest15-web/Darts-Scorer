@@ -46,3 +46,12 @@ test('a server restart: both phones find each other again',{skip},async t=>{
 test('two scoreboards with the same room code get a warning',{skip},async()=>{
   const a=await page({role:'board',room:'twice'}),b=await page({role:'board',room:'twice'});
   await a.waitForFunction(()=>/another scoreboard/.test(document.getElementById('lStat').textContent));await done(a,b)});
+
+test('teams and a tournament match with the camera phone linked',{skip},async()=>{
+  const board=await page({role:'board',room:'teams'});for(let i=0;i<2;i++)await board.click('#pSel button >> nth=0');for(const n of ['A1','B1','A2','B2']){await board.fill('#pNew',n);await board.click('#pGuest')}
+  await board.selectOption('#oStart','custom');await board.fill('#oCustom','40');await board.check('#oTeam');await board.click('#bNew');const cam=await page({role:'cam',room:'teams'});await linked(cam);await linked(board);
+  await cam.waitForFunction(()=>/^A1 ·/.test(document.getElementById('standBar').textContent));await key(cam,5,1);await turn(board,['5']);await cam.evaluate(()=>__dbg.next());
+  await board.waitForFunction(()=>/^A2 to throw/.test(document.getElementById('co').textContent));await cam.waitForFunction(()=>/^A2 ·/.test(document.getElementById('standBar').textContent));
+  await board.click('#bMenu');await board.uncheck('#oTeam');await board.click('#bTour');await board.click('#toBody [data-t="ko"]');await board.click('#toBody [data-p].primary');
+  await cam.waitForFunction(()=>__dbg.G.tour&&__dbg.G.s.players.length===2);await key(cam,20,2);await turn(board,['D20']);await cam.evaluate(()=>__dbg.next());await board.waitForFunction(()=>__dbg.G.s.over);
+  await cam.waitForFunction(()=>__dbg.G.s.over);await cam.waitForTimeout(950);await cam.evaluate(()=>__dbg.next());await board.waitForSelector('#tosheet:not([hidden])');assert.match(await board.textContent('#toBody'),/ won/);await done(board,cam)});

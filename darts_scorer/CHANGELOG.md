@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+- Teams: tick Teams in Game setup to play 2 against 2 (or 3 v 3, 4 v 4). Each side shares one score and its players take turns. The name underlined is the one to throw. Works in X01, Cricket, Around the Clock, Shanghai, Halve-It and Count Up. Everyone still gets their own stats.
+- Tournaments: Game setup, then Tournament. A knockout, or everyone plays everyone, for 3 to 16 players, with a random draw and a final table. Tap Save the result after each match. The last result can be undone.
+
 ## 1.6.0
 - A picture of each dart. Tap a dart's score to see the camera's picture of where it landed, on the scoreboard too. For earlier turns, open Menu, then Scorecard, and tap an underlined dart.
 - "Save picture" in the scorecard keeps a copy on your device.
