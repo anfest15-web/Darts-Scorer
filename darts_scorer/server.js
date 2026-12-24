@@ -77,8 +77,40 @@ function sync(body) {
   if (changed) saveDb();
   return db;
 }
+// ---------- pictures of darts: only the newest few are kept ----------
+const PIC_DIR = path.join(DATA_DIR, 'pics'), MAX_PICS = +process.env.MAX_PICS || 300, PIC_AGE = 2 * 24 * 3600 * 1000, MAX_PIC = 400 * 1024;
+const PIC_PATH = /^\/api\/pic\/([A-Za-z0-9_-]{8,40})$/;
+let pics = []; // [name, time saved], oldest first
+try { pics = fs.readdirSync(PIC_DIR).filter(f => /^[A-Za-z0-9_-]{8,40}\.jpg$/.test(f)).map(f => [f, fs.statSync(path.join(PIC_DIR, f)).mtimeMs]).sort((a, b) => a[1] - b[1]); } catch {}
+function prunePics() {
+  while (pics.length && (pics.length > MAX_PICS || pics[0][1] < Date.now() - PIC_AGE)) { const [f] = pics.shift(); try { fs.unlinkSync(path.join(PIC_DIR, f)); } catch {} }
+}
+prunePics(); setInterval(prunePics, 3600 * 1000);
+function pic(req, res, id, out) {
+  const name = id + '.jpg', file = path.join(PIC_DIR, name);
+  if (req.method === 'GET') {
+    return fs.readFile(file, (err, buf) => {
+      if (err) return out(404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' }); res.end(buf);
+    });
+  }
+  if (req.method !== 'POST') { req.resume(); return out(405, { error: 'not allowed' }); }
+  if (!/^image\/jpeg\b/i.test(req.headers['content-type'] || '')) { req.resume(); return out(415, { error: 'send a JPEG' }); }
+  const parts = []; let size = 0, tooBig = false;
+  req.on('data', c => { if (tooBig) return; size += c.length; if (size > MAX_PIC) { tooBig = true; out(413, { error: 'too large' }); req.destroy(); return; } parts.push(c); });
+  req.on('error', () => {});
+  req.on('end', () => {
+    if (tooBig) return;
+    const buf = Buffer.concat(parts);
+    if (buf.length < 100 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) return out(400, { error: 'not a JPEG' });
+    if (pics.some(q => q[0] === name)) return out(200, { ok: true }); // sent twice: keep the first
+    try { fs.mkdirSync(PIC_DIR, { recursive: true }); fs.writeFileSync(file, buf); pics.push([name, Date.now()]); prunePics(); out(200, { ok: true }); }
+    catch (e) { console.error('Saving a picture failed:', e.message); out(500, { error: 'could not save' }); }
+  });
+}
 function api(req, res, p) {
   const out = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(obj)); };
+  const pm = PIC_PATH.exec(p); if (pm) return pic(req, res, pm[1], out);
   if (p === '/api/data' && req.method === 'GET') return out(200, db);
   if (p === '/api/version' && req.method === 'GET') return out(200, { version: APP_VERSION });
   if (p === '/api/sync' && req.method === 'POST') {

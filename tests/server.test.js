@@ -94,6 +94,20 @@ test('oversized or unmasked WebSocket frames are refused',async()=>{
   assert.equal((await req(srv.port,'GET','/api/data')).status,200,'server still fine');
 });
 
+test('dart pictures: saved, served, checked, and only the newest kept',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-pic-')),jpg=n=>Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe0]),Buffer.alloc(200,n)]),I={'Content-Type':'image/jpeg'};
+  process.env.MAX_PICS='3';let s=await startServer(dir);
+  try{const id=n=>'picture'+n+'0',post=(p,b,h=I)=>req(s.port,'POST','/api/pic/'+p,b,h).then(r=>r.status);
+    for(let n=1;n<=4;n++)assert.equal(await post(id(n),jpg(n)),200);
+    const g=await req(s.port,'GET','/api/pic/'+id(4));assert.equal(g.status,200);assert.equal(g.headers['content-type'],'image/jpeg');assert.equal(g.headers['x-content-type-options'],'nosniff');
+    assert.equal((await req(s.port,'GET','/api/pic/'+id(1))).status,404,'the oldest is gone');assert.equal(fs.readdirSync(path.join(dir,'pics')).length,3);
+    assert.equal(await post(id(4),jpg(9)),200);assert.equal(fs.readFileSync(path.join(dir,'pics',id(4)+'.jpg'))[10],4,'a picture is never replaced');
+    assert.equal(await post('picture70','<html>'+'x'.repeat(200)),400);assert.equal(await post('picture70',jpg(1),{'Content-Type':'text/plain'}),415);assert.equal(await post('..%2Fdarts-data',jpg(1)),404);
+    assert.equal(await req(s.port,'POST','/api/pic/picture70',Buffer.concat([jpg(1),Buffer.alloc(500*1024)]),I).then(r=>r.status).catch(()=>413),413);
+    await s.stop();const old=new Date(Date.now()-3*864e5);fs.utimesSync(path.join(dir,'pics',id(2)+'.jpg'),old,old);s=await startServer(dir);
+    assert.equal((await req(s.port,'GET','/api/pic/'+id(2))).status,404,'older than 2 days');assert.equal((await req(s.port,'GET','/api/pic/'+id(3))).status,200,'kept over a restart');
+  }finally{delete process.env.MAX_PICS;await s.stop();fs.rmSync(dir,{recursive:true,force:true})}});
+
 test('reports its version and stamps it into the page, never cached',async()=>{
   const v=JSON.parse((await req(srv.port,'GET','/api/version')).text).version;assert.equal(v,'dev');
   const r=await req(srv.port,'GET','/');assert.match(r.text,/const APP_VERSION='dev'/);assert.ok(!r.text.includes('__APP_VERSION__'));assert.match(r.headers['cache-control'],/no-store/);

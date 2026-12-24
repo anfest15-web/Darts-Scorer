@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+- A picture of each dart. Tap a dart's score to see the camera's picture of where it landed, on the scoreboard too. For earlier turns, open Menu, then Scorecard, and tap an underlined dart.
+- "Save picture" in the scorecard keeps a copy on your device.
+- The darts server keeps the last 300 pictures, for up to 2 days (about 15 MB). They only show the board.
+- Fixed: if the darts were pulled out while you were correcting one, the correction could land on the next player.
+
 ## 1.5.0
 - Camera scoring works much better with the phone facing the board. It no longer mistakes the flights or a shadow for the point.
 - "check" now also marks darts that landed right next to a wire, or that could be read two ways. Tap the dart to change its score.

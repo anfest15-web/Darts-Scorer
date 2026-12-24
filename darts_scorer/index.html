@@ -70,8 +70,11 @@ body.playing:not(.menu):not(.over) #stats{display:none!important}
 #newVer{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffd21f;color:#111;border-radius:10px;padding:8px 12px;font-weight:600}#newVer[hidden]{display:none}
 #gbar{display:flex;gap:8px;justify-content:flex-end;margin:0 0 6px}#gbar button{padding:6px 14px;min-height:36px}body:not(.playing) #gbar,body.menu #gbar{display:none}
 .plist{display:flex;flex-direction:column;gap:6px}.plist div{display:flex;align-items:center;gap:8px;background:rgb(255 255 255/.05);border-radius:10px;padding:6px 10px}.plist span{flex:1}
-#sheet,#psheet,#tsheet,#csheet,#esheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#sheet,#psheet,#tsheet,#csheet,#esheet,#pvsheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .sh{background:var(--panel);width:100%;max-width:560px;max-height:100%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.pic{position:relative;overflow:hidden;width:100%;height:min(260px,42vh);margin-top:10px;border-radius:10px;border:0;padding:0;background:#000;display:block;color:#f1e8d4}#pvPic .pic{height:min(560px,72vh)}
+.pic img{position:absolute;max-width:none;pointer-events:none}.pic i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ffd21f;border-radius:50%;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111;pointer-events:none}.pic span{position:absolute;inset:auto 0 0 0;padding:4px 8px;font:600 13px Barlow,sans-serif;background:rgb(0 0 0/.6);text-align:center}
+.card .pd{min-height:34px;padding:0 8px;margin:1px 2px 1px 0;text-decoration:underline dotted}
 .shHead{display:flex;align-items:center;gap:8px}.shHead b{flex:1;font:700 26px "Barlow Condensed",sans-serif}
 .sh h3{margin:12px 0 6px;font-size:14px;color:var(--mute);font-weight:600}
 .sug,.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.nums{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -305,7 +308,7 @@ ol{padding-left:20px}li{margin:4px 0}
     <li>Light the board evenly and as brightly as you can.</li>
     <li>Follow the three setup steps under the camera picture. To line up, tap the middle of the board, check that the yellow lines sit on it, and save. If the phone gets knocked, the app lines itself up again.</li>
     <li>With the board empty, tap <b>Board is empty</b>. Throw. Each dart is scored a moment after it lands. A dart marked <b>check</b> is one the camera was not sure about.</li>
-    <li>When you pull the darts out, the next player starts automatically, even if you threw fewer than three. Wrong score? Tap the dart's score: pick from the nearby scores in one tap, or choose Miss, Bounce-out or Remove. Missed dart? Tap + add.</li>
+    <li>When you pull the darts out, the next player starts automatically, even if you threw fewer than three. Tap a dart's score to see the camera's picture of it. Wrong score? Pick from the nearby scores in one tap, or choose Miss, Bounce-out or Remove. Missed dart? Tap + add.</li>
     <li>The live camera only works when this page is opened from an https address (for example from Home Assistant at /local/darts/index.html). Where it is blocked, use <b>Take photo</b> after each dart instead, keeping the phone in the same place.</li>
   </ol>
 </details>
@@ -337,8 +340,11 @@ ol{padding-left:20px}li{margin:4px 0}
   <p class="mute" style="margin:4px 0 8px">Take someone out, or add a player. New players start from the beginning of the game. Throwing order is shown by the numbers.</p>
   <div id="psSlot"></div>
 </div></div>
+<div id="pvsheet" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle" style="z-index:12"><div class="sh">
+  <div class="shHead"><b id="pvTitle">Dart</b><button id="pvSave">Save picture</button><button id="pvClose">Close</button></div><div id="pvPic"></div></div></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="sh">
   <div class="shHead"><b id="shTitle">Fix dart</b><button id="shClose">Cancel</button></div>
+  <div id="shPic"></div>
   <h3 id="shSugH">Nearby, one tap</h3><div class="sug" id="shSug"></div>
   <h3>Or pick it</h3>
   <div class="mxr"><button data-x="1">Single</button><button data-x="2">Double</button><button data-x="3">Treble</button></div>
@@ -1037,8 +1043,35 @@ async function scoreDart(now,was){if(!was||!now||was.w!==now.w||was.h!==now.h||!
   const r=await job('dart',{now:now.d,ref:was.d,w:now.w,h:now.h,pts:calib.pts,sens:cfg.thr/26});lastDet=r;
   if(!r||r.x==null||r.conf<0){if(live){status('Something changed, but it did not look like a dart. If it was, tap + add.','wait');recheck()}return false}
   if(turnDone()||turn!==G.hist.length+'/'+G.s.cur)return false;
-  const t={...scoreAt(r.x,r.y),x:+r.x.toFixed(1),y:+r.y.toFixed(1),auto:true};if(r.check)t.low=true;
+  const t={...scoreAt(r.x,r.y),x:+r.x.toFixed(1),y:+r.y.toFixed(1),auto:true};if(r.check)t.low=true;t.pic=takePic(now,r);
   const k=G.turn.length+1;addThrow(t);navigator.vibrate?.(40);status(`Dart ${k}: ${t.label}${t.low?' (not sure, please check)':''}`,'dart');return true}
+/* ---------- a picture of each dart ---------- */
+// The picture the score was worked out from, cut down to the board. Kept on this device while the page is open, and sent to
+// the darts server so the scoreboard can show it too. t.pic = {id, x, y (where the camera put the point, 0 to 1), w: width / height}
+const PIC=/^[A-Za-z0-9_-]{8,40}$/,picMem=new Map();let picBusy=false;
+function takePic(now,r){try{const Hb=homog(CAL_BOARD,calib.pts);let x0=1,y0=1,x1=0,y1=0;for(let a=0;a<360;a+=10){const p=hApply(Hb,[245*Math.cos(a*Math.PI/180),245*Math.sin(a*Math.PI/180)]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+    x0=Math.floor(Math.max(0,x0)*now.w);y0=Math.floor(Math.max(0,y0)*now.h);const w=Math.ceil(Math.min(1,x1)*now.w)-x0,h=Math.ceil(Math.min(1,y1)*now.h)-y0;if(!(w>40&&h>40))return undefined;
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(now.d,now.w,now.h),-x0,-y0);
+    const id=uid(),p=hApply(Hb,[r.x,r.y]);c.toBlob(b=>{if(!b)return;picMem.set(id,{b,url:URL.createObjectURL(b),up:false});
+      if(picMem.size>60){const[k,o]=picMem.entries().next().value;URL.revokeObjectURL(o.url);picMem.delete(k)}picUp()},'image/jpeg',.75);
+    return{id,x:+((p[0]*now.w-x0)/w).toFixed(4),y:+((p[1]*now.h-y0)/h).toFixed(4),w:+(w/h).toFixed(3)}}catch(e){console.error(e);return undefined}}
+async function picUp(){const b=apiBase();if(!b||picBusy||cut)return;picBusy=true;
+  try{for(const[id,o]of[...picMem])if(!o.up){const q=await fetch(b+'/api/pic/'+id,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:o.b});if(q.ok||q.status===404||q.status===413)o.up=true;else break}}catch{}finally{picBusy=false}}
+setInterval(()=>{if([...picMem.values()].some(o=>!o.up))picUp()},8000);
+const cleanPic=p=>p&&PIC.test(p.id)&&[p.x,p.y,p.w].every(Number.isFinite)?{id:p.id,x:p.x,y:p.y,w:p.w}:undefined;
+const picUrl=p=>picMem.get(p.id)?.url||(apiBase()?apiBase()+'/api/pic/'+p.id:'');
+// shows a dart's picture: close up on the point first, tap for the whole board
+function showPic(el,p){el.innerHTML='';clearTimeout(el._t);p=cleanPic(p);if(!p)return;const b=document.createElement('button'),im=new Image(),ring=document.createElement('i'),cap=document.createElement('span');let big=true,tries=0;b.className='pic';b.type='button';im.alt='';im.hidden=ring.hidden=true;b.append(im,ring,cap);el.append(b);
+  const lay=()=>{const W=b.clientWidth,H=b.clientHeight,k=3,fw=big?Math.max(W,Math.min(W,H*p.w)*k):Math.min(W,H*p.w),fh=fw/p.w,fit=(size,box,at)=>size<=box?(box-size)/2:Math.max(box-size,Math.min(0,box/2-at*size)),L=fit(fw,W,p.x),T=fit(fh,H,p.y);
+    Object.assign(im.style,{width:fw+'px',height:fh+'px',left:L+'px',top:T+'px'});ring.style.left=L+p.x*fw+'px';ring.style.top=T+p.y*fh+'px';cap.textContent=big?'Ring: where the camera saw the point. Tap for the whole board.':'Tap to zoom in.';b.setAttribute('aria-label','Camera picture of this dart. '+cap.textContent)};
+  const load=()=>{const u=picUrl(p);if(u)im.src=u+(tries&&!u.startsWith('blob:')?'?t='+tries:'');else im.onerror()};
+  im.onload=()=>{im.hidden=ring.hidden=false;lay()};im.onerror=()=>{if(!b.isConnected)return;im.hidden=ring.hidden=true;cap.textContent=++tries<5?'Getting the picture…':'This picture is not available any more.';if(tries<5)el._t=setTimeout(load,tries*700)};
+  b.onclick=()=>{if(!im.hidden){big=!big;lay()}};cap.textContent='Getting the picture…';load()}
+let pvNow=null;
+function openPic(t,name){pvNow=t;$('pvTitle').textContent=(name?name+': ':'')+t.label;$('pvsheet').hidden=false;showPic($('pvPic'),t.pic)}
+const closePic=()=>{$('pvsheet').hidden=true;$('pvPic').innerHTML='';pvNow=null};
+$('pvClose').onclick=closePic;$('pvsheet').onclick=e=>{if(e.target.id==='pvsheet')closePic()};
+$('pvSave').onclick=async()=>{const t=pvNow;if(!t)return;try{const q=await fetch(picUrl(t.pic));if(!q.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await q.blob());a.download=`dart-${t.label}${t.was&&t.was!==t.label?'-camera-said-'+t.was:''}.jpg`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch{$('pvTitle').textContent='That picture is not available.'}};
 function boardCleared(){if(G.s.over||G.bots?.[G.s.cur]||!G.turn.length){status('Watching for darts.');return}
   if(cfg.auto){nextTurn();status('Darts pulled. Next player.')}else status('Darts pulled. Tap Next.','wait')}
 // the picture changed a lot and stayed that way: was the phone knocked, or did the light change?
@@ -1125,7 +1158,7 @@ function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});addThrow(
   if(t.tot){G.turn=[t];sel=null;mult=1;save();render();return}
   if(G.turn[0]?.tot){G.turn=[]}
   if(from&&from.sel!=null)sel=from.sel;
-  if(sel!=null&&G.turn[sel]){G.turn[sel]=t;sel=null}
+  if(sel!=null&&G.turn[sel]){const o=G.turn[sel];if(o.pic&&!t.pic){t.pic=o.pic;t.was=o.was||o.label}G.turn[sel]=t;sel=null}
   else if(turnDone()){mult=1;render();toast('This turn is complete. Tap Next.');return}
   else G.turn.push(t);
   newIdx=t.auto?G.turn.indexOf(t):-1;if(t.auto&&role==='board')navigator.vibrate?.(60);
@@ -1169,7 +1202,7 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);do
     $('statsT').innerHTML=`<tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur&&!s.over?'cur':''}">${esc(p.name)}</th>`).join('')}</tr>`+rows.map(([l,f])=>`<tr><th>${l}</th>${s.players.map(p=>`<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}
   $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over?(n>1?`Rematch (${s.players[1].name} starts)`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
-  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas)turnAt=Date.now();turnWas=tk}
+  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas)turnAt=Date.now();turnWas=tk;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
   drawMarkers();stayAwake()}
 $('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
 /* ---------- stand screen + caller ---------- */
@@ -1210,9 +1243,9 @@ function openSheet(i){shI=i;const t=G.turn[i];shM=t&&t.m>0&&t.n!==25?t.m:1;
   $('shTitle').textContent=t?`Dart ${i+1}: ${t.label} → ?`:`Add dart ${i+1}`;
   const sug=t?nearby(t):[];$('shSugH').hidden=$('shSug').hidden=!sug.length;
   $('shSug').innerHTML=sug.map((x,k)=>`<button data-k="${k}">${x.label}</button>`).join('');$('shSug')._s=sug;
-  $('shDel').hidden=!t;$('shBounce').hidden=false;shMx();$('sheet').hidden=false}
+  $('shDel').hidden=!t;$('shBounce').hidden=false;shMx();$('sheet').hidden=false;$('sheet').firstElementChild.scrollTop=0;showPic($('shPic'),t?.pic);$('shPic').onclick=null}
 function shMx(){document.querySelectorAll('#sheet .mxr button').forEach(b=>b.className=+b.dataset.x===shM?'on':'')}
-function closeSheet(){$('sheet').hidden=true}
+function closeSheet(){$('sheet').hidden=true;$('shPic').innerHTML=''}
 function shSet(t){closeSheet();sel=shI<G.turn.length?shI:null;addThrow(t)}
 $('shNums').innerHTML=[...Array(20)].map((_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')+'<button data-n="25">25</button><button data-n="50">Bull</button>';
 $('shNums').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;shSet(n===50?mk(25,2):n===25?mk(25,shM===1?1:2):mk(n,shM))};
@@ -1351,7 +1384,7 @@ function onNet(m){
   if(m.type==='peers'){peerN=role==='cam'?m.board:m.cam;twoBoards=role==='board'&&m.board>1;netShow();if(role==='board'&&peerN>0)sendState();if(role==='cam')flush();return}
   if(role==='board'){
     if(m.type==='hello')sendState();
-    else if(m.type==='act'){if(!gotAct(m)){/* old or already done */}else if(m.a==='add'&&m.t&&typeof m.t.n==='number'){const t=m.t;addThrow({...mk(t.n,t.m),...(t.label==='Bounce'&&t.n===0?{label:'Bounce'}:{}),x:t.x,y:t.y,auto:!!t.auto,...(t.low?{low:true}:{})},{sel:Number.isInteger(m.sel)?m.sel:null})}
+    else if(m.type==='act'){if(!gotAct(m)){/* old or already done */}else if(m.a==='add'&&m.t&&typeof m.t.n==='number'){const t=m.t;addThrow({...mk(t.n,t.m),...(t.label==='Bounce'&&t.n===0?{label:'Bounce'}:{}),x:t.x,y:t.y,auto:!!t.auto,...(t.low?{low:true}:{}),...(t.pic?{pic:cleanPic(t.pic)}:{})},{sel:Number.isInteger(m.sel)?m.sel:null})}
       else if(m.a==='del'&&Number.isInteger(m.i))delThrow(m.i,true)
       else if(m.a==='next')nextTurn(true);else if(m.a==='undo')undo(true);
       else if(m.a==='new'&&MODES[m.mode]&&Array.isArray(m.names)){const nm=m.names.map(String).slice(0,8);const pids=Array.isArray(m.pids)?m.pids.map(x=>typeof x==='string'?x:null):[],bots=Array.isArray(m.bots)?m.bots.map(x=>x|0):[];
@@ -1485,22 +1518,22 @@ function mergePlayer(from,to){const a=PS.data.players.find(q=>q.id===from),b=PS.
     g.players=g.players.map(q=>q.pid===from?{...q,pid:to}:q);g.upd=Date.now();touched.push(g)}
   for(const g of touched){const j=PS.pend.games.findIndex(q=>q.id===g.id);if(j<0)PS.pend.games.push(g);else PS.pend.games[j]=g}
   pickList=pickList.filter(q=>q.pid!==from);upsertPlayer({...a,hidden:true,merged:to,upd:Date.now()});profView=to;renderPicker();renderProfiles();toast(`${a.name}'s games now count for ${b.name}.`)}
-function cardHtml(log,names,mode,edit){if(!log?.length)return'<p class="mute">No turns recorded for this game.</p>';
+function cardHtml(log,names,mode,edit,pics){if(!log?.length)return'<p class="mute">No turns recorded for this game.</p>';
   const x=mode==='x01',legs=[...new Set(log.map(e=>e.l||0))];
   return legs.map(l=>{const rows=log.map((e,j)=>({e,j})).filter(o=>(o.e.l||0)===l);
     return`${legs.length>1||x?`<h3 class="mute" style="margin:10px 0 4px">Leg ${l+1}</h3>`:''}<table class="card"><tr><th>Player</th><th>Darts</th><th>Scored</th>${x?'<th>Left</th>':''}${edit?'<th></th>':''}</tr>`+
-      rows.map(({e,j})=>`<tr><td>${esc(names[e.p]||'?')}</td><td>${esc((e.d||[]).map(d=>d.startsWith('=')?'typed':d).join(' '))||'–'}</td><td class="n${e.b?' bust':''}">${e.b?'Bust':e.t}</td>${x?`<td class="n${e.r===0?' co':''}">${e.r===0?'Out!':e.r??''}</td>`:''}${edit?`<td><button data-j="${j}">Fix</button></td>`:''}</tr>`).join('')+'</table>'}).join('')}
+      rows.map(({e,j})=>`<tr><td>${esc(names[e.p]||'?')}</td><td>${(e.d||[]).map((d,k)=>pics?.[j]?.[k]?`<button class="pd" data-pj="${j}" data-k="${k}" aria-label="Picture of ${esc(d)}">${esc(d)}</button>`:esc(d.startsWith('=')?'typed':d)).join(' ')||'–'}</td><td class="n${e.b?' bust':''}">${e.b?'Bust':e.t}</td>${x?`<td class="n${e.r===0?' co':''}">${e.r===0?'Out!':e.r??''}</td>`:''}${edit?`<td><button data-j="${j}">Fix</button></td>`:''}</tr>`).join('')+'</table>'}).join('')}
 function openCard(){if(!G)return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
-  $('csBody').innerHTML=cardHtml(turnLog(G),G.s.players.map(p=>p.name),G.mode,true)+(G.turn.length?'<p class="mute">The turn being thrown now is not listed until you tap Next.</p>':'');$('csheet').hidden=false}
+  $('csBody').innerHTML=cardHtml(turnLog(G),G.s.players.map(p=>p.name),G.mode,true,G.hist.map(h=>h.turn.map(t=>!!t.pic)))+(G.hist.some(h=>h.turn.some(t=>t.pic))?'<p class="mute">Tap an underlined dart to see its picture. Pictures are kept for 2 days, for the last 300 darts.</p>':'')+(G.turn.length?'<p class="mute">The turn being thrown now is not listed until you tap Next.</p>':'');$('csheet').hidden=false}
 $('bCard').onclick=openCard;$('csClose').onclick=()=>$('csheet').hidden=true;
-$('csBody').onclick=e=>{const b=e.target.closest('button[data-j]');if(b)openEdit(+b.dataset.j)};
+$('csBody').onclick=e=>{const v=e.target.closest('button[data-pj]');if(v){const h=G.hist[+v.dataset.pj],t=h?.turn[+v.dataset.k];if(t?.pic)openPic(t,h.s.players[h.s.cur].name);return}const b=e.target.closest('button[data-j]');if(b)openEdit(+b.dataset.j)};
 let eJ=-1,eD=[],eS=0,eM=1;
 $('esNums').innerHTML=[...Array(20)].map((_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')+'<button data-n="25">25</button><button data-n="50">Bull</button>';
 function openEdit(j){const h=G.hist[j];if(!h)return;eJ=j;eD=h.turn.map(t=>({...t}));$('esTot').value='';if(eD[0]?.tot){$('esTot').value=eD[0].v;eD=[]}
   eS=Math.min(eD.length,2);eM=1;$('esTotRow').hidden=!['x01','countup'].includes(G.mode);$('esTitle').textContent=`Fix turn: ${h.s.players[h.s.cur].name}`;esShow();$('esheet').hidden=false}
 function esShow(){$('esSlots').innerHTML=[0,1,2].map(i=>`<button data-s="${i}" class="${i===eS?'on':''}">${eD[i]?esc(eD[i].label):i===eD.length?'+ add':'–'}</button>`).join('');
   document.querySelectorAll('#esMx button').forEach(b=>b.className=+b.dataset.x===eM?'on':'')}
-function esPut(d){$('esTot').value='';if(eS>eD.length)eS=eD.length;eD[eS]=d;eS=Math.min(eS+1,2);eM=1;esShow()}
+function esPut(d){const o=eD[eS];if(o?.pic&&!d.pic){d.pic=o.pic;d.was=o.was||o.label}$('esTot').value='';if(eS>eD.length)eS=eD.length;eD[eS]=d;eS=Math.min(eS+1,2);eM=1;esShow()}
 $('esSlots').onclick=e=>{const b=e.target.closest('button');if(!b)return;eS=Math.min(+b.dataset.s,eD.length);esShow()};
 $('esMx').onclick=e=>{const b=e.target.closest('button');if(!b)return;eM=+b.dataset.x;esShow()};
 $('esNums').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;esPut(n===50?mk(25,2):n===25?mk(25,eM===2?2:1):mk(n,eM))};

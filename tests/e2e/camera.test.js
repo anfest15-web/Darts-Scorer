@@ -18,6 +18,23 @@ test('two phones: the camera scores darts and either phone can fix them',{skip},
   assert.deepEqual([...board.errors,...cam.errors],[]);await board.context().close();await cam.context().close()});
 
 
+// the picture has loaded and is really a picture: it has light and dark parts
+const shown=(p,box)=>p.waitForFunction(b=>{const i=document.querySelector(b+' img');if(!i||i.hidden||!i.naturalWidth)return false;const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(i,0,0,40,40);
+  const d=x.getImageData(0,0,40,40).data;let lo=255,hi=0;for(let k=0;k<d.length;k+=4){lo=Math.min(lo,d[k]);hi=Math.max(hi,d[k])}return hi-lo>80},box,{timeout:10000});
+
+test('a picture of each dart: on both phones, kept after a fix, and in the scorecard',{skip},async()=>{
+  const board=await page({role:'board',room:'pics',calib:true});await board.click('#bNew');const cam=await page({role:'cam',room:'pics',calib:true});
+  await cam.waitForFunction(()=>/linked ✓/.test(document.getElementById('net').textContent));await cam.click('#bStart');await board.waitForFunction(()=>__dbg.G.turn.length===3,null,{timeout:15000});
+  await cam.click('#standMenu');await cam.click('.chip[data-i="0"]');await shown(cam,'#shPic');await cam.click('#shClose');
+  await board.click('.chip[data-i="0"]');await shown(board,'#shPic');
+  // the ring sits on the treble 20, near the top of the board
+  await board.click('#shPic .pic');const at=await board.evaluate(()=>__dbg.G.turn[0].pic);assert.ok(at.x>.3&&at.x<.7&&at.y<.45,JSON.stringify(at));
+  await board.click('#shNums [data-n="5"]');const t=await board.evaluate(()=>__dbg.G.turn[0]);assert.equal(t.label,'T5');assert.equal(t.pic.id,at.id);assert.equal(t.was,'T20');
+  await board.click('.chip[data-i="1"]');assert.ok(await board.isVisible('#sheet'));await board.waitForFunction(()=>__dbg.G.s.cur===1,null,{timeout:15000});assert.ok(!(await board.isVisible('#sheet')),'closes when the turn moves on, so the fix cannot land on the next player');
+  await board.click('#bMenu');await board.click('#bCard');await board.click('#csBody .pd >> nth=0');await shown(board,'#pvPic');assert.equal(await board.textContent('#pvTitle'),'Player 1: T5');
+  const [dl]=await Promise.all([board.waitForEvent('download'),board.click('#pvSave')]);assert.equal(dl.suggestedFilename(),'dart-T5-camera-said-T20.jpg');await board.click('#pvClose');
+  assert.deepEqual([...board.errors,...cam.errors],[]);await board.context().close();await cam.context().close()});
+
 test('line-up: tap the board, check the outline, try again, or tap 4 points by hand',{skip},async()=>{
   const p=await page();await p.click('#bNew');await p.click('#gCal');await p.waitForSelector('#calTop:not([hidden])',{timeout:8000});
   const want=JSON.parse(T.calib).pts,vb=await p.locator('#view').boundingBox(),h=vb.width*540/960,y0=vb.y+(vb.height-h)/2,S=q=>[vb.x+q[0]*vb.width,y0+q[1]*h];
