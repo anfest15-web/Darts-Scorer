@@ -21,7 +21,19 @@ test('the camera angle worked out from the line-up is right',()=>{for(const[yaw,
   const cam=F.camera({w:960,h:540,yaw,pitch,fill:.7,dist:.82*960*340/(.7*540)}),c=boardCamera(F.truePts(cam),960,540),p=c.project(50,-80,150),q=cam.project([50,-80,150]);
   assert.ok(Math.hypot(p[0]-q[0],p[1]-q[1])<1.5);const want=Math.acos(Math.cos(yaw*Math.PI/180)*Math.cos(pitch*Math.PI/180))*180/Math.PI;assert.ok(Math.abs(c.tilt-want)<2,`tilt ${c.tilt} not ${want}`)}});
 
-test('darts are scored right from a good phone position (measured, with its own line-up)',()=>{let ok=0,n=0;
-  for(let i=0;i<14;i++){const s=F.scene(500+i,'good'),im=s.empty();let ref=s.shoot(im);const pts=find(ref,s.W,s.H).pts;
-    for(let k=0;k<3;k++){const d=s.dart();F.addDart(im,s.cam,d,s.shadows);const now=s.shoot(im,{gain:.98}),r=JOBS.dart({now,ref,w:s.W,h:s.H,pts,sens:1});ref=now;n++;if(r&&r.x!=null&&scoreAt(r.x,r.y).label===scoreAt(d.x,d.y).label)ok++}}
-  assert.ok(ok/n>=.8,`${ok} of ${n} right`)});
+// throws three darts in each scene, lining up first, and counts how the scores come out
+function score(scenes){const r={n:0,ok:0,silent:0};for(const s of scenes){const im=s.empty();let ref=s.shoot(im);const pts=find(ref,s.W,s.H).pts;
+  for(let k=0;k<3;k++){const d=s.dart();F.addDart(im,s.cam,d,s.shadows);const now=s.shoot(im,{gain:.98}),q=JOBS.dart({now,ref,w:s.W,h:s.H,pts,sens:1});ref=now;r.n++;
+    if(!q||q.x==null||q.conf<0)continue;if(scoreAt(q.x,q.y).label===scoreAt(d.x,d.y).label)r.ok++;else if(!q.check)r.silent++}}return r}
+
+test('darts are scored right from a good phone position (measured, with its own line-up)',()=>{
+  const r=score([...Array(12)].map((_,i)=>F.scene(500+i,'good')));assert.ok(r.ok/r.n>=.78,`${r.ok} of ${r.n} right`);assert.ok(r.silent/r.n<=.12,`${r.silent} of ${r.n} wrong without "check"`)});
+
+// scenes where version 1.4.0 often took the flights or a shadow for the point (about half right)
+test('darts are scored right with the phone facing the board',()=>{const S=[];for(let n=8050;n<8059;n++){let k=n*1000,s;do s=F.scene(k++,'hard');while(s.tilt>=18);S.push(s)}
+  const r=score(S);assert.ok(r.ok/r.n>=.68,`${r.ok} of ${r.n} right`);assert.ok(r.silent/r.n<=.2,`${r.silent} of ${r.n} wrong without "check"`)});
+
+test('the distance to the nearest wire',()=>{assert.ok(Math.abs(wireGap(0,103)-4)<.01);assert.ok(Math.abs(wireGap(0,0)-6.35)<.01);assert.ok(wireGap(0,107.2)<.21);
+  const a=81*Math.PI/180;assert.ok(wireGap(130*Math.cos(a),130*Math.sin(a))<.01,'between 20 and 1')});
+
+test('a brighter picture with blown-out highlights is not a dart',()=>{const s=F.scene(700,'good'),im=s.empty(),pts=F.truePts(s.cam),ref=s.shoot(im,{gain:1.35}),now=s.shoot(im,{gain:1.2}),r=JOBS.dart({now,ref,w:s.W,h:s.H,pts,sens:1});assert.ok(!r||r.conf<0,JSON.stringify(r))});

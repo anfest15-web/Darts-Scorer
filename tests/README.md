@@ -7,7 +7,7 @@ Run these from the main folder. They need Node 22 or newer. GitHub runs all of t
 | `npm test` | Scoring engine, server, and the camera maths on drawn scenes with known answers | ~1 min |
 | `npm run test:e2e` | The real page in headless Chrome with a fake camera: line-up, scoring darts, two phones with dropped wifi, offline use, menus, stats | ~1.5 min |
 | `npm run test:all` | Both | |
-| `npm run bench` | Not a test: prints how often the camera scores right. `npm run bench -- hard 40` uses worse angles and light | ~30 s |
+| `npm run bench` | Not a test: prints how often the camera scores right. `npm run bench -- hard 40` uses worse angles and light, `straight` puts the phone facing the board | ~1 min |
 
 The browser tests need Playwright (`npm i --no-save playwright && npx playwright install chromium`). They are skipped if it isn't installed.
 

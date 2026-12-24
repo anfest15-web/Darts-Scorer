@@ -32,7 +32,11 @@ function emptyBoard(cam,{wall=[120,112,104],gain=1,tint=[1,1,1],slope=[0,0]}={})
   return img}
 // a dart: tip position on the board, and which way its tail leans (degrees up and to the right)
 function dartAxis(d){const r=Math.PI/180;return unit([Math.tan((d.lean||0)*r),Math.tan((d.droop||0)*r),1])}
-const PART=[[0,28,1.1,[150,150,155]],[28,80,3.3,null],[80,122,2.3,[60,60,64]]];
+// shape: point (steel point length), barrel, stem (lengths), thick (barrel radius), fl (flight length), fw (flight half width), taper (0 = square corners, 1 = kite)
+const SHAPE={point:28,barrel:52,stem:42,thick:3.3,fl:40,fw:19,taper:.3};
+const parts=d=>{const s={...SHAPE,...d.shape},b=s.point+s.barrel;return[[0,s.point,1.1,[150,150,155]],[s.point,b,s.thick,null],[b,b+s.stem,2.3,[60,60,64]]]};
+// a random but realistic set of darts: 135 to 170 mm long, slim, kite or standard flights
+function dartShape(R){return{point:R.range(24,34),barrel:R.range(42,56),stem:R.range(28,50),thick:R.range(2.9,3.9),fl:R.range(34,44),fw:R.range(13,21),taper:R.range(.15,.6)}}
 // fills a convex polygon with soft edges: calls put(pixel index, coverage)
 function poly(w,h,P,put){let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
   let A=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];A+=a[0]*b[1]-a[1]*b[0]}if(Math.abs(A)<1e-6)return;const s=Math.sign(A);
@@ -41,19 +45,19 @@ function poly(w,h,P,put){let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;f
     if(c>0)put(y*w+x,Math.min(1,c))}}
 function bar(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,n=[-dy/l,dx/l],ra=Math.max(.35,a[3]*a[2]),rb=Math.max(.35,b[3]*b[2]);
   return[[a[0]+n[0]*ra,a[1]+n[1]*ra],[b[0]+n[0]*rb,b[1]+n[1]*rb],[b[0]-n[0]*rb,b[1]-n[1]*rb],[a[0]-n[0]*ra,a[1]-n[1]*ra]]}
-function flights(d){const ax=dartAxis(d),u=unit(cross(ax,[Math.sin(d.spin||0),Math.cos(d.spin||0),0])),v=cross(ax,u),tip=[d.x,d.y,0],out=[];
-  for(const n of[u,v]){const e=(t,s)=>at(at(tip,ax,t),n,s);out.push([e(112,0),e(124,19),e(152,19),e(152,-19),e(124,-19)])}return out}
+function flights(d){const ax=dartAxis(d),u=unit(cross(ax,[Math.sin(d.spin||0),Math.cos(d.spin||0),0])),v=cross(ax,u),tip=[d.x,d.y,0],out=[],s={...SHAPE,...d.shape},end=s.point+s.barrel+s.stem+s.fl*.75,a=end-s.fl,m=a+s.fl*s.taper;
+  for(const n of[u,v]){const e=(t,s)=>at(at(tip,ax,t),n,s);out.push([e(a,0),e(m,s.fw),e(end,s.fw),e(end,-s.fw),e(m,-s.fw)])}return out}
 function addDart(img,cam,d,shadows=[]){const{w,h}=cam,ax=dartAxis(d),tip=[d.x,d.y,0];
   for(const s of shadows){const fall=p=>[p[0]+s.dir[0]*p[2],p[1]+s.dir[1]*p[2],0],cov=new Float32Array(w*h),put=(i,c)=>{if(c>cov[i])cov[i]=c};
-    for(const[a,b,r]of PART){const P=cam.project(fall(at(tip,ax,a))),Q=cam.project(fall(at(tip,ax,b)));poly(w,h,bar([...P,r],[...Q,r]),put)}
+    for(const[a,b,r]of parts(d)){const P=cam.project(fall(at(tip,ax,a))),Q=cam.project(fall(at(tip,ax,b)));poly(w,h,bar([...P,r],[...Q,r]),put)}
     for(const F of flights(d))poly(w,h,F.map(p=>cam.project(fall(p))),put);
     for(let i=0;i<w*h;i++)if(cov[i])for(let k=0;k<3;k++)img[i*3+k]*=1-s.k*cov[i]}
   const l=d.light??1,paint=c=>(i,a)=>{for(let k=0;k<3;k++)img[i*3+k]=img[i*3+k]*(1-a)+c[k]*l*a};
-  for(const[a,b,r,c]of PART){const P=cam.project(at(tip,ax,a)),Q=cam.project(at(tip,ax,b));poly(w,h,bar([...P,r],[...Q,r]),paint(c||d.barrel||[120,118,112]))}
+  for(const[a,b,r,c]of parts(d)){const P=cam.project(at(tip,ax,a)),Q=cam.project(at(tip,ax,b));poly(w,h,bar([...P,r],[...Q,r]),paint(c||d.barrel||[120,118,112]))}
   flights(d).forEach((F,i)=>poly(w,h,F.map(p=>cam.project(p)),paint((d.flight||[40,90,200]).map(v=>v*(i?.8:1)))));return img}
 // turns a drawn picture into what the camera hands over: exposure wobble, sensor noise, 8-bit RGBA
 function shoot(img,cam,R,{noise=3,gain=1}={}){const n=cam.w*cam.h,o=new Uint8ClampedArray(n*4);
   for(let i=0;i<n;i++){const g=noise*R.gauss()*.7;for(let k=0;k<3;k++)o[i*4+k]=img[i*3+k]*gain+g+noise*(R()-.5)*1.4;o[i*4+3]=255}return o}
 const pointAt=(n,r,deg=0)=>{const a=(90-18*SEG.indexOf(n)+deg)*Math.PI/180;return[r*Math.cos(a),r*Math.sin(a)]};
 const truePts=(cam,b=[[0,170],[170,0],[0,-170],[-170,0]])=>b.map(p=>{const q=cam.project([p[0],p[1],0]);return[q[0]/cam.w,q[1]/cam.h]});
-module.exports={SEG,rng,camera,emptyBoard,addDart,shoot,pointAt,truePts};
+module.exports={SEG,dartShape,rng,camera,emptyBoard,addDart,shoot,pointAt,truePts};

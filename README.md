@@ -2,7 +2,7 @@
 
 Scores darts automatically from a phone camera pointed at the board, or by hand. It runs as an app on Home Assistant.
 
-- Camera scoring: tap the board once to line up, and each dart is scored as it lands. Works best with the phone well to one side
+- Camera scoring: tap the board once to line up, and each dart is scored as it lands. Works best with the phone a little to one side
 - Pull the darts out and the next player's turn starts
 - Goes on the home screen and works offline
 - Two-phone mode: one phone films the board, another phone or tablet keeps score

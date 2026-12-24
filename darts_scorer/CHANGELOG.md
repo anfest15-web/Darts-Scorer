@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+- Camera scoring works much better with the phone facing the board. It no longer mistakes the flights or a shadow for the point.
+- "check" now also marks darts that landed right next to a wire, or that could be read two ways. Tap the dart to change its score.
+- Very bright lights no longer confuse it. It copes with short, long, slim and wide darts.
+
 ## 1.4.0
 - Fixed: the camera picture on the game screen was black before lining up, and frozen afterwards. It is now live.
 - Camera scoring rebuilt. It now works out where each dart's point went in, allowing for the phone's angle and for shadows. Darts it is unsure about are marked "check".

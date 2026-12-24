@@ -301,7 +301,7 @@ ol{padding-left:20px}li{margin:4px 0}
 <details class="xtra" id="howto">
   <summary>How to set up the camera</summary>
   <ol>
-    <li>Fix the phone on a stand or tripod, turned sideways, with the whole board in the picture and a little space around it. Put it well to one side, or above or below, not straight in front: the camera has to see where the points go in.</li>
+    <li>Fix the phone on a stand or tripod, turned sideways, with the whole board in the picture and a little space around it. A little to one side, or above or below, is better than dead in front: the flights can hide where the points go in.</li>
     <li>Light the board evenly and as brightly as you can.</li>
     <li>Follow the three setup steps under the camera picture. To line up, tap the middle of the board, check that the yellow lines sit on it, and save. If the phone gets knocked, the app lines itself up again.</li>
     <li>With the board empty, tap <b>Board is empty</b>. Throw. Each dart is scored a moment after it lands. A dart marked <b>check</b> is one the camera was not sure about.</li>
@@ -380,18 +380,24 @@ function boardCamera(pts,w,h){const Hi=homog(CAL_BOARD,pts);if(!Hi)return null;c
   const cz=r3[0]*t[0]+r3[1]*t[1]+r3[2]*t[2]; // tilt: how far from straight-on the phone looks, in degrees
   return{f,tilt:Math.acos(Math.min(1,Math.abs(cz)/nm(t)))*180/Math.PI,project(x,y,z){const X=r1[0]*x+r2[0]*y+r3[0]*z+t[0],Y=r1[1]*x+r2[1]*y+r3[1]*z+t[1],Z=r1[2]*x+r2[2]*y+r3[2]*z+t[2];return[ox+f*X/Z,oy+f*Y/Z]}}}
 // How much each pixel changed, 0 to 255, allowing for exposure changes and for the picture shifting by up to a pixel.
-function changeMap(now,ref,w,h,mask){const n=w*h,out=new Uint8Array(n),raw=new Uint8Array(n),fit=[];
+function changeMap(now,ref,w,h,mask){const n=w*h,out=new Uint8Array(n),raw=new Uint8Array(n),sh=new Uint8Array(n).fill(100),fit=[];
   for(let k=0;k<3;k++){let g=1,o=0;for(let pass=0;pass<3;pass++){let s=0,sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i+=11){if(!mask[i])continue;const x=ref[i*4+k],y=now[i*4+k];if(x>244||y>244||x<4||y<4||pass&&Math.abs(y-g*x-o)>(pass>1?14:30))continue;s++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
       const d=s*sxx-sx*sx;if(s>50&&d>s*s*20){g=(s*sxy-sx*sy)/d;o=(sy-g*sx)/s;if(!(g>.4&&g<2.5)){g=1;o=0}}}fit.push([g,o])}
   const lut=fit.map(([g,o])=>Uint8ClampedArray.from({length:256},(_,v)=>g*v+o));
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!mask[i])continue;let m=0,m0=0;
-    for(let k=0;k<3;k++){const v=now[i*4+k],L=lut[k];let r=L[ref[i*4+k]],d=v-r;if(d<0)d=-d;if(d>m0)m0=d;if(d<=m)continue;let lo=r,hi=r;for(const j of[i-1,i+1,i-w,i+w]){r=L[ref[j*4+k]];if(r<lo)lo=r;if(r>hi)hi=r}
+    for(let k=0;k<3;k++){const v=now[i*4+k],L=lut[k];let r=L[ref[i*4+k]],d=v-r;if(d>0&&ref[i*4+k]>248)continue;if(d<0)d=-d;if(d>m0)m0=d;if(d<=m)continue;let lo=r,hi=r;for(const j of[i-1,i+1,i-w,i+w]){r=L[ref[j*4+k]];if(r<lo)lo=r;if(r>hi)hi=r}
       d=v>hi?v-hi:v<lo?lo-v:0;if(d>m)m=d}
-    out[i]=m;raw[i]=m0}
-  out.raw=raw;return out}
+    out[i]=m;raw[i]=m0;
+    // a shadow makes every colour darker by the same share: 200 = looks like a shadow, 0 = can't be one, 100 = can't tell
+    if(m0>10){let a=9,b=0,k0=0;for(let k=0;k<3;k++){const q=lut[k][ref[i*4+k]];if(q<45)continue;k0++;const t=now[i*4+k]/q;if(t<a)a=t;if(t>b)b=t}
+      if(k0)sh[i]=b>1.04?0:k0>1&&b-a>.16?20:a<.28?40:k0>1?200:140;else if(m0>28)sh[i]=0}}
+  out.raw=raw;out.sh=sh;return out}
 // Finds the new dart in a change map. Returns {x,y (mm on the board),conf,area} or null when the change doesn't look like a dart.
 // How much each clue counts (tuned with tests/vision-bench.js)
-const CLUE={body:.6,left:1.95,back:.5,past:.25,lean:.75,side:.35,flight:.3,shadow:.2,shadowMin:.8,miss:.5};
+const CLUE={body:.6,left:1.95,back:.5,past:.25,lean:.75,side:.35,shadow:.2,shadowMin:.8,miss:.5,tone:.25,len:1.5};
+// how close a spot is to a wire, in mm: this close, the score could be either side
+function wireGap(x,y){const r=Math.hypot(x,y);let m=1e9;for(const q of[6.35,15.9,99,107,162,170])m=Math.min(m,Math.abs(r-q));
+  if(r>15.9&&r<170){const e=((Math.atan2(x,y)*180/Math.PI+9)%18+18)%18;m=Math.min(m,Math.min(e,18-e)*Math.PI/180*r)}return m}
 function dartFit(ch,w,h,mask,pts,sens=1){const K=CLUE;const cam=boardCamera(pts,w,h);if(!cam)return null;
   // noise level, then "how surely changed" for each pixel from 0 to 1
   const hist=new Uint32Array(256);let cnt=0;for(let i=0;i<ch.length;i+=5)if(mask[i]){hist[ch[i]]++;cnt++}let acc=0,med=0;while(med<255&&(acc+=hist[med])<cnt*.7)med++;
@@ -412,56 +418,73 @@ function dartFit(ch,w,h,mask,pts,sens=1){const K=CLUE;const cam=boardCamera(pts,
   if(!blobs.length||blobs[0].length<Math.max(8,60*mm*mm))return null;
   const Ev=(x,y,E1=E)=>{const E=E1;x-=.5;y-=.5;if(x<0||y<0||x>=w-1||y>=h-1)return-1;const x0=x|0,y0=y|0,a=x-x0,b=y-y0,i=y0*w+x0;if(!mask[i])return-1;return(E[i]*(1-a)+E[i+1]*a)*(1-b)+(E[i+w]*(1-a)+E[i+w+1]*a)*b};
   const Hm=homog(pts,CAL_BOARD),PX=[];{const all=blobs.slice(0,5).flat(),e=Math.max(1,all.length/280);for(let k=0;k<all.length;k+=e){const p=all[k|0];PX.push(p%w+.5,(p/w|0)+.5)}}
-  const NP=PX.length/2,got=new Uint8Array(NP),BACK=[2.5,5,8,12,17,23,30,40],PAST=[7,11,16,22];
-  // One arm from the tip T to a tail: the dart itself (up=1, standing off the board) or its shadow (up=0, flat on the board).
-  // Its length should have changed, just behind the tip and past the tail should not. Marks the pixels it explains.
-  const arm=(x,y,u,v,up,fine,skip)=>{const T=cam.project(x,y,0),tail=cam.project(x+u*150,y+v*150,up*150);let dx=tail[0]-T[0],dy=tail[1]-T[1];const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const vis=Math.min(1,len/(45*mm));
-    let s=0,n=0;const step=fine?4:9;
-    for(let z=3;z<=150;z+=step){const p=cam.project(x+u*z,y+v*z,up*z),e=Ev(p[0],p[1],z<30?E2:E);if(e<0)continue;const wt=z<30?1.6:1;s+=wt*(e*(1+K.miss)-K.miss);n+=wt;
-      if(z<75){const wd=(z<30?6:8.5)*mm;let lo=1;for(const k of[-1,1]){const e2=Ev(p[0]-dy*wd*k,p[1]+dx*wd*k);if(e2>=0&&e2<lo)lo=e2}s-=K.side*lo*vis}
-      else{const nr=z<108,wd=(nr?11:12)*mm;if(nr||z>122){let hi=0;for(const k of[-1,1])hi=Math.max(hi,Ev(p[0]-dy*wd*k,p[1]+dx*wd*k));s+=(nr?-hi:hi-.5)*K.flight*vis}}}
-    if(n<150/step*.3)return-9;s/=n;let back=0,past=0;if(!skip)for(const k of BACK){let e=0;for(const o of k<6?[-2,0,2]:[-6,-3,0,3,6])e=Math.max(e,Ev(T[0]+(-dx*k-dy*o)*mm,T[1]+(-dy*k+dx*o)*mm,E2));back+=e}
-    for(const k of PAST){let e=0;for(const o of[-7,0,7])e=Math.max(e,Ev(tail[0]+(dx*k-dy*o)*mm,tail[1]+(dy*k+dx*o)*mm));past+=e}
-    for(let i=0;i<NP;i++){if(got[i])continue;const a=PX[i*2]-T[0],b=PX[i*2+1]-T[1],t=a*dx+b*dy,o=Math.abs(a*dy-b*dx),z=t/len*150;if(t>-2.5*mm&&t<len+5*mm&&o<(z<30?3.5:z<108?5.5:22)*mm)got[i]=1}
+  const NP=PX.length/2,got=new Uint8Array(NP),BACK=[2.5,5,8,12,17,23,30,40],PAST=[7,11,16,22],Sh=ch.sh;
+  const tone=(x,y)=>{if(!Sh)return 0;const i=(y|0)*w+(x|0);return((Sh[i]||0)-100)/100};
+  // One silhouette: the dart itself (k=2, standing off the board) or its shadow (k>=6, flat on the board), with two crossed flights.
+  // Its outline should have changed; just behind the tip, beside the barrel and past the tail should not. Marks the pixels it explains.
+  const B=new Float64Array(22),HW=17; // B: what is needed to test if a point is on a flight
+  const arm=(q,k,fine,skip,every=1)=>{const x=q[0],y=q[1],u=q[2],v=q[3],sc=q[5],up=k===2,sx=up?0:q[k]-u,sy=up?0:q[k+1]-v;
+    const at=up?(z,a,b,c)=>cam.project(x+u*z+a,y+v*z+b,z+c):(z,a,b,c)=>cam.project(x+u*z+a+sx*(z+c),y+v*z+b+sy*(z+c),0);
+    const T=cam.project(x,y,0),tail=at(152*sc,0,0,0);let dx=tail[0]-T[0],dy=tail[1]-T[1];const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const vis=Math.min(1,len/(45*mm));
+    // the two flights, as the picture shows them
+    const al=Math.hypot(u,v,1),a0=u/al,a1=v/al,a2=1/al,cs=Math.cos(q[4]),sn=Math.sin(q[4]);let n0=-a2*cs,n1=a2*sn,n2=a0*cs-a1*sn;const nl=Math.hypot(n0,n1,n2);n0/=nl;n1/=nl;n2/=nl;
+    const N=[[n0,n1,n2],[a1*n2-a2*n1,a2*n0-a0*n2,a0*n1-a1*n0]],zc=134*sc,C=at(zc,0,0,0),F=at(zc+17*sc,0,0,0),Ax=F[0]-C[0],Ay=F[1]-C[1],pad=1.6*mm;let bl=0,s=0,n=0;
+    for(const m of N){const p=at(zc,m[0]*HW,m[1]*HW,m[2]*HW),Nx=p[0]-C[0],Ny=p[1]-C[1],o=bl*11,ln=Math.hypot(Nx,Ny)||1e-6,la=Math.hypot(Ax,Ay)||1e-6,cr=Math.abs(Ax*Ny-Ay*Nx),d=Math.abs(Ax*Nx+Ay*Ny);bl++;
+      B[o]=Nx/ln;B[o+1]=Ny/ln;B[o+2]=cr/ln+pad;B[o+3]=ln+d/ln+pad;B[o+4]=Ax/la;B[o+5]=Ay/la;B[o+6]=cr/la+pad;B[o+7]=la+d/la+pad;
+      for(const g of[-.8,-.45,.45,.8])for(const j of[0,.6]){const X=C[0]+Nx*g+Ax*j,Y=C[1]+Ny*g+Ay*j,e=Ev(X,Y);if(e<0)continue;const W=Math.min(1,ln/(8*mm))*1.1*(150/(fine?4:9))/17/1.6;s+=W*(e*(1+K.miss)-K.miss-e*K.tone*(up?1:-1)*tone(X,Y));n+=W}}
+    const onF=(X,Y)=>{const a=X-C[0],b=Y-C[1];for(let o=0;o<22;o+=11){let d=a*B[o+1]-b*B[o];if(d<0)d=-d;if(d>B[o+2])continue;d=a*B[o]+b*B[o+1];if(d<0)d=-d;if(d>B[o+3])continue;d=a*B[o+5]-b*B[o+4];if(d<0)d=-d;if(d>B[o+6])continue;d=a*B[o+4]+b*B[o+5];if(d<0)d=-d;if(d<=B[o+7])return true}return false};
+    const step=fine?4:9;let sd=0,ns=0;
+    for(let z=3;z<=118;z+=step){const p=at(z*sc,0,0,0),e=Ev(p[0],p[1],z<30?E2:E);if(e<0)continue;const wt=z<30?1.6:1;s+=wt*(e*(1+K.miss)-K.miss-e*K.tone*(up?1:-1)*tone(p[0],p[1]));n+=wt;
+      const wd=(z<30?6:8.5)*mm;let lo=1;for(const g of[-1,1]){const X=p[0]-dy*wd*g,Y=p[1]+dx*wd*g,e2=onF(X,Y)?0:Ev(X,Y);if(e2>=0&&e2<lo)lo=e2}sd+=lo;ns++}
+    if(n<150/step*.3)return-9;s=s/n-K.side*vis*sd/Math.max(1,ns);let back=0,past=0;
+    if(!skip)for(const b of BACK){let e=0;for(const o of b<6?[-2,0,2]:[-6,-3,0,3,6]){const X=T[0]+(-dx*b-dy*o)*mm,Y=T[1]+(-dy*b+dx*o)*mm;if(!onF(X,Y))e=Math.max(e,Ev(X,Y,E2))}back+=e}
+    for(const b of PAST){let e=0;for(const o of[-7,0,7]){const X=tail[0]+(dx*b-dy*o)*mm,Y=tail[1]+(dy*b+dx*o)*mm;if(!onF(X,Y))e=Math.max(e,Ev(X,Y))}past+=e}
+    for(let i=0;i<NP;i+=every){if(got[i])continue;const X=PX[i*2],Y=PX[i*2+1],a=X-T[0],b=Y-T[1],t=a*dx+b*dy;let o=a*dy-b*dx;if(o<0)o=-o;const z=t/len*150;if(t>-2.5*mm&&t<len&&o<(z<30?3.5:5.5)*mm||onF(X,Y))got[i]=1}
     return s-(K.back*back/BACK.length+K.past*past/PAST.length)*vis};
-  const unexplained=()=>{let m=0;for(let i=0;i<NP;i++)m+=1-got[i];return m/NP};
-  // q: tip x,y, dart lean u,v, then up to two shadows (each its tail offset per mm)
+  const unexplained=(every=1)=>{let m=0,c=0;for(let i=0;i<NP;i+=every){m+=1-got[i];c++}return m/c};
+  // q: tip x,y, dart lean u,v, flight turn, size, then up to two shadows (each its tail offset per mm)
   const dir=(q,k)=>{const T=cam.project(q[0],q[1],0),p=cam.project(q[0]+q[k]*150,q[1]+q[k+1]*150,k===2?150:0),a=p[0]-T[0],b=p[1]-T[1],l=Math.hypot(a,b)||1;return[a/l,b/l,l/mm]};
-  const total=(q,fine)=>{const D=[];let s=0;
+  const arms=q=>{const o=[2];for(let k=6;k<q.length;k+=2)o.push(k);return o};
+  const total=(q,fine,every=1)=>{const D=[],A=arms(q);let s=0;
     // a shadow only counts if it is long enough to see and points clearly away from the dart
-    for(let k=2;k<q.length;k+=2){const d=dir(q,k);if(k>2&&d[2]<22)return-9;for(const o of D)if(d[0]*o[0]+d[1]*o[1]>.955)return-9;D.push(d)}
-    got.fill(0);for(let k=2;k<q.length;k+=2){const d=D[k/2-1],opp=D.some(o=>o!==d&&d[0]*o[0]+d[1]*o[1]<-.8);const a=arm(q[0],q[1],q[k],q[k+1],k===2?1:0,fine,opp);s+=k===2?K.body*a:K.shadow*(a-K.shadowMin)-.03}
-    return s-K.left*unexplained()-K.lean*(q[2]*q[2]+(q[3]-.12)*(q[3]-.12))};
-  const LE=[-.36,-.18,0,.18,.36],top=[];let best=null;
+    for(const k of A){const d=dir(q,k);if(k>2&&d[2]<22)return-9;for(const o of D)if(d[2]>30&&o[2]>30&&d[0]*o[0]+d[1]*o[1]>.955)return-9;D.push(d)}
+    got.fill(0);for(let i=0;i<A.length;i++){const d=D[i],opp=D.some(o=>o!==d&&d[0]*o[0]+d[1]*o[1]<-.8),a=arm(q,A[i],fine,opp,every);s+=i===0?K.body*a:K.shadow*(a-K.shadowMin)-.03}
+    return s-K.left*unexplained(every)-K.lean*(q[2]*q[2]+(q[3]-.12)*(q[3]-.12))-K.len*(q[5]-1)*(q[5]-1)};
+  const LE=[-.27,0,.27],TURN=[0,.52,1.05],top=[];let best=null;
   const main=blobs.filter(b=>b.length>Math.max(12*mm*mm,blobs[0].length*.12)).slice(0,4);
   for(const pix of main){const every=Math.max(1,pix.length/(420*pix.length/main.reduce((a,b)=>a+b.length,0)+30));
-    for(let k=0;k<pix.length;k+=every){const p=pix[k|0],b=hApply(Hm,[(p%w+.5)/w,((p/w|0)+.5)/h]);if(Math.hypot(b[0],b[1])>215)continue;let m=null;
-      for(const u of LE)for(const v of LE){const s=total([b[0],b[1],u,v]);if(!m||s>m[0])m=[s,[b[0],b[1],u,v]]}top.push(m)}}
+    const seeds=[];for(let k=0;k<pix.length;k+=every)seeds.push(pix[k|0]);for(let a=0;a<24;a++){const ca=Math.cos(a*Math.PI/12),sa=Math.sin(a*Math.PI/12);let m=-1e9,mp=0;for(const p of pix){const d=(p%w)*ca+(p/w|0)*sa;if(d>m){m=d;mp=p}}if(!seeds.includes(mp))seeds.push(mp)}
+    for(const p of seeds){const b=hApply(Hm,[(p%w+.5)/w,((p/w|0)+.5)/h]);if(Math.hypot(b[0],b[1])>215)continue;let m=null;
+      for(const u of LE)for(const v of LE){for(const f of TURN){const q=[b[0],b[1],u,v,f,1],s=total(q,0,2);if(!m||s>m[0])m=[s,q]}}top.push(m)}}
   // add shadows from the same tip while they explain more of what changed
   const SH=[];for(let a=0;a<360;a+=15)for(const l of[.12,.25,.42,.65,.95])SH.push([l*Math.cos(a*Math.PI/180),l*Math.sin(a*Math.PI/180)]);
-  const addShadow=c=>{const base=total(c[1]);if(base<-8)return c;const D=[];for(let k=2;k<c[1].length;k+=2)D.push(dir(c[1],k));const keep=got.slice(),u0=unexplained();let m=c,add=null;
+  const addShadow=c=>{const base=total(c[1]);if(base<-8)return c;const D=[];for(const k of arms(c[1]))D.push(dir(c[1],k));const keep=got.slice(),u0=unexplained();let m=c,add=null;
     if(u0<.04)return c;
-    for(const[a,b]of SH){const d=dir([c[1][0],c[1][1],0,0,a,b],4);if(d[2]<22||D.some(o=>d[0]*o[0]+d[1]*o[1]>.955))continue;got.set(keep);
-      const s=arm(c[1][0],c[1][1],a,b,0,0,D.some(o=>d[0]*o[0]+d[1]*o[1]<-.8)),g=base+K.shadow*(s-K.shadowMin)-.03+K.left*(u0-unexplained());if(g>m[0]+.02){m=[g,c[1]];add=[a,b]}}
+    for(const[a,b]of SH){const q=c[1].slice(0,6).concat(a,b),d=dir(q,6);if(d[2]<22||D.some(o=>o[2]>30&&d[2]>30&&d[0]*o[0]+d[1]*o[1]>.955))continue;got.set(keep);
+      const s=arm(q,6,0,D.some(o=>d[0]*o[0]+d[1]*o[1]<-.8)),g=base+K.shadow*(s-K.shadowMin)-.03+K.left*(u0-unexplained());if(g>m[0]+.02){m=[g,c[1]];add=[a,b]}}
     if(add){const q=[...c[1],...add];return[total(q),q]}return c};
-  top.sort((a,b)=>b[0]-a[0]);const pick=[];for(const t of top)if(pick.length<44&&!pick.some(o=>Math.hypot(o[1][0]-t[1][0],o[1][1]-t[1][1])<7))pick.push(t);
-  for(let i=0;i<pick.length;i++){pick[i]=addShadow(pick[i])}
+  top.sort((a,b)=>b[0]-a[0]);const pick=[];for(const t of top)if(pick.length<56&&!pick.some(o=>Math.hypot(o[1][0]-t[1][0],o[1][1]-t[1][1])<7))pick.push(t);
+  // a quick rough fit first, then look for shadows
+  for(let i=0;i<pick.length;i++){let c=[total(pick[i][1],0,2),pick[i][1]];for(const m of[1,.5])for(let g=0,mv=true;mv&&g<4;g++){mv=false;
+      for(let k=0;k<10;k++){const j=k>>1,q=c[1].slice();q[j]+=(k&1?1:-1)*m*(j<2?5:j<4?.13:.26);const s=total(q,0,2);if(s>c[0]+1e-6){c=[s,q];mv=true}}}
+    pick[i]=addShadow([total(c[1]),c[1]])}
   pick.sort((a,b)=>b[0]-a[0]);
-  for(const t of pick.slice(0,14)){let c=[total(t[1],1),t[1]];
-    for(const[dp,da]of[[5,.1],[2.5,.05],[1.2,.025],[.6,.012]]){for(let g=0,mv=true;mv&&g<10;g++){mv=false;
-        for(let k=0;k<c[1].length*2;k++){const q=c[1].slice(),j=k>>1;q[j]+=(k&1?1:-1)*(j<2?dp:da);if(Math.abs(q[2])>.6||Math.abs(q[3])>.6)continue;const s=total(q,1);if(s>c[0]+1e-6){c=[s,q];mv=true}}
-        // slide the tip along the dart, keeping the tail where it is
-        for(const sg of dp===5?[-1,1,-2.4,2.4,-4.5,4.5]:[-1,1]){const o=c[1],a=cam.project(o[0],o[1],0),b2=cam.project(o[0]+o[2]*30,o[1]+o[3]*30,30),l=Math.hypot(b2[0]-a[0],b2[1]-a[1])||1,n=hApply(Hm,[(a[0]+(b2[0]-a[0])/l*sg*dp*mm)/w,(a[1]+(b2[1]-a[1])/l*sg*dp*mm)/h]);
-          const ex=(o[0]-n[0])/150,ey=(o[1]-n[1])/150,q=[n[0],n[1]];for(let k=2;k<o.length;k+=2)q.push(o[k]+ex,o[k+1]+ey);if(Math.abs(q[2])>.6||Math.abs(q[3])>.6)continue;const s=total(q,1);if(s>c[0]+1e-6){c=[s,q];mv=true}}}
-      if(dp===5&&c[1].length<8){const s=addShadow(c);if(s[1].length>c[1].length){const f=total(s[1],1);if(f>c[0]+.01)c=[f,s[1]]}}}
-    if(!best||c[0]>best[0])best=c}
+  const done=[];for(const t of pick.slice(0,14)){let c=[total(t[1],1),t[1]];
+    for(const[dp,da,dt,dl]of[[5,.1,.26,.08],[2.5,.05,.13,.04],[1.2,.025,.06,.02],[.6,.012,.03,.01]]){for(let g=0,mv=true;mv&&g<10;g++){mv=false;
+        for(let k=0;k<c[1].length*2;k++){const q=c[1].slice(),j=k>>1;q[j]+=(k&1?1:-1)*(j<2?dp:j===4?dt:j===5?dl:da);if(Math.abs(q[2])>.6||Math.abs(q[3])>.6||q[5]<.84||q[5]>1.16)continue;const s=total(q,1);if(s>c[0]+1e-6){c=[s,q];mv=true}}
+        // move the tip along or across the dart, keeping the tail where it is
+        for(const sg of dp===5?[-1,1,-2.4,2.4,-4.5,4.5,-9,9]:[-1,1])for(const cr of[0,1]){const o=c[1],a=cam.project(o[0],o[1],0),b2=cam.project(o[0]+o[2]*30,o[1]+o[3]*30,30),l=Math.hypot(b2[0]-a[0],b2[1]-a[1])||1,ux=(b2[0]-a[0])/l*sg*dp*mm,uy=(b2[1]-a[1])/l*sg*dp*mm,n=hApply(Hm,[(a[0]+(cr?-uy:ux))/w,(a[1]+(cr?ux:uy))/h]);
+          const ex=(o[0]-n[0])/150,ey=(o[1]-n[1])/150,q=o.slice();q[0]=n[0];q[1]=n[1];for(const k of arms(o)){q[k]+=ex;q[k+1]+=ey}if(Math.abs(q[2])>.6||Math.abs(q[3])>.6)continue;const s=total(q,1);if(s>c[0]+1e-6){c=[s,q];mv=true}}}
+      if(dp===5&&c[1].length<10){const s=addShadow(c);if(s[1].length>c[1].length){const f=total(s[1],1);if(f>c[0]+.01)c=[f,s[1]]}}}
+    done.push([c[0],c[1].slice()]);if(!best||c[0]>best[0])best=c}
   if(best){const q=best[1],T=cam.project(q[0],q[1],0),d=dir(q,2),v=[];for(let t=-12;t<=14;t++){const o=t*.75*mm;let e=0;for(const k of[-1,0,1])e=Math.max(e,Ev(T[0]+d[0]*o-d[1]*k,T[1]+d[1]*o+d[0]*k,E2));v.push(e)}
     // put the tip exactly where the change starts along the dart
     let bs=.45,bt=0;for(let i=6;i<v.length-6;i++){let a=0,b=0;for(let k=1;k<=6;k++){a+=v[i-k];b+=v[i+k-1]}const g=(b-a)/6-.012*Math.abs(i-12);if(g>bs){bs=g;bt=(i-12.5)*.75*mm+.35}}
     bt+=.9;{const n=hApply(Hm,[(T[0]+d[0]*bt)/w,(T[1]+d[1]*bt)/h]);q[0]=n[0];q[1]=n[1]}}
+  let lead=1;if(best){const L=scoreAt(best[1][0],best[1][1]).label;for(const d of done)if(scoreAt(d[1][0],d[1][1]).label!==L&&Math.hypot(d[1][0]-best[1][0],d[1][1]-best[1][1])>3)lead=Math.min(lead,best[0]-d[0])}
   if(best)best=[best[0],...best[1]];
   if(!best)return{conf:0,area};
-  return{x:best[1],y:best[2],u:best[3],v:best[4],conf:best[0],area,blob:blobs[0].length/(mm*mm)}}
+  return{x:best[1],y:best[2],u:best[3],v:best[4],conf:best[0],gap:lead,check:best[0]<.2||lead<.03||wireGap(best[1],best[2])<.6,area,blob:blobs[0].length/(mm*mm)}}
 function grow(a,w,h,r){const t=new Uint8Array(a.length),o=new Uint8Array(a.length);
   for(let y=0;y<h;y++){let last=-1e9;for(let x=0;x<w;x++){if(a[y*w+x])last=x;if(x-last<=r)t[y*w+x]=1}last=1e9;for(let x=w-1;x>=0;x--){if(a[y*w+x])last=x;if(last-x<=r)t[y*w+x]=1}}
   for(let x=0;x<w;x++){let last=-1e9;for(let y=0;y<h;y++){if(t[y*w+x])last=y;if(y-last<=r)o[y*w+x]=1}last=1e9;for(let y=h-1;y>=0;y--){if(t[y*w+x])last=y;if(last-y<=r)o[y*w+x]=1}}
@@ -919,7 +942,7 @@ function calHint(){const n=calPts.length,port=(view.height>view.width),ph=calPha
     if(port&&live)msg+=' Tip: turn the phone sideways so the board fills more of the picture.'}
   else if(ph==='look'){st='Looking for the board…';msg='Keep the phone still.'}
   else if(ph==='check'){st='Is the yellow outline on the board?';msg='If the lines sit on the board, tap Save. If not, drag the red dots, or tap Try again.';
-    if(calTilt!=null&&calTilt<18)msg+=' Tip: the phone is almost straight in front of the board. Darts score better from one side, or from above or below, where the camera can see their points.'}
+    if(calTilt!=null&&calTilt<8)msg+=' Tip: the phone is dead in front of the board, where the flights can hide the points. Moving it a little to one side helps.'}
   else{st=n<4?`Tap point ${n+1} of 4: the ${CAL_TXT[n]}`:'Is the yellow outline on the board?';
     msg=n<4?`We couldn't find the edges by ourselves. Tap the outside edge of the red and green ring in the middle of the ${CAL_TXT[n].split(' ')[0]}, like point ${n+1} in the picture. Pinch to zoom.`:'If it sits on the outside edge of the red and green ring, tap Save. If not, drag the red dots.'}
   $('calStep').textContent=st;$('calMsg').textContent=msg;
@@ -1014,7 +1037,7 @@ async function scoreDart(now,was){if(!was||!now||was.w!==now.w||was.h!==now.h||!
   const r=await job('dart',{now:now.d,ref:was.d,w:now.w,h:now.h,pts:calib.pts,sens:cfg.thr/26});lastDet=r;
   if(!r||r.x==null||r.conf<0){if(live){status('Something changed, but it did not look like a dart. If it was, tap + add.','wait');recheck()}return false}
   if(turnDone()||turn!==G.hist.length+'/'+G.s.cur)return false;
-  const t={...scoreAt(r.x,r.y),x:+r.x.toFixed(1),y:+r.y.toFixed(1),auto:true};if(r.conf<.12)t.low=true;
+  const t={...scoreAt(r.x,r.y),x:+r.x.toFixed(1),y:+r.y.toFixed(1),auto:true};if(r.check)t.low=true;
   const k=G.turn.length+1;addThrow(t);navigator.vibrate?.(40);status(`Dart ${k}: ${t.label}${t.low?' (not sure, please check)':''}`,'dart');return true}
 function boardCleared(){if(G.s.over||G.bots?.[G.s.cur]||!G.turn.length){status('Watching for darts.');return}
   if(cfg.auto){nextTurn();status('Darts pulled. Next player.')}else status('Darts pulled. Tap Next.','wait')}
