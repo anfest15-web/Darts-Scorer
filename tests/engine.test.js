@@ -80,12 +80,16 @@ turn(g,['Miss','Miss','Miss']);turn(g,['Miss','Miss','Miss']);assert.equal(g.s.p
 g=G('rco',{},['A']);g.s.players[0].tgt=g.s.players[0].rem=100;turn(g,['T20','Miss','T20']);assert.equal(g.s.players[0].att,1);// bust ends visit -> next target
 g=G('c170',{},['A']);turn(g,['T20','T20','Bull']);assert.equal(g.s.players[0].succ,1);
 g=G('countup',{},['A']);for(let i=0;i<8;i++)turn(g,['T20','20','1']);assert(g.s.over);assert.equal(g.s.players[0].pts,648);
-// computer opponent: every level finishes its legs, and its average is close to what the menu promises
-for(const lvl of [1,4,7,10,12]){let P=0,D=0,legs=0;for(let k=0;k<40;k++){let gg=G('x01',{start:501,legs:1,sets:1,starter:'alternate',din:false,out:'double'},['B']);let guard=0;
+// computer opponent: every level finishes its legs, and its average is close to what the menu promises.
+// The throws are random, so use a fixed sequence: the same code must always give the same answer.
+const real=Math.random;let seed=1;Math.random=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+try{
+for(const lvl of [1,4,7,10,12]){let P=0,D=0,legs=0;for(let k=0;k<200;k++){let gg=G('x01',{start:501,legs:1,sets:1,starter:'alternate',din:false,out:'double'},['B']);let guard=0;
   while(!gg.s.over&&guard++<300){const s=clone(gg.s);const darts=[];let ended=false;for(let i=0;i<3&&!ended;i++){const [n,m]=botAim('x01',(()=>{const t=clone(s);MODES.x01.play(t,darts,false);return t})(),3-darts.length);darts.push(botThrow(lvl,n,m));const t=clone(s);ended=MODES.x01.play(t,darts,false)}
    const s2=clone(gg.s);MODES.x01.play(s2,darts,true);if(!s2.over)MODES.x01.advance(s2);gg.s=s2}
   if(gg.s.over)legs++;P+=gg.s.players[0].pts;D+=gg.s.players[0].darts}
- const avg=P/D*3;assert.equal(legs,40,`level ${lvl} should finish every leg`);assert.ok(Math.abs(avg-BOT_AVG[lvl])<BOT_AVG[lvl]*0.2,`level ${lvl} average ${avg.toFixed(1)} should be near ${BOT_AVG[lvl]}`)}
+ const avg=P/D*3;assert.equal(legs,200,`level ${lvl} should finish every leg`);assert.ok(Math.abs(avg-BOT_AVG[lvl])<BOT_AVG[lvl]*0.2,`level ${lvl} average ${avg.toFixed(1)} should be near ${BOT_AVG[lvl]}`)}
+}finally{Math.random=real}
 }
 });
 test('add and remove players mid-game',()=>{
