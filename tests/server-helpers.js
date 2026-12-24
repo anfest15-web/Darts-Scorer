@@ -7,5 +7,5 @@ async function startServer(dataDir,usePort){const port=usePort||await freePort()
   let log='';proc.stdout.on('data',d=>log+=d);proc.stderr.on('data',d=>log+=d);
   for(let i=0;i<100&&!/Darts scorer on/.test(log);i++)await new Promise(r=>setTimeout(r,50));
   if(!/Darts scorer on/.test(log))throw new Error('server did not start: '+log);
-  return {port,proc,get log(){return log},stop:()=>new Promise(r=>{proc.once('exit',r);proc.kill()})}}
+  return {port,proc,get log(){return log},stop:()=>new Promise(r=>{if(proc.exitCode!==null||proc.signalCode)return r();proc.once('exit',r);proc.kill()})}}
 module.exports={startServer};

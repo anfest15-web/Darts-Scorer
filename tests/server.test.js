@@ -17,10 +17,17 @@ test.after(async()=>{await srv?.stop();fs.rmSync(tmp,{recursive:true,force:true}
 
 test('serves the page and nothing else',async()=>{
   const r=await req(srv.port,'GET','/');assert.equal(r.status,200);assert.match(r.text,/<script id="core">/);assert.equal(r.headers['x-content-type-options'],'nosniff');
-  for(const p of ['/server.js','/../server.js','/%2e%2e/server.js','/..%2fserver.js','/darts-data.json','/index.html/../server.js','/etc/passwd'])
+  for(const p of ['/server.js','/../server.js','/%2e%2e/server.js','/..%2fserver.js','/darts-data.json','/index.html/../server.js','/etc/passwd','/web/sw.js','/web','/constructor','/__proto__'])
     assert.equal((await req(srv.port,'GET',p)).status,404,p);
   assert.equal((await req(srv.port,'GET','/darts.crt')).status,404,'no certificate when running without https');
   assert.equal((await req(srv.port,'POST','/','x')).status,405);
+});
+
+test('serves what a phone needs for the home screen',async()=>{
+  const m=await req(srv.port,'GET','/manifest.webmanifest');assert.equal(m.status,200);const j=JSON.parse(m.text);
+  for(const i of j.icons){const r=await req(srv.port,'GET',i.src);assert.equal(r.status,200,i.src);assert.equal(r.headers['content-type'],'image/png')}
+  const w=await req(srv.port,'GET','/sw.js');assert.match(w.headers['content-type'],/javascript/);assert.equal(w.headers['cache-control'],'no-store');
+  assert.match(fs.readFileSync(path.join(__dirname,'..','darts_scorer','Dockerfile'),'utf8'),/COPY web /,'the files are in the Home Assistant image');
 });
 
 test('sync saves players and games, and ignores bad ones',async()=>{
@@ -75,6 +82,10 @@ test('phones in the same room hear each other, other rooms do not',async()=>{
   const long='x'.repeat(100000);a.send(JSON.stringify({type:'state',pad:long}));await until(()=>b.msgs.some(m=>m.pad?.length===100000));
   b.close();await until(()=>a.msgs.filter(m=>m.type==='peers').at(-1).n===1);a.close();c.close();
 });
+test('answers a connection check, and says which phones are linked',async()=>{
+  const a=await wsConnect(srv.port,'roles&role=board'),b=await wsConnect(srv.port,'roles&role=cam');
+  await until(()=>a.msgs.some(m=>m.type==='peers'&&m.cam===1&&m.board===1));b.send('{"type":"ping"}');await until(()=>b.msgs.some(m=>m.type==='pong'));
+  assert.ok(!a.msgs.some(m=>m.type==='ping'),'not passed on');a.close();b.close()});
 test('oversized or unmasked WebSocket frames are refused',async()=>{
   // raw socket sending an unmasked frame (not a browser) gets dropped
   await new Promise((res,rej)=>{const s=net.connect(srv.port,'127.0.0.1',()=>{s.write(`GET /ws?room=raw HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`);

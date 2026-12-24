@@ -88,3 +88,18 @@ test('"This phone is" switches between one phone, no camera and two phones',{ski
   await p.selectOption('#devMode','board');await p.waitForTimeout(200);assert.ok(await p.locator('#link').isVisible(),'pairing shown when two phones is chosen');
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
+
+test('opens and keeps scoring with the server gone, and sends the game when it is back',{skip},async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-e2e-off-'));let srv=await startServer(dir);const port=srv.port,base=`http://127.0.0.1:${port}/`;t.after(async()=>{await srv.stop();fs.rmSync(dir,{recursive:true,force:true})});
+  const p=await page({base});await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>!!(await caches.match('/')));
+  await srv.stop();await p.reload();await p.waitForFunction(()=>window.__dbg?.G);
+  if(await p.isVisible('#bMenu'))await p.click('#bMenu');await p.selectOption('#devMode','solo-nocam');if(!(await p.isVisible('#oStart')))await p.click('#bMenu');
+  await p.selectOption('#oStart','101');await p.selectOption('#oOut','straight');await p.click('#bNew');await typeScore(p,60);await p.click('#bNext');await p.click('#bNext');await typeScore(p,41);await p.click('#bNext');
+  assert.match(await p.textContent('#banner'),/wins/);srv=await startServer(dir,port);await p.reload();await p.waitForFunction(()=>window.__dbg?.G);await p.waitForTimeout(800);
+  const d=await (await p.request.get(base+'api/data')).json();assert.equal(d.games.length,1,'the offline game reached the server');assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('head-to-head records show in a player\'s stats',{skip},async()=>{
+  const p=await page();const P=(id,name)=>({id,name,created:'2026-12-17',hidden:false,upd:1}),g=(i,w)=>({id:'gH2H000'+i,date:'2026-12-17T10:00:00Z',mode:'x01',title:'501',done:true,upd:1,turns:[],players:[{pid:'pAnn001',name:'Ann',won:w,pts:501,darts:18},{pid:'pBob001',name:'Bob',won:!w,pts:400,darts:18}]});
+  await p.request.post(T.base+'api/sync',{data:{players:[P('pAnn001','Ann'),P('pBob001','Bob')],games:[g(1,true),g(2,true),g(3,false)]}});
+  await p.reload();await p.waitForTimeout(500);if(await p.isVisible('#bMenu'))await p.click('#bMenu');await p.click('#profiles summary');await p.click('.plist button:has-text("Ann")');
+  assert.match((await p.textContent('#h2h')).replace(/\s+/g,' '),/Bob21/);assert.deepEqual(p.errors,[]);await p.context().close()});

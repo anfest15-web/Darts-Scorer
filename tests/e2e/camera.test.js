@@ -74,3 +74,19 @@ test('one phone: three darts are scored, and pulling them out starts the next tu
   assert.deepEqual([g.turn,g.rem[0]],[[],501-60-15-6],'next player, with the score taken off');
   await p.waitForFunction(()=>__dbg.G.turn.length===3,null,{timeout:30000});assert.deepEqual((await G(p)).turn,['T20','15','D3'],'the second player is scored too');
   assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('switching apps while lining up: the camera comes back',{skip},async()=>{
+  const p=await page();await p.click('#bNew');await p.click('#gCal');await step(p,/Board in view/);
+  await p.evaluate(()=>{__dbg.video.srcObject.getVideoTracks().forEach(t=>t.stop());document.dispatchEvent(new Event('visibilitychange'))});
+  await p.waitForFunction(()=>__dbg.video?.srcObject?.getVideoTracks()[0].readyState==='live',null,{timeout:8000});
+  await step(p,/Board in view/);assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('a frozen camera picture is noticed on coming back, and restarted',{skip},async()=>{
+  const p=await page({calib:true});await p.click('#bNew');await p.click('#bStart');await p.waitForFunction(()=>__dbg.video?.currentTime>0);
+  await p.evaluate(()=>{window.was=__dbg.video;was.pause();document.dispatchEvent(new Event('visibilitychange'))});
+  await p.waitForFunction(()=>__dbg.video&&__dbg.video!==was&&__dbg.video.currentTime>0,null,{timeout:8000});assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('permission refused, then allowed: Start camera works without a reload',{skip},async()=>{
+  const p=await page({init:()=>{const md=navigator.mediaDevices,real=md.getUserMedia.bind(md);window.block=true;md.getUserMedia=c=>window.block?Promise.reject(new DOMException('no','NotAllowedError')):real(c)}});
+  await p.click('#bNew');await p.click('#gCal');await p.waitForFunction(()=>/permission is blocked/.test(document.getElementById('status').textContent));
+  assert.ok(await p.isVisible('#status'),'the reason can be seen');await p.evaluate(()=>{window.block=false});await p.click('#gCal');await step(p,/Board in view/);assert.deepEqual(p.errors,[]);await p.context().close()});

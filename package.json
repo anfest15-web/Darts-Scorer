@@ -5,8 +5,9 @@
   "description": "Camera darts scorer: single-page app plus a small relay and stats server for Home Assistant.",
   "scripts": {
     "start": "node darts_scorer/server.js",
-    "test": "node --test tests/engine.test.js tests/server.test.js",
-    "test:e2e": "node --test --test-timeout=120000 tests/e2e/camera.test.js tests/e2e/game.test.js",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node --test --test-timeout=120000 tests/e2e/*.test.js",
+    "bench": "node tests/vision-bench.js",
     "test:all": "npm test && npm run test:e2e"
   },
   "engines": { "node": ">=22" }

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Darts auto-scorer</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#111111">
 <meta name="claude:search" content="A phone-camera darts scorer: point the rear camera at a dartboard, calibrate it with four taps, and each new dart is spotted and scored automatically. Games include X01 with legs and sets, Cricket, Around the Clock, 121 Checkout, Bob's 27, Shanghai, Killer and practice drills. Every throw can be corrected with a keypad or by tapping a dartboard diagram. Dark board-coloured interface with red, green and cream.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -308,6 +309,7 @@ ol{padding-left:20px}li{margin:4px 0}
     <li>The live camera only works when this page is opened from an https address (for example from Home Assistant at /local/darts/index.html). Where it is blocked, use <b>Take photo</b> after each dart instead, keeping the phone in the same place.</li>
   </ol>
 </details>
+<p id="instLine" class="xtra" style="text-align:center;margin:4px 0" hidden><button id="bInstall">Put this app on the home screen</button></p>
 <p id="verLine" class="mute xtra" style="text-align:center;margin:4px 0 12px">Darts scorer version <span id="appVer"></span></p>
 </main>
 
@@ -819,6 +821,11 @@ function cdrill(name,title,attempts,visits,target,score){return{name,title:()=>t
     const i=nextIdx(s,q=>!q.done);if(i<0){s.over=true;s.winner=best(s,q=>q.pts)}else s.cur=i},
   card:(s,i)=>{const p=s.players[i];return{big:p.done?p.pts+' pts':p.rem,sub:p.done?`${p.succ}/${attempts} checked out`:`target ${p.tgt} · ${visits*3-p.used} darts left · ${p.att+1}/${attempts} · ${p.pts} pts`}},
   hint(s,left){const p=s.players[s.cur];return coText(p.rem,Math.min(left,visits*3-p.used),'double')}}}
+// one player's record against each saved opponent, most played first
+function headToHead(games,pid){const R=new Map();for(const g of games){if(g.deleted||!g.done)continue;const me=g.players.find(p=>p.pid===pid);if(!me)continue;
+    for(const o of g.players){if(!o.pid||o.pid===pid)continue;const r=R.get(o.pid)||{pid:o.pid,name:o.name,games:0,won:0,lost:0,pts:0,darts:0,opts:0,odarts:0};r.games++;if(me.won)r.won++;else if(o.won)r.lost++;
+      if(g.mode==='x01'){r.pts+=me.pts||0;r.darts+=me.darts||0;r.opts+=o.pts||0;r.odarts+=o.darts||0}R.set(o.pid,r)}}
+  return[...R.values()].sort((a,b)=>b.games-a.games||b.won-a.won)}
 const OUTS=[];for(let n=61;n<=170;n++)if(checkout(n,3,'double'))OUTS.push(n);
 const rnd=(a)=>a[Math.random()*a.length|0];
 Object.assign(MODES,{
@@ -968,12 +975,18 @@ async function startCam(force){
     const msg=camErr(e);status(msg,'pull');if(calibrating)$('calMsg').textContent=msg;$('guide').hidden=false;$('camMenu').hidden=false;guideShow();return false}
   stream.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(live){live=false;status('The camera stopped. Tap Start camera to turn it back on.','pull');guideShow()}}));
   live=true;wantCam=true;
-  try{await navigator.wakeLock?.request('screen')}catch{}
+  stayAwake();
   setupSize();watch=null;
   clearInterval(timer);timer=setInterval(tick,120);
   status(calib?'Getting ready. Keep the board clear for a moment.':'Now line it up: tap Calibrate.','wait');guideShow();return true}
 // phones stop the camera when you switch apps or the screen turns off: turn it back on when you come back
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wantCam&&!calibrating&&!camOk())startCam(true)});
+// (some phones say the camera is still on but the picture has frozen, so also check that it moves)
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible')return;stayAwake();if(!wantCam)return;
+  const back=async()=>{await startCam(true);if(calibrating){calPrev=null;if(calPhase==='aim')calHint()}};
+  if(!camOk())return back();const v=video,t=v.currentTime;setTimeout(()=>{if(wantCam&&video===v&&document.visibilityState==='visible'&&v.currentTime===t)back()},1500)});
+// keep the screen on while the camera is running or a game is being played
+let awake=null;async function stayAwake(){if(document.visibilityState!=='visible'||awake&&!awake.released||!(live||G&&!G.s.over&&(G.hist.length||G.turn.length)))return;
+  try{const w=navigator.wakeLock?.request('screen');awake=w?{released:false}:null;awake=await w}catch{awake=null}}
 function stopCam(){wantCam=false;clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());live=false;video=null;bgOk=false;status('Camera off.','wait')}
 function grab(){const s=live?video:photoImg;pctx.drawImage(s,0,0,pw,ph);const d=pctx.getImageData(0,0,pw,ph).data;
   const g=new Uint8Array(pw*ph);toGray(d,pw*ph,cur);return blur3(cur,pw,ph,tmpF,g)}
@@ -1126,7 +1139,7 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);do
     $('statsT').innerHTML=`<tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur&&!s.over?'cur':''}">${esc(p.name)}</th>`).join('')}</tr>`+rows.map(([l,f])=>`<tr><th>${l}</th>${s.players.map(p=>`<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}
   $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over?(n>1?`Rematch (${s.players[1].name} starts)`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
-  drawMarkers()}
+  drawMarkers();stayAwake()}
 $('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
 /* ---------- stand screen + caller ---------- */
 function renderStand(s,ended){if(role!=='cam'||!G)return;if(!s){const r=pv();s=r.s;ended=r.ended||G.turn.length>=3}
@@ -1396,6 +1409,7 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
         ['Best leg',A.best?A.best+' darts':'–'],['180s',A.t180],['140+',A.t140],['100+',A.t100],['Legs won',A.lw],['Darts thrown',A.darts]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>
       <h3 class="mute" style="margin:6px 0">3-dart average, last ${last.length} X01 game${last.length===1?'':'s'}</h3>${trendSvg(last)}
       <h3 class="mute" style="margin:12px 0 6px">Where ${esc(p.name)}'s darts land</h3><div style="max-width:340px">${A.pos.length?heatSvg(A.pos):'<p class="mute">Appears after a game.</p>'}</div>
+      ${(()=>{const h=headToHead(A.list,p.id);return h.length?`<h3 class="mute" style="margin:12px 0 6px">Head to head</h3><table class="games" id="h2h"><tr><th>Against</th><th>Won</th><th>Lost</th><th>Averages</th></tr>${h.slice(0,12).map(o=>`<tr><td>${esc(PS.data.players.find(q=>q.id===o.pid)?.name||o.name)}</td><td>${o.won}</td><td>${o.lost}</td><td>${o.darts?`${f1(o.pts,o.darts,3)} v ${f1(o.opts,o.odarts,3)}`:'–'}</td></tr>`).join('')}</table>`:''})()}
       <h3 class="mute" style="margin:12px 0 6px">Recent games</h3>
       <table class="games">${A.list.slice(-15).reverse().map(g=>{const me=g.players.find(q=>q.pid===p.id),others=g.players.filter(q=>q!==me).map(q=>q.name).join(', ');
         return`<tr data-g="${esc(g.id)}" style="cursor:pointer"><td>${esc(new Date(g.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</td><td>${esc(MODES[g.mode]?.name||g.mode)}${others?' v '+esc(others):''}</td><td>${g.mode==='x01'&&me.darts?f1(me.pts,me.darts,3):''}</td><td>${g.done?(me.won?'<b style="color:var(--green)">Won</b>':'Lost'):'Unfinished'}</td></tr>`}).join('')||'<tr><td class="mute">No games yet.</td></tr>'}</table>
@@ -1488,6 +1502,10 @@ $('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 /* version: shown in the menu; if the server has a newer one, offer a reload */
 const APP_VERSION='__APP_VERSION__'.startsWith('__')?'preview':'__APP_VERSION__';$('appVer').textContent=APP_VERSION;
 async function checkVersion(){const b=apiBase();if(!b||APP_VERSION==='preview')return;try{const r=await fetch(b+'/api/version',{cache:'no-store'});const v=(await r.json()).version;if(v&&v!==APP_VERSION)$('newVer').hidden=false}catch{}}
+// home screen and offline use (only from the darts server, not in a preview)
+if(APP_VERSION!=='preview'&&'serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+let instAsk=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instAsk=e;$('instLine').hidden=false});
+$('bInstall').onclick=async()=>{if(!instAsk)return;instAsk.prompt();await instAsk.userChoice.catch(()=>{});instAsk=null;$('instLine').hidden=true};
 $('bReload').onclick=()=>location.reload();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setInterval(checkVersion,5*60e3);setTimeout(checkVersion,3000);
 $('hHist').onclick=()=>{profView='__hist';renderProfiles()};
 $('profiles').addEventListener('toggle',()=>{if($('profiles').open)psync()});
@@ -1500,7 +1518,7 @@ function start(d){G=d?.G||LS.get('game',null);if(G&&!G.s)G=null;
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 connect();
 requestAnimationFrame(draw);
-window.__dbg={throw:(n,m)=>addThrow({...mk(n,m),auto:true}),next:()=>nextTurn(),cutWifi(on){cut=on;if(on){ws?.close();peerN=0}else connect()},pv:()=>pickVoice(),fv:()=>fillVoices(),get cfg(){return cfg},cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
+window.__dbg={get video(){return video},throw:(n,m)=>addThrow({...mk(n,m),auto:true}),next:()=>nextTurn(),cutWifi(on){cut=on;if(on){ws?.close();peerN=0}else connect()},pv:()=>pickVoice(),fv:()=>fillVoices(),get cfg(){return cfg},cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
 }
 </script>
 </body>

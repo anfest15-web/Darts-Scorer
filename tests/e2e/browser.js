@@ -5,6 +5,7 @@ const test=require('node:test'),fs=require('fs'),os=require('os'),path=require('
 let pw=null;for(const m of ['playwright','/opt/node22/lib/node_modules/playwright'])try{pw=require(m);break}catch{}
 const {startServer}=require('../server-helpers.js');
 const FIX=path.join(__dirname,'..','fixtures');
+if(!pw&&process.env.REQUIRE_BROWSER)throw new Error('Playwright is not installed');
 const skip=!pw&&'Playwright is not installed';
 const T={skip,pw,startServer,base:'',tmp:'',calib:'',browser:null,srv:null};
 // the video is made once and kept until the script that draws it changes
@@ -17,7 +18,7 @@ T.setup=(withVideo)=>{
     T.tmp=fs.mkdtempSync(path.join(os.tmpdir(),'darts-e2e-run-'));T.srv=await startServer(T.tmp);T.base=`http://127.0.0.1:${T.srv.port}/`;T.browser=await pw.chromium.launch({args})});
   test.after(async()=>{await T.browser?.close();await T.srv?.stop();if(T.tmp)fs.rmSync(T.tmp,{recursive:true,force:true})})};
 // no web fonts: tests must not wait for the internet
-T.context=async(o={})=>{const ctx=await (o.browser||T.browser).newContext({viewport:o.size||{width:390,height:844},acceptDownloads:true,hasTouch:true});await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());return ctx};
+T.context=async(o={})=>{const ctx=await (o.browser||T.browser).newContext({viewport:o.size||{width:390,height:844},acceptDownloads:true,hasTouch:true});ctx.setDefaultTimeout(12000);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());return ctx};
 T.page=async(opts={})=>{const ctx=await T.context(opts);const p=await ctx.newPage();
   p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));if(opts.init)await p.addInitScript(opts.init);
   await p.goto(opts.base||T.base);await p.evaluate(c=>{localStorage.clear();if(c)localStorage.setItem('dartscam_calib',c)},opts.calib?T.calib:null);await p.reload();await p.waitForFunction(()=>window.__dbg?.G);

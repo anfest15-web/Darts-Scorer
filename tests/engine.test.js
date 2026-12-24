@@ -161,3 +161,8 @@ test('impossible 3-dart totals are rejected',()=>{
     outer:for(const a of singles)for(const b of singles){const c=v-a-b;if(singles.includes(c)){ok=true;break outer}}
     assert.ok(ok,`${v} should be possible`)}
 });
+
+test('head to head: wins, losses and averages against each opponent',()=>{
+  const g=(won,mode='x01',x={})=>({mode,done:true,players:[{pid:'ann1',name:'Ann',won:won===0,pts:501,darts:20},{pid:'bob1',name:'Bob',won:won===1,pts:400,darts:20},{pid:null,name:'Guest',won:false}],...x});
+  const r=headToHead([g(0),g(0),g(1),g(1,'cricket'),g(0,'x01',{deleted:true}),g(0,'x01',{done:false})],'ann1');
+  assert.equal(r.length,1);assert.deepEqual([r[0].games,r[0].won,r[0].lost,r[0].darts],[4,2,2,60]);assert.deepEqual(headToHead([g(0)],'bob1').map(x=>[x.won,x.lost]),[[0,1]]);assert.deepEqual(headToHead([g(0)],'nobody'),[])});

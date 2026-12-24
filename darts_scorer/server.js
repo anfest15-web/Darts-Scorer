@@ -99,6 +99,7 @@ function api(req, res, p) {
   out(404, { error: 'not found' });
 }
 
+const WEB = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript; charset=utf-8', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-maskable.png': 'image/png' };
 const rooms = new Map(); // room -> Set of clients
 
 function page(req, res) {
@@ -108,7 +109,16 @@ function page(req, res) {
     res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="darts.crt"' });
     return res.end(fs.readFileSync(CERT));
   }
-  // Only the page itself is served, so no path can reach any other file.
+  const file = Object.hasOwn(WEB, p) && WEB[p];
+  if (file) { // what a phone needs to put the app on its home screen
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+    return fs.readFile(path.join(DIR, 'web', p.slice(1)), (err, buf) => {
+      if (err) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': file, 'Cache-Control': p === '/sw.js' ? 'no-store' : 'max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    });
+  }
+  // Only the page itself and the files listed in WEB are served, so no path can reach any other file.
   if (p !== '/' && p !== '/index.html') { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   fs.readFile(path.join(DIR, 'index.html'), (err, buf) => {
