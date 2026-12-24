@@ -391,7 +391,7 @@ function changeMap(now,ref,w,h,mask){const n=w*h,out=new Uint8Array(n),raw=new U
   out.raw=raw;return out}
 // Finds the new dart in a change map. Returns {x,y (mm on the board),conf,area} or null when the change doesn't look like a dart.
 // How much each clue counts (tuned with tests/vision-bench.js)
-const CLUE={body:.6,left:1.3,back:.75,past:.25,lean:.5,side:.35,flight:.45,shadow:.2,shadowMin:.8,miss:.5};
+const CLUE={body:.6,left:1.95,back:.5,past:.25,lean:.75,side:.35,flight:.3,shadow:.2,shadowMin:.8,miss:.5};
 function dartFit(ch,w,h,mask,pts,sens=1){const K=CLUE;const cam=boardCamera(pts,w,h);if(!cam)return null;
   // noise level, then "how surely changed" for each pixel from 0 to 1
   const hist=new Uint32Array(256);let cnt=0;for(let i=0;i<ch.length;i+=5)if(mask[i]){hist[ch[i]]++;cnt++}let acc=0,med=0;while(med<255&&(acc+=hist[med])<cnt*.7)med++;
@@ -474,13 +474,11 @@ function grayDiff(a,b,mask,thr,bin){let g=1,o=0;const n=a.length;
   let c=0;for(let i=0;i<n;i++){let v=0;if(mask[i]){const d=a[i]-g*b[i]-o;v=d>thr||d<-thr?1:0}if(bin)bin[i]=v;c+=v}
   return c}
 // Feed it small grey pictures. min: pixels that count as a dart, big: more than one dart could change.
-// step(f, darts this turn, turn finished?) says what happened since the last still picture:
+// step(f, darts this turn) says what happened since the last still picture:
 // start, still, moving, dart, cleared (someone took the darts out), fell (the board emptied by itself), pulled (some darts out), blocked (something in the way), moved (blocked for a while)
-function boardWatch(mask,min,big,thr){let ref=null,empty=null,prev=null,quiet=0,person=0,blocked=0;const bin=new Uint8Array(mask.length);
+function boardWatch(mask,min,big,thr){let ref=null,empty=null,sure=false,prev=null,quiet=0,person=0,blocked=0;const bin=new Uint8Array(mask.length);
   return{get ref(){return ref},get empty(){return empty},bin,
-    reset(){ref=empty=prev=null;quiet=blocked=person=0},
-    accept(f,isEmpty){ref=prev=f;if(isEmpty)empty=f;blocked=0;person=0},
-    step(f,n,done){
+    step(f,n){
       if(!ref){ref=prev=f;if(!n)empty=f;return'start'}
       const motion=grayDiff(f,prev,mask,thr);prev=f;if(motion>person)person=motion;
       if(motion>min*.6){quiet=0;return'moving'}
@@ -488,13 +486,17 @@ function boardWatch(mask,min,big,thr){let ref=null,empty=null,prev=null,quiet=0,
       const c=grayDiff(f,ref,mask,thr,bin),hand=person>big*.3;
       if(c<min){if(c<min*.5){ref=f;if(!n&&empty&&grayDiff(f,empty,mask,thr)<min*.5)empty=f}blocked=0;person=0;return'still'}
       if(empty){const e=grayDiff(f,empty,mask,thr),was=grayDiff(ref,empty,mask,thr);
-        if(e<Math.max(min,was*.12)&&was>e*2){ref=empty=f;blocked=0;person=0;return hand||c>big*.6?'cleared':'fell'}
+        if(e<Math.max(min,was*.12)&&was>e*2){ref=empty=f;sure=true;blocked=0;person=0;return hand||c>big*.6?'cleared':'fell'}
+        // the 'empty' picture from the start had darts in it, and now they are gone too
+        if(!sure&&hand&&c<=big*3&&e>was*1.2+min){ref=empty=f;sure=true;blocked=0;person=0;return'cleared'}
         if(c<=big&&e<was*.8){ // less on the board than before: a dart came out, unless something new is there too
           let back=0,k=0;const g=new Uint8Array(mask.length);grayDiff(f,empty,mask,thr,g);grayDiff(f,ref,mask,thr,bin);for(let i=0;i<bin.length;i++)if(bin[i]){k++;if(!g[i])back++}
           if(back>k*.7){ref=f;blocked=0;person=0;return'pulled'}}}
-      if(!empty&&done&&hand){ref=empty=f;blocked=0;person=0;return'cleared'}
+      if(!empty&&hand&&c<=big*3){ // darts were already in when the camera started
+        ref=empty=f;blocked=0;person=0;return'cleared'}
       if(c>big){if(++blocked>22){blocked=0;return'moved'}return'blocked'}
-      ref=f;blocked=0;person=0;return'dart'}}}
+      ref=f;blocked=0;person=0;if(hand)return'pulled'; // nobody's arm is at the board when a dart lands
+      return'dart'}}}
 /* ---------- jobs that run off the main page, so the screen never freezes ---------- */
 function shrink(d,w,h,W2){const H2=Math.round(W2*h/w),o=new Uint8ClampedArray(W2*H2*4);for(let y=0;y<H2;y++){const y0=y*h/H2|0,y1=Math.max(y0+1,Math.min(h,Math.ceil((y+1)*h/H2)));for(let x=0;x<W2;x++){const x0=x*w/W2|0,x1=Math.max(x0+1,Math.min(w,Math.ceil((x+1)*w/W2)));let r=0,g=0,b=0,n=0;
   for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){const p=(j*w+i)*4;r+=d[p];g+=d[p+1];b+=d[p+2];n++}const q=(y*W2+x)*4;o[q]=r/n;o[q+1]=g/n;o[q+2]=b/n;o[q+3]=255}}return{d:o,w:W2,h:H2}}
@@ -929,7 +931,7 @@ function snapFrame(){const s=live?video:photoImg;if(!s)return null;const c=docum
 async function calTap(n){const f=snapFrame(),px=pixels(640);if(!f||!px)return;freeze=f;calPhase='look';calHint();const r=await job('find',{...px,hint:n});if(calPhase!=='look')return;
   if(r){calPts=r.pts;calTilt=r.tilt;calPhase='check'}else{calPts=[];calPhase='manual'}undoS=[];redoS=[];calHint()}
 // four taps by hand: pull them onto the real edges when the board can be seen well enough
-async function calSnapTo(){const px=pixelsOf(freeze),was=JSON.stringify(calPts),r=px&&await job('refit',{...px,pts:calPts});if(!r||calPhase!=='manual'||drag!=null||JSON.stringify(calPts)!==was||Math.max(...r.pts.map((p,i)=>Math.hypot(p[0]-calPts[i][0],p[1]-calPts[i][1])))>.06)return;calSnap();calPts=r.pts;calTilt=r.tilt;calHint()}
+async function calSnapTo(){const px=pixelsOf(freeze),was=JSON.stringify(calPts),r=px&&await job('refit',{...px,pts:calPts});if(!r||calPhase!=='manual'||drag!=null||JSON.stringify(calPts)!==was||Math.max(...r.pts.map((p,i)=>Math.hypot(p[0]-calPts[i][0],p[1]-calPts[i][1])))>.06)return;calPts=r.pts;calTilt=r.tilt;calHint()}
 function pixelsOf(cv){if(!cv)return null;const w=Math.min(640,cv.width),h=Math.round(w*cv.height/cv.width),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(cv,0,0,w,h);return{d:x.getImageData(0,0,w,h).data,w,h}}
 function calSnap(){undoS.push(calPts.map(p=>[...p]));if(undoS.length>60)undoS.shift();redoS=[]}
 function zoomTo(z,c){Z=Math.max(1,Math.min(4,z));const h=.5/Z;zc=[Math.max(h,Math.min(1-h,(c||zc)[0])),Math.max(h,Math.min(1-h,(c||zc)[1]))];calHint()}
@@ -996,11 +998,11 @@ function areas(){const s2=scale*scale;return{min:Math.max(10,70*s2*cfg.min),big:
 let dartQ=Promise.resolve(),rechecking=false;
 function tick(){if(calibrating||!H||!live||!video.videoWidth)return;setupSize();
   if(!watch){const A=areas();watch=boardWatch(mask,A.min,A.big,cfg.thr*.75)}
-  const ev=watch.step(grab(),G.turn.length,turnDone());
+  const ev=watch.step(grab(),G.turn.length);
   if(ev==='moving')return;
   if(ev==='still'){if(performance.now()-hiT>3000)hiSnap();return}
   if(ev==='blocked')return;
-  if(ev==='moved'){recheck();return}
+  if(ev==='moved'){recheck(true);return}
   const was=hiRef;hiSnap();
   if(ev==='start'){if(!bgOk){bgOk=true;status('Watching for darts.')}return}
   if(ev==='pulled')return;
@@ -1012,15 +1014,17 @@ async function scoreDart(now,was){if(!was||!now||was.w!==now.w||was.h!==now.h||!
   const r=await job('dart',{now:now.d,ref:was.d,w:now.w,h:now.h,pts:calib.pts,sens:cfg.thr/26});lastDet=r;
   if(!r||r.x==null||r.conf<0){if(live){status('Something changed, but it did not look like a dart. If it was, tap + add.','wait');recheck()}return false}
   if(turnDone()||turn!==G.hist.length+'/'+G.s.cur)return false;
-  const t={...scoreAt(r.x,r.y),x:+r.x.toFixed(1),y:+r.y.toFixed(1),auto:true};if(r.conf<.22)t.low=true;
+  const t={...scoreAt(r.x,r.y),x:+r.x.toFixed(1),y:+r.y.toFixed(1),auto:true};if(r.conf<.12)t.low=true;
   const k=G.turn.length+1;addThrow(t);navigator.vibrate?.(40);status(`Dart ${k}: ${t.label}${t.low?' (not sure, please check)':''}`,'dart');return true}
 function boardCleared(){if(G.s.over||G.bots?.[G.s.cur]||!G.turn.length){status('Watching for darts.');return}
   if(cfg.auto){nextTurn();status('Darts pulled. Next player.')}else status('Darts pulled. Tap Next.','wait')}
 // the picture changed a lot and stayed that way: was the phone knocked, or did the light change?
-async function recheck(){if(rechecking||!live||!calib)return;rechecking=true;try{const px=pixels(640);if(!px)return;const r=await job('refit',{...px,pts:calib.pts,span:[14,9,5,3,2]})||await job('find',px);
-    if(calibrating||!live)return;if(!r){if(!px.quiet)status('The camera cannot see the whole board. Move anything in the way, or line it up again.','pull');return}
+async function recheck(long){if(rechecking||!live||!calib)return;rechecking=true;try{const px=pixels(640);if(!px)return;const r=await job('refit',{...px,pts:calib.pts,span:[14,9,5,3,2]})||await job('find',px);
+    if(calibrating||!live)return;if(!r){status('The camera cannot see the whole board. Move anything in the way, or line it up again.','pull');return}
     const d=Math.max(...r.pts.map((p,i)=>Math.hypot(p[0]-calib.pts[i][0],p[1]-calib.pts[i][1])));
-    if(d>.004){calib={pts:r.pts};LS.set('calib',calib);applyCalib(calib.pts);status('The phone moved, so the board was lined up again.','wait')}else watch=null}finally{rechecking=false}}
+    if(d>.004){calib={pts:r.pts};LS.set('calib',calib);applyCalib(calib.pts);status('The phone moved, so the board was lined up again.','wait')}
+    else if(long&&!G.turn.length)watch=null; // the light or the room changed: start from how it looks now
+    }finally{rechecking=false}}
 async function onPhoto(file){if(!file)return;stopCam();
   try{photoImg=await createImageBitmap(file)}catch{status('Could not read that photo.');return}
   setupSize();
@@ -1049,7 +1053,7 @@ function draw(){requestAnimationFrame(draw);const s=srcEl();if(!s||view.hidden)r
     if(loupe){const z=3*Z,R=90*u,sx=loupe[0]*w,sy=loupe[1]*h,scr=[(loupe[0]-zc[0])*Z+.5,(loupe[1]-zc[1])*Z+.5],cx=scr[0]<.5?w-R-10*u:R+10*u,cy=R+10*u;c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();
       c.drawImage(freeze,sx-R/z,sy-R/z,2*R/z,2*R/z,cx-R,cy-R,2*R,2*R);c.restore();c.strokeStyle='#ff2d55';c.lineWidth=2*u;c.beginPath();c.arc(cx,cy,R,0,7);c.moveTo(cx-12*u,cy);c.lineTo(cx+12*u,cy);c.moveTo(cx,cy-12*u);c.lineTo(cx,cy+12*u);c.stroke()}
     return}
-  if(Hi)drawOverlay(Hi);
+  c.drawImage(s,0,0,w,h);if(Hi)drawOverlay(Hi);
   const lastBin=watch?.bin;if(cfg.mask&&lastBin&&proc){if(!maskCv){maskCv=document.createElement('canvas')}maskCv.width=pw;maskCv.height=ph;const mc=maskCv.getContext('2d'),id=mc.createImageData(pw,ph);
     for(let i=0;i<lastBin.length;i++)if(lastBin[i]){id.data[i*4]=255;id.data[i*4+3]=200}mc.putImageData(id,0,0);c.drawImage(maskCv,0,0,w,h)}
   if(Hi&&G)G.turn.forEach((t,i)=>{if(t.x==null)return;const p=hApply(Hi,[t.x,t.y]);c.beginPath();c.arc(p[0]*w,p[1]*h,9*u,0,7);c.fillStyle='#ffd21f';c.fill();c.strokeStyle='#111';c.lineWidth=2*u;c.stroke();

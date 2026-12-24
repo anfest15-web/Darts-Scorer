@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0
+- Fixed: the camera picture on the game screen was black before lining up, and frozen afterwards. It is now live.
+- Camera scoring rebuilt. It now works out where each dart's point went in, allowing for the phone's angle and for shadows. Darts it is unsure about are marked "check".
+- Lining up now fits the whole board, at any angle. If the phone gets knocked, it lines itself up again.
+- Pulling the darts out starts the next player's turn, even if fewer than three were scored. A dart that falls out by itself does not.
+- For the best scores, put the phone well to one side of the board (or above or below), not straight in front.
+- The camera restarts after switching apps while lining up, or if the picture freezes. The screen stays on during a game.
+- Two phones: darts thrown while the wifi drops are kept and sent when it is back, and nothing counts twice.
+- Put the app on your home screen from the bottom of the Menu. It opens and scores without the server, and sends the games later.
+- Players and stats: head-to-head records.
+
 ## 1.3.0
 - New, simpler line-up (calibration). The camera stays live, so you can move the phone until the board is in the picture (a yellow outline shows when it sees the board). Then tap the middle of the board. Check the outline and tap Save, or Try again.
 - Only if it can't find the edges does it ask for 4 taps.

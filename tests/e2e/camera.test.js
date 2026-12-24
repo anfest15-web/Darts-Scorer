@@ -90,3 +90,13 @@ test('permission refused, then allowed: Start camera works without a reload',{sk
   const p=await page({init:()=>{const md=navigator.mediaDevices,real=md.getUserMedia.bind(md);window.block=true;md.getUserMedia=c=>window.block?Promise.reject(new DOMException('no','NotAllowedError')):real(c)}});
   await p.click('#bNew');await p.click('#gCal');await p.waitForFunction(()=>/permission is blocked/.test(document.getElementById('status').textContent));
   assert.ok(await p.isVisible('#status'),'the reason can be seen');await p.evaluate(()=>{window.block=false});await p.click('#gCal');await step(p,/Board in view/);assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('the camera picture on the game screen is live, before and after lining up',{skip},async()=>{
+  // compares the picture on the screen with the camera itself, away from the yellow lines
+  const same=p=>p.waitForFunction(()=>{const v=__dbg.video,c=document.getElementById('view');if(!v?.videoWidth)return false;const t=document.createElement('canvas');t.width=96;t.height=54;const x=t.getContext('2d',{willReadFrequently:true}),get=s=>{x.drawImage(s,0,0,96,54);return x.getImageData(0,0,96,54).data};
+    const a=get(v),b=get(c);let d=0,sum=0;for(let i=0;i<a.length;i+=4){d+=Math.abs(a[i]-b[i]);sum+=b[i]}return sum/(96*54)>30&&d/(96*54)<14},null,{timeout:8000});
+  const p=await page();await p.click('#bNew');await p.click('#bStart');await same(p);
+  await p.click('#gCal');await step(p,/Board in view/);const b=await p.locator('#view').boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);await step(p,/Is the yellow outline/);await p.click('#bCalSave');
+  await p.waitForFunction(()=>__dbg.G.turn.length>0,null,{timeout:30000});await same(p);
+  const px=()=>p.evaluate(()=>{const c=document.getElementById('view');return[...c.getContext('2d').getImageData(0,0,c.width,40).data].reduce((a,v,i)=>(a*31+v)%1e9,7)});const a=await px();await p.waitForTimeout(600);assert.notEqual(await px(),a,'the picture moves');
+  assert.deepEqual(p.errors,[]);await p.context().close()});

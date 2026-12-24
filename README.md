@@ -2,7 +2,9 @@
 
 Scores darts automatically from a phone camera pointed at the board, or by hand. It runs as an app on Home Assistant.
 
-- Camera scoring with full-screen calibration that finds the board for you
+- Camera scoring: tap the board once to line up, and each dart is scored as it lands. Works best with the phone well to one side
+- Pull the darts out and the next player's turn starts
+- Goes on the home screen and works offline
 - Two-phone mode: one phone films the board, another phone or tablet keeps score
 - X01 (legs, sets, double/master/straight out, double in, handicaps), Cricket, Around the Clock, 121, Bob's 27, Shanghai, Killer, Halve-It, Count Up, JDC Challenge and more practice games
 - Computer opponent with 12 levels
@@ -23,4 +25,4 @@ curl -fsSL https://raw.githubusercontent.com/anfest15-web/Darts-Scorer/main/upda
 
 ## Developing
 - `darts_scorer/index.html`: the whole app in one page. `darts_scorer/server.js`: serves it, links the phones and stores players and games (no dependencies).
-- Tests (Node 22+): `npm test` runs the engine and server tests. `npm run test:e2e` runs the browser tests (needs Playwright). See [tests/README.md](tests/README.md).
+- Tests (Node 22+): `npm test` runs the engine, server and camera tests. `npm run bench` measures how often the camera scores right. `npm run test:e2e` runs the browser tests (needs Playwright). See [tests/README.md](tests/README.md).
