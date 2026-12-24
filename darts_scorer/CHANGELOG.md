@@ -8,6 +8,7 @@
 - For the best scores, put the phone well to one side of the board (or above or below), not straight in front.
 - The camera restarts after switching apps while lining up, or if the picture freezes. The screen stays on during a game.
 - Two phones: darts thrown while the wifi drops are kept and sent when it is back, and nothing counts twice.
+- A double tap on Next, or both phones tapping it together, no longer skips a player.
 - Put the app on your home screen from the bottom of the Menu. It opens and scores without the server, and sends the games later.
 - Players and stats: head-to-head records.
 

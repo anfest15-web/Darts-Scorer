@@ -32,7 +32,10 @@ test('scores typed on the scoreboard during a drop win over the camera\'s old da
 test('both phones tapping Next together only moves on once',{skip},async()=>{
   const {board,cam}=await pair('next1');for(let i=0;i<3;i++)await key(cam,20,1);await turn(board,['20','20','20']);
   await Promise.all([board.evaluate(()=>__dbg.next()),cam.evaluate(()=>__dbg.next())]);await board.waitForTimeout(600);
-  assert.equal((await G(board)).cur,1);assert.equal((await G(cam)).cur,1);await done(board,cam)});
+  assert.equal((await G(board)).cur,1);assert.equal((await G(cam)).cur,1);
+  // the second tap comes just after the first phone's change has already reached the other one
+  for(let i=0;i<3;i++)await key(cam,5,1);await turn(board,['5','5','5']);await board.evaluate(()=>__dbg.next());await cam.waitForFunction(()=>__dbg.G.s.cur===0);await cam.evaluate(()=>__dbg.next());
+  await board.waitForTimeout(400);assert.equal((await G(board)).cur,0);await done(board,cam)});
 
 test('a server restart: both phones find each other again',{skip},async t=>{
   const srv=await T.startServer(T.tmp),base=`http://127.0.0.1:${srv.port}/`;let again=null;t.after(async()=>{await again?.stop()});

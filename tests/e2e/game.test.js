@@ -8,7 +8,7 @@ test('one phone: typed scores, busts, impossible totals and checkout questions',
   const p=await page();await p.selectOption('#devMode','solo-nocam');await p.selectOption('#oStart','custom');await p.fill('#oCustom','101');await p.click('#bNew');
   await typeScore(p,60);assert.match(await p.textContent('#turn'),/Typed: 60/);await p.click('#bNext');
   await p.click('#bType');for(const k of '179')await p.click(`#tsKeys [data-k="${k}"]`);await p.click('#tsKeys [data-k="ok"]');
-  assert.match(await p.textContent('#tsMsg'),/isn't possible/);await p.click('#tsClose');await p.click('#bNext');
+  assert.match(await p.textContent('#tsMsg'),/isn't possible/);await p.click('#tsClose');await p.waitForTimeout(1000);await p.click('#bNext');
   await p.click('#bType');for(const k of '41')await p.click(`#tsKeys [data-k="${k}"]`);await p.click('#tsKeys [data-k="ok"]');
   assert.ok(await p.isVisible('#tsAsk'),'asks about the checkout');await p.click('#tsUsed [data-v="2"]');await p.click('#tsOk');
   assert.match(await p.textContent('#banner'),/checks out in 5 darts/);assert.deepEqual(p.errors,[]);await p.context().close()});
@@ -40,7 +40,8 @@ test('scorecard fix, rematch, history, delete and backup',{skip},async()=>{
   await p.click('#bMenu');await p.click('#bCard');await p.click('#csBody button[data-j="0"]');await p.fill('#esTot','60');await p.click('#esSave');await p.click('#csClose');await p.click('#bBack');
   assert.deepEqual(await cards(p),['41','56'],'earlier turn fixed and replayed');
   await typeScore(p,41);await p.click('#bNext');assert.match(await p.textContent('#banner'),/Andy wins/);
-  assert.match(await p.textContent('#bNext'),/Rematch \(Bob starts\)/);await p.click('#bNext');assert.deepEqual((await G(p)).names,['Bob','Andy']);
+  assert.match(await p.textContent('#bNext'),/Rematch \(Bob starts\)/);
+  await p.click('#bNext');assert.equal((await G(p)).names[0],'Andy','a double tap on the winning turn does not start a rematch');await p.waitForTimeout(1000);await p.click('#bNext');assert.deepEqual((await G(p)).names,['Bob','Andy']);
   await p.click('#bMenu');await p.click('#profiles summary');await p.click('#hHist');await p.click('tr[data-g]');
   assert.match(await p.textContent('#profBody'),/Out!/);
   const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#bBackup')]);const f=path.join(T.tmp,'backup.json');await dl.saveAs(f);
@@ -94,7 +95,7 @@ test('opens and keeps scoring with the server gone, and sends the game when it i
   const p=await page({base});await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>!!(await caches.match('/')));
   await srv.stop();await p.reload();await p.waitForFunction(()=>window.__dbg?.G);
   if(await p.isVisible('#bMenu'))await p.click('#bMenu');await p.selectOption('#devMode','solo-nocam');if(!(await p.isVisible('#oStart')))await p.click('#bMenu');
-  await p.selectOption('#oStart','101');await p.selectOption('#oOut','straight');await p.click('#bNew');await typeScore(p,60);await p.click('#bNext');await p.click('#bNext');await typeScore(p,41);await p.click('#bNext');
+  await p.selectOption('#oStart','101');await p.selectOption('#oOut','straight');await p.click('#bNew');await typeScore(p,60);await p.click('#bNext');await p.click('#bNext');assert.equal((await G(p)).cur,1,'a double tap does not skip a player');await p.waitForTimeout(1000);await p.click('#bNext');await typeScore(p,41);await p.click('#bNext');
   assert.match(await p.textContent('#banner'),/wins/);srv=await startServer(dir,port);await p.reload();await p.waitForFunction(()=>window.__dbg?.G);await p.waitForTimeout(800);
   const d=await (await p.request.get(base+'api/data')).json();assert.equal(d.games.length,1,'the offline game reached the server');assert.deepEqual(p.errors,[]);await p.context().close()});
 
