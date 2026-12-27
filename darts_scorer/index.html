@@ -62,6 +62,13 @@ body.playing:not(.menu):not(.over) #stats{display:none!important}
 #bType{display:none}body.cantype #bType{display:block;margin-right:auto}
 #tsVal{font:700 64px "Barlow Condensed",sans-serif;text-align:center;line-height:1.1}
 .tkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tkeys button{min-height:64px;font:700 30px "Barlow Condensed",sans-serif}
+/* typing one total per turn: the number pad is on the game screen in place of the keypad and board */
+body.totals.cantype #bType,body.totals #bMiss,body.totals:not(.placing) #board,html body.totals.totals.totals.totals :is(#keyrow,#keypad){display:none!important}
+body.totals.placing #tsPad{display:none}
+#manual #tsPad{max-width:560px;margin:0 auto}#manual #tsVal{font-size:52px;line-height:1}#manual #tsMsg{margin:2px 0 6px;text-align:center;min-height:1.5em}
+@media (max-height:700px){#manual .tkeys button{min-height:54px}}
+@media (orientation:landscape) and (max-height:560px){#manual #tsVal{font-size:36px}#manual .tkeys{gap:6px}#manual .tkeys button{min-height:46px}}
+@media (min-width:700px) and (min-height:700px){#manual #tsVal{font-size:84px}#manual .tkeys button{min-height:88px;font-size:40px}}
 #tsAsk p{margin:10px 0 6px;font-weight:600}
 .card{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:12px}.card th,.card td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}.card td.n{font:700 20px "Barlow Condensed",sans-serif}.card .bust{color:var(--red)}.card .co{color:var(--green);font-weight:700}.card button{min-height:34px;padding:0 10px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:38px;height:38px;min-height:38px;border-radius:50%;padding:0}.sw button.on{outline:3px solid var(--ink);outline-offset:2px}
@@ -206,6 +213,7 @@ ol{padding-left:20px}li{margin:4px 0}
 <details id="setup">
   <summary>Game setup</summary>
   <label class="f" id="devL"><b>This phone or tablet is</b><select id="devMode"><option value="solo-cam">One phone: camera and scores</option><option value="solo-nocam">No camera: I'll enter scores by hand</option><option value="board">Two phones: the scoreboard</option><option value="cam">Two phones: the camera on the stand</option></select></label>
+  <label class="f" id="entryL">When you enter scores by hand<select id="sEntry"><option value="dart">Enter each dart</option><option value="total">Type one 3-dart total, then move on by itself</option></select><small class="mute" id="entryNote">For X01 and Count Up. Other games need each dart.</small></label>
   <label class="f">Game<select id="gMode"><option value="x01">X01 (101, 201, 301, 501, 701, 1001, custom)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><option value="killer">Killer</option><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
   <div id="picker"><div class="f"><span>Players in this game, in throwing order <small class="mute">(tap to take out)</small></span><div id="pSel" class="chips"></div></div>
   <div class="f"><span>Tap a saved player to add them</span><div id="pAll" class="chips"></div></div>
@@ -674,6 +682,10 @@ function botAim(mode,s,left){const p=s.players[s.cur];
 // ---------- heatmap positions ----------
 const IMPOSSIBLE=new Set([163,166,169,172,173,175,176,178,179]);
 const totDart=(v,used,datt)=>({n:0,m:0,v,label:String(v),tot:true,used:used||3,datt:datt||0});
+// the most darts that can have been thrown at a finish in a turn that scored v from rem without checking out (0 to 3)
+const ONE=new Set([0,...ORDER.map(t=>t.v)]),TWO=new Set([...ONE].flatMap(a=>[...ONE].map(b=>a+b)));
+function maxAtFinish(rem,v,out){const ok=p=>rem-p>0&&!!checkout(rem-p,1,out);
+  return ok(0)?3:[...ONE].some(a=>ok(a)&&TWO.has(v-a))?2:[...TWO].some(a=>ok(a)&&ONE.has(v-a))?1:0}
 const dartPos=t=>t.n===0||t.tot?null:t.x!=null?[Math.round(t.x),Math.round(t.y)]:aimPoint(t.n,t.m).map(Math.round);
 const nextIdx=(s,ok)=>{const n=s.players.length;for(let k=1;k<=n;k++){const i=(s.cur+k)%n;if(ok(s.players[i]))return i}return -1};
 const best=(s,f,low)=>s.players.reduce((b,p,i)=>b<0||(low?f(p)<f(s.players[b]):f(p)>f(s.players[b]))?i:b,-1);
@@ -1222,19 +1234,19 @@ function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});if(!G.s.over)nex
   if(G.s.over&&tourOn()){tourCommit();openTour();return}
   if(G.s.over){const P=people(),k=P.length,from=G.next?G.s.winner||0:1,ord=P.map((_,i)=>P[(from+i)%k]),nx=G.next;
     startGame(nx?nx.mode:G.mode,nx?nx.o:G.o,ord.map(p=>p.name),ord.map(p=>p.pid),ord.map(p=>p.bot));if(!nx)toast(`Rematch: ${thrower(G.s).name} throws first.`);return}
-  const r=pv(true);if(!r.ended&&G.turn.length&&G.turn.length<3&&G.mode==='x01')say(String(G.turn.reduce((a,t)=>a+t.v,0)||'No score'));
+  const r=pv(true);if(!r.ended&&G.turn.length&&G.turn.length<3&&!G.turn[0].tot&&G.mode==='x01')say(String(G.turn.reduce((a,t)=>a+t.v,0)||'No score'));
   const P=(G.pos||={})[thrower(G.s).i]||=[],pl=P.length;if(G.mode!=='bulloff')for(const t of G.turn){const q=dartPos(t);if(q&&P.length<600)P.push(q)}
   G.hist.push({s:G.s,turn:G.turn,pl});if(G.hist.length>800)G.hist.shift();
   teamTurn(G.s,r.s);r.s.msg='';r.s.cls='';r.s.note='';if(!r.s.over)M().advance(r.s);G.s=r.s;G.turn=[];sel=null;if(G.s.over&&!G.saved)recordGame(true);save();render()}
 // A second tap just after the turn changed (a double tap, both phones at once, or as the darts are pulled) must not skip a player.
-let turnAt=0,turnWas='';
-function tapNext(){if(!G.turn.length&&Date.now()-turnAt<900)return;nextTurn()}
+let turnAt=0,turnWas='',tsV='',tsT=null,tsLast=null;
+function tapNext(){if(totals()&&tsV&&!G.s.over){tsOkKey();return}if(!G.turn.length&&Date.now()-turnAt<900)return;nextTurn()}
 function undo(from){if(role==='cam'&&!from){if(sel!=null){sel=null;render()}else{fwd({a:'undo'});if(G.turn.length)undo(true)}return}
-  if(sel!=null)sel=null;else if(G.turn.length)G.turn.pop();else if(G.hist.length){const h=G.hist.pop();if(G.tour?.done)tourUncommit();G.s=h.s;G.turn=h.turn;const P=G.pos?.[thrower(G.s).i];if(P&&h.pl!=null)P.length=Math.min(P.length,h.pl)}
+  if(sel!=null)sel=null;else if(G.turn.length)G.turn.pop();else if(G.hist.length){const h=G.hist.pop();if(G.s.over)G.saved=false;if(G.tour?.done)tourUncommit();G.s=h.s;G.turn=h.turn;const P=G.pos?.[thrower(G.s).i];if(P&&h.pl!=null)P.length=Math.min(P.length,h.pl)}
   save();render()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 const MARK=['','/','X','Ⓧ'];
-function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);document.body.classList.toggle('cantype',!!G&&['x01','countup'].includes(G.mode));const r0=pv(),s=r0.s,ended=r0.ended||G.turn.length>=3||!!G.turn[0]?.tot,tot=G.turn.reduce((a,t)=>a+t.v,0),n=s.players.length;
+function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);tsPlace();document.body.classList.toggle('cantype',!!G&&['x01','countup'].includes(G.mode));const r0=pv(),s=r0.s,ended=r0.ended||G.turn.length>=3||!!G.turn[0]?.tot,tot=G.turn.reduce((a,t)=>a+t.v,0),n=s.players.length;
   $('gTitle').textContent=gameTitle();
   if(G.mode==='cricket'){$('players').innerHTML=`<table class="cr"><tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur?'cur':''}">${sideName(p,i===s.cur&&!s.over)}</th>`).join('')}</tr>`+
     M().NUM.map(k=>`<tr><th>${k===25?'Bull':k}</th>${s.players.map(p=>`<td>${MARK[Math.min(3,p.mk[k])]}</td>`).join('')}</tr>`).join('')+
@@ -1256,8 +1268,8 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);do
     $('statsT').innerHTML=`<tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur&&!s.over?'cur':''}">${esc(p.name)}</th>`).join('')}</tr>`+rows.map(([l,f])=>`<tr><th>${l}</th>${s.players.map(p=>`<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}
   $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over&&tourOn()?(G.tour.done?'Back to the tournament':'Save the result'):G.s.over?(n>1?`Rematch (${s.players[1].name} ${s.players[1].mem?'start':'starts'})`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
-  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas)turnAt=Date.now();turnWas=tk;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
-  drawMarkers();stayAwake()}
+  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas)turnAt=Date.now();turnWas=tk;tsV='';tsT=null;$('tsheet').hidden=true;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
+  if(totals())tsShow();drawMarkers();stayAwake()}
 $('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
 /* ---------- stand screen + caller ---------- */
 function renderStand(s,ended){if(role!=='cam'||!G)return;if(!s){const r=pv();s=r.s;ended=r.ended||G.turn.length>=3}
@@ -1342,6 +1354,7 @@ svg.addEventListener('click',e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt
 
 /* ---------- settings ---------- */
 const bindCfg=(id,k,prop='value',conv=v=>v)=>{const el=$(id);el[prop]=cfg[k];el.addEventListener('change',()=>{cfg[k]=conv(el[prop]);LS.set('cfg',cfg)})};
+$('sEntry').value=cfg.entry==='total'?'total':'dart';$('sEntry').onchange=()=>{cfg.entry=$('sEntry').value;LS.set('cfg',cfg);if(G)render()};
 bindCfg('sThr','thr','value',v=>70-+v);$('sThr').value=70-cfg.thr;
 bindCfg('sMin','min','value',v=>+v);bindCfg('sCall','call','checked');bindCfg('sAuto','auto','checked');bindCfg('sMask','mask','checked');
 function openMenu(){if(!G)return;document.body.classList.add('menu');$('setup').open=true;scrollTo({top:0,behavior:'smooth'})}
@@ -1362,25 +1375,37 @@ function applyPlayers(){$('psheet').hidden=true;$('setup').insertBefore($('picke
   pickList=G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0}));LS.set('picks',pickList);renderPicker();
   if(ch){sel=null;save();render();toast('Players updated.')}}
 $('bPlayers').onclick=openPlayers;$('psDone').onclick=applyPlayers;$('psheet').onclick=e=>{if(e.target.id==='psheet')applyPlayers()};
-let tsV='',tsT=null;
-function openType(){if(!G||G.s.over)return;tsV='';tsT=null;$('tsPad').hidden=false;$('tsAsk').hidden=true;tsShow();$('tsheet').hidden=false}
-function tsShow(){$('tsVal').textContent=tsV||'0';$('tsMsg').textContent=G.turn.length&&!G.turn[0]?.tot?'This replaces the darts entered for this turn.':'Type what the 3 darts scored, then OK.'}
+// One total per turn: the number pad sits on the game screen, and OK also starts the next player's turn.
+const totals=()=>role!=='cam'&&cfg.entry==='total'&&!!G&&['x01','countup'].includes(G.mode);
+function tsPlace(){const on=totals(),pad=$('tsPad'),home=on?$('manual'):$('tsheet').firstElementChild;document.body.classList.toggle('totals',on);
+  if(pad.parentNode!==home){$('tsheet').hidden=true;tsV='';if(on)home.prepend(pad);else home.insertBefore(pad,$('tsAsk'))}
+  if(on)pad.hidden=!!G.s.over}
+function openType(){if(!G||G.s.over)return;$('tsOk').hidden=false;$('tsTitle').textContent='Type the 3-dart score';if(totals()){tsV='';tsShow();$('tsPad').scrollIntoView({behavior:'smooth',block:'nearest'});return}tsV='';tsT=null;$('tsPad').hidden=false;$('tsAsk').hidden=true;tsShow();$('tsheet').hidden=false}
+function tsShow(){if(totals()){$('tsVal').textContent=tsV||'–';
+    $('tsMsg').textContent=G.turn[0]?.tot?'Type the right score and tap OK, or tap Next to keep it.':G.turn.length?'A total replaces the darts entered for this turn.':tsLast?.tk===turnWas?tsLast.txt:'Type what the 3 darts scored, then OK.';return}
+  $('tsVal').textContent=tsV||'0';$('tsMsg').textContent=G.turn.length&&!G.turn[0]?.tot?'This replaces the darts entered for this turn.':'Type what the 3 darts scored, then OK.'}
 $('tsKeys').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')+'<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="primary">OK</button>';
 function tsBtns(id,from,to,on){$(id).innerHTML=[...Array(to-from+1)].map((_,i)=>`<button data-v="${from+i}" class="${from+i===on?'on':''}">${from+i}</button>`).join('')}
 $('tsKeys').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
   if(k==='del'){tsV=tsV.slice(0,-1);tsShow();return}
   if(k!=='ok'){if((tsV+k).length<=3&&+(tsV+k)<=180)tsV=(tsV==='0'?'':tsV)+k;tsShow();return}
+  tsOkKey()};
+function tsOkKey(){const quick=totals();if(G.s.over)return;
+  if(quick&&botNow()){$('tsMsg').textContent='The computer is throwing.';return}
+  if(quick&&!tsV){$('tsMsg').textContent='Type the score first. For no score, type 0.';return}
   const v=+tsV||0;if(IMPOSSIBLE.has(v)){$('tsMsg').textContent=`${v} isn't possible with 3 darts.`;return}
   tsT=totDart(v,3,0);
-  if(G.mode==='x01'){const p=G.s.players[G.s.cur],o=G.o,fin=p.in&&p.rem-v===0&&checkout(p.rem,3,o.out),canOut=p.in&&p.rem<=170&&checkout(p.rem,3,o.out);
-    if(fin||canOut){$('tsPad').hidden=true;$('tsAsk').hidden=false;
+  if(G.mode==='x01'){const p=G.s.players[G.s.cur],o=G.o,fin=p.in&&p.rem-v===0&&checkout(p.rem,3,o.out),most=fin?3:quick?p.in?maxAtFinish(p.rem,v,o.out):0:3,canOut=p.in&&p.rem<=170&&most&&checkout(p.rem,3,o.out);
+    if(fin||canOut){if(!quick)$('tsPad').hidden=true;$('tsheet').hidden=false;$('tsTitle').textContent=quick?`${thrower(G.s).name}: ${v}`:'Type the 3-dart score';$('tsOk').hidden=quick&&!fin;$('tsAsk').hidden=false;
       $('tsQ1').textContent=fin?`Checkout! How many darts did you use?`:'';$('tsUsed').hidden=!fin;if(fin){tsT.used=checkout(p.rem,1,o.out)?1:checkout(p.rem,2,o.out)?2:3;tsBtns('tsUsed',1,3,tsT.used)}
       $('tsQ2').textContent=fin?'How many of those were at a double?':`${p.rem} was a possible checkout. How many darts were at a double?`;
-      tsT.datt=fin?1:0;tsBtns('tsDbl',fin?1:0,3,tsT.datt);return}}
-  tsSave()};
+      tsT.datt=fin?1:0;tsBtns('tsDbl',fin?1:0,most,quick&&!fin?-1:tsT.datt);return}}
+  tsSave()}
 $('tsUsed').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.used=+b.dataset.v;if(tsT.datt>tsT.used)tsT.datt=tsT.used;tsBtns('tsUsed',1,3,tsT.used);tsBtns('tsDbl',1,tsT.used,tsT.datt)};
-$('tsDbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.datt=+b.dataset.v;[...$('tsDbl').children].forEach(x=>x.className=x===b?'on':'')};
-function tsSave(){$('tsheet').hidden=true;addThrow(tsT)}
+$('tsDbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.datt=+b.dataset.v;[...$('tsDbl').children].forEach(x=>x.className=x===b?'on':'');if($('tsOk').hidden)tsSave()};
+function tsSave(){$('tsheet').hidden=true;const t=tsT;if(!t)return;if(!totals()){addThrow(t);return}
+  addThrow(t);const s=pv().s,p=s.players[s.cur],who=thrower(G.s).name,x=G.mode==='x01';nextTurn();
+  tsLast={tk:turnWas,txt:(s.cls==='bust'?`${who}: bust, still ${p.rem}.`:`${who}: ${t.v||'no score'}${x?`, ${p.rem} left`:''}.`)+' Wrong? Tap Undo.'};if(!G.s.over)tsShow()}
 $('tsOk').onclick=tsSave;$('tsClose').onclick=()=>$('tsheet').hidden=true;$('bType').onclick=openType;
 $('bNew').onclick=()=>newGame();$('bBull').onclick=()=>newGame(true);$('bStart').onclick=()=>startCam();$('photo').onchange=e=>{onPhoto(e.target.files[0]);e.target.value=''};
 $('bCal').onclick=startCal;$('bCalSave').onclick=()=>endCal(true);$('bCalCancel').onclick=()=>endCal(false);$('bCalRetry').onclick=calAim;
@@ -1456,6 +1481,7 @@ function netShow(){const t=netText(),ok=ws&&ws.readyState===1&&peerN>0;$('lStat'
   // show only what fits this device's mode
   if(role!=='solo')twoPick=false;
   $('net').hidden=role==='solo';$('link').hidden=role==='solo'&&!twoPick;
+  $('entryL').hidden=role==='cam';
   $('camSet').hidden=nc||role==='board';$('howto').hidden=nc||role==='board'}
 let cut=false; // only used by the tests, to act out a wifi drop
 function connect(){if(cut)return;const gen=++wsGen;clearTimeout(wsTimer);if(ws){try{ws.close()}catch{}ws=null}peerN=0;

@@ -206,3 +206,9 @@ test('the table splits ties: legs, then their own match, then average',()=>{
   assert.deepEqual(tourTable(T).slice(0,2).map(q=>[q.name,q.place,q.w,q.ld]),[['B',1,2,2],['A',2,2,2]]);
   const U={kind:'rr',players:['A','B','C'].map(name=>({name})),log:[],matches:[]},ad=(a,b,st)=>{U.matches.push({r:0,k:0,a,b,w:null});tourResult(U,U.matches.length-1,0,[1,0],st)};
   ad(0,1,[[100,6],[90,6]]);ad(1,2,[[100,6],[90,6]]);ad(2,0,[[130,6],[90,6]]);assert.deepEqual(tourTable(U).map(q=>[q.name,q.place]),[['C',1],['A',2],['B',2]],'a circle is split by average, and level averages share a place')});
+
+test('darts at a double are only asked about when there could have been one',()=>{
+  assert.equal(maxAtFinish(40,0,'double'),3);assert.equal(maxAtFinish(40,20,'double'),3);
+  assert.equal(maxAtFinish(60,20,'double'),2,'20, then two at D20');assert.equal(maxAtFinish(100,60,'double'),2,'T20, then two at D20');
+  assert.equal(maxAtFinish(170,120,'double'),1,'T20 T20, then the bull');assert.equal(maxAtFinish(170,60,'double'),0);assert.equal(maxAtFinish(121,26,'double'),0);
+  assert.equal(maxAtFinish(301,100,'double'),0)});

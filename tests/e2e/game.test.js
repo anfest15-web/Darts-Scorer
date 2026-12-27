@@ -148,3 +148,37 @@ test('everyone plays everyone: undo after saving, and the table',{skip},async()=
   await p.click('#toClose');await p.click('#bUndo');assert.ok(!(await G(p)).over);await p.click('#bUndo');await typeScore(p,20);await next(p);await typeScore(p,40);await next(p);await next(p);
   const row=await p.textContent('#toBody table tr:nth-child(2)');assert.ok(!row.includes(a),'the corrected result counts: '+row);assert.match(row,/110\+1/);
   assert.deepEqual(p.errors,[]);await p.context().close()});
+
+const total=async(p,v)=>{for(const k of String(v))await p.click(`#tsKeys [data-k="${k}"]`);await p.click('#tsKeys [data-k="ok"]')};
+test('one 3-dart total per turn: set once, OK starts the next turn, undo, bust and checkout',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await p.selectOption('#sEntry','total');await guests(p,['*Ann','*Bo']);
+  await p.selectOption('#oStart','custom');await p.fill('#oCustom','161');await p.click('#bNew');
+  assert.ok(await p.isVisible('#manual #tsKeys'));for(const id of ['#keypad','#keyrow','#board','#bType','#bMiss'])assert.ok(!(await p.isVisible(id)),id+' hidden');
+  await total(p,60);assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[1,[101,161]],'no question, next player');assert.match(await p.textContent('#tsMsg'),/Ann: 60, 101 left/);
+  await p.click('#tsKeys [data-k="ok"]');assert.equal((await G(p)).cur,1,'a double tap on OK does not skip a player');
+  await total(p,179);assert.match(await p.textContent('#tsMsg'),/isn't possible/);assert.equal((await G(p)).cur,1);for(let i=0;i<3;i++)await p.click('#tsKeys [data-k="del"]');
+  await total(p,0);assert.deepEqual((await G(p)).rem,[101,161]);assert.equal((await G(p)).cur,0,'0 is a real score');
+  await p.click('#bUndo');assert.equal((await G(p)).cur,1);await total(p,26);assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[0,[101,135]],'undo, then type it again');
+  await p.reload();await p.waitForFunction(()=>window.__dbg?.G);assert.ok(await p.isVisible('#manual #tsKeys'),'remembered');
+  await total(p,61);assert.ok(await p.isVisible('#tsAsk'));assert.ok(!(await p.isVisible('#tsOk')));await p.click('#tsDbl [data-v="1"]');assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[1,[40,135]],'one tap answers');
+  for(const k of '35')await p.click(`#tsKeys [data-k="${k}"]`);await p.click('#bNext');assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[0,[40,100]],'Next saves what was typed');
+  await total(p,41);if(await p.isVisible('#tsAsk'))await p.click('#tsDbl [data-v="0"]');assert.match(await p.textContent('#tsMsg'),/Ann: bust, still 40/);
+  await total(p,45);await total(p,40);await p.click('#tsUsed [data-v="1"]');await p.click('#tsOk');
+  assert.ok((await G(p)).over);assert.match(await p.textContent('#banner'),/Ann wins!/);assert.ok(!(await p.isVisible('#tsKeys')));
+  const saved=()=>p.evaluate(()=>{const g=JSON.parse(localStorage.getItem('dartscam_pdata')).games.filter(g=>g.id===__dbg.G.recId);return g.map(g=>g.players.map(q=>q.won))});
+  assert.deepEqual(await saved(),[[true,false]]);await p.click('#bUndo');await total(p,20);await p.click('#tsDbl [data-v="1"]');await total(p,55);await p.click('#tsOk');
+  assert.deepEqual(await saved(),[[false,true]],'the corrected winner is the one saved');
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('one 3-dart total: other games use the keypad, the computer plays on, and it fits every screen',{skip},async()=>{
+  for(const size of [{width:360,height:740},{width:390,height:844},{width:844,height:390},{width:1280,height:800},{width:800,height:1280}]){
+    const p=await page({size});await p.selectOption('#devMode','solo-nocam');await p.selectOption('#sEntry','total');await p.click('#bNew');
+    const fit=await p.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth+1,document.querySelector('#tsKeys [data-k="ok"]').getBoundingClientRect().bottom<=innerHeight]);
+    if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/total-${size.width}x${size.height}.png`});
+    assert.deepEqual(fit,[true,true],`${size.width}x${size.height}`);assert.deepEqual(p.errors,[]);await p.context().close()}
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await p.selectOption('#sEntry','total');await p.selectOption('#gMode','cricket');await p.click('#bNew');
+  assert.ok(await p.isVisible('#keypad'));assert.ok(!(await p.isVisible('#tsKeys')));
+  await p.click('#bMenu');await p.selectOption('#gMode','x01');await guests(p,['*Ann']);await p.click('#pBot');await p.click('#bNew');await total(p,60);
+  await p.waitForFunction(()=>__dbg.G.s.cur===0&&__dbg.G.hist.length===2,null,{timeout:12000});await total(p,45);assert.equal((await G(p)).rem[0],396);
+  await p.click('#bMenu');await p.selectOption('#sEntry','dart');await p.click('#bBack');assert.ok(await p.isVisible('#keypad'));await p.waitForFunction(()=>__dbg.G.s.cur===0,null,{timeout:12000});await typeScore(p,26);assert.match(await p.textContent('#turn'),/Typed: 26/);
+  assert.deepEqual(p.errors,[]);await p.context().close()});

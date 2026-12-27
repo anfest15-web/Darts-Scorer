@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+- New choice in Game setup: "When you enter scores by hand". Pick "Type one 3-dart total, then move on by itself" to get a number pad on the game screen. Type the total, tap OK, and the next player's turn starts. Undo takes you back to change it. Works in X01 and Count Up, and each device remembers its own choice.
+- With that on, it only asks about darts at a double when one could really have been thrown, and one tap answers it. Checkouts still ask how many darts you used.
+- Fixed: the caller said a typed score twice.
+- Fixed: undoing the winning turn and changing the score now corrects the saved game too.
+
 ## 1.7.0
 - Teams: tick Teams in Game setup to play 2 against 2 (or 3 v 3, 4 v 4). Each side shares one score and its players take turns. The name underlined is the one to throw. Works in X01, Cricket, Around the Clock, Shanghai, Halve-It and Count Up. Everyone still gets their own stats.
 - Tournaments: Game setup, then Tournament. A knockout, or everyone plays everyone, for 3 to 16 players, with a random draw and a final table. Tap Save the result after each match. The last result can be undone.
