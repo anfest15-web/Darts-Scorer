@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 1.14.0
 - A tidier app. While you play, the scores and buttons fill the screen and there is nothing to scroll. Repeated or unneeded words are gone.
 - A new first page for the menu. One tap on Play starts your last game again with the same players, and every other game is listed below it. Players and stats, Tournament and Settings are now pages of their own. If you are in the middle of a game, New game asks you to tap twice.
 - If the last game is finished, the app opens on this page.
