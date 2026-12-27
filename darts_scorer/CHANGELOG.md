@@ -1,5 +1,13 @@
 # Changelog
 
+## Next version
+- A tidier app. While you play, the scores and buttons fill the screen and there is nothing to scroll. The menu shows one section at a time, and repeated or unneeded words are gone.
+- Fixed: "Tap it on the board" did nothing when you added a dart by hand.
+- Fixed: messages didn't show while you were in the menu, and the camera picture could be cut off after starting a game.
+- Fixed: game history stopped at 60 games. It now shows them all.
+- The Back button on your phone goes back a page in the menu instead of leaving the app, and reloading keeps you where you were.
+- The end-of-game stats no longer list the 1-dart average. It is always a third of the 3-dart average.
+
 ## 1.13.0
 - Play with someone elsewhere. In Game setup, tap "Invite someone to play from elsewhere" and send them the link. They open it in their browser, type their name, and score at their own board while you all see the same scoreboard. Works for up to 7 guests, in every game.
 - Guests don't need your family PIN, and the link opens that one game only: not your players, photos, stats or other games. It stops working when you end the invite, or a day after you last used it.

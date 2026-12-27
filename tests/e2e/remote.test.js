@@ -16,7 +16,7 @@ const done=async(...P)=>{for(const p of P){assert.deepEqual(p.errors,[]);await p
 test('an invite: join without the PIN, take turns, undo, Cricket next, stats kept by the host',{skip},async t=>{
   const s=await server(t),p=await host(s.base,['Hanna','Gary']);await p.click('#pSel button:has-text("Gary")');const url=await invite(p);await shot(p,'remote-invite');
   const q=await guest(url,'gary',{width:844,height:390});await q.waitForFunction(()=>/Waiting for Hanna/.test(document.getElementById('rBody').textContent));assert.ok(await q.locator('#pinsheet').isHidden(),'no PIN asked');assert.ok(!q.url().includes('join'),'the link is cleared from the address bar');await shot(q,'remote-wait');
-  await p.waitForFunction(()=>/Gary/.test(document.getElementById('rBody').textContent));await p.click('#rClose');assert.match(await p.textContent('#pSel'),/Gary 🌐/);
+  await p.waitForFunction(()=>/Gary/.test(document.getElementById('rBody').textContent));await p.click('#rClose');assert.match(await p.textContent('#pSel'),/Gary \(elsewhere\)/);
   await p.selectOption('#oStart','101');await p.click('#bNew');await until(q,()=>document.getElementById('rsheet').hidden);assert.deepEqual((await G(q)).names,['Hanna','Gary']);
   const st=await q.evaluate(()=>JSON.stringify(__dbg.G));assert.ok(!st.includes('"pid"')&&!/"pids":\[[^\]]/.test(st)&&!st.includes('cid'),'no ids are shared');
   await q.click('#bType');assert.match(await q.textContent('#toast'),/Hanna's turn/);await shot(q,'remote-guest-wait');
