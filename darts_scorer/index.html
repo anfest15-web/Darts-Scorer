@@ -36,7 +36,8 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offs
 /* avatars: the emoji or initial is drawn from data-a */
 .av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink);font:700 15px/1 Barlow,system-ui,sans-serif;vertical-align:middle;margin-right:6px;flex:none}.av::before{content:attr(data-a)}.av.em{font-size:18px}
 .pl{position:relative}.pl b{position:relative;z-index:1}.pl .av{position:absolute;right:8px;bottom:8px;margin:0;width:36px;height:36px;font-size:19px}.pl .av.em{font-size:24px}
-@media (min-width:1000px) and (min-height:600px){.pl .av{width:64px;height:64px;font-size:32px}.pl .av.em{font-size:42px}}
+.pl:not(.cur) .av{width:26px;height:26px;bottom:4px;font-size:14px}.pl:not(.cur) .av.em{font-size:18px}
+@media (min-width:1000px) and (min-height:600px){.pl .av,.pl:not(.cur) .av{width:64px;height:64px;bottom:8px;font-size:32px}.pl .av.em,.pl:not(.cur) .av.em{font-size:42px}}
 h3 .av{width:44px;height:44px;font-size:22px}h3 .av.em{font-size:30px}
 .av.ph{background-size:cover;background-position:center}
 #pinsheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:center;justify-content:center;z-index:25;padding:12px}#pinsheet .sh{border-radius:16px;max-width:380px}#pinIn{width:100%;font-size:28px;text-align:center;letter-spacing:.2em;min-height:56px}

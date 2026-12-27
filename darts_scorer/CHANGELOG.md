@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.10.1
+- Fixed: on small phones with 3 or more players, the avatar could cover part of a player's name line.
+
 ## 1.10.0
 - Player photos. Open Menu, then Players and stats, tap a player, and take or choose a photo under Manage. It is cut to a small square on your phone before it is sent. Removing the player removes the photo.
 - Family PIN. Set "pin" in the app's Configuration tab in Home Assistant (6 digits or more), then restart the app. Each phone or tablet asks for it once. Without it, nobody can see players, photos, scores or dart pictures, or join your room. Leave it empty for no PIN. Changing it signs every device out.

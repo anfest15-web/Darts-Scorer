@@ -201,8 +201,8 @@ test('avatars and photos: pick, show on the scoreboard, swap, and gone when the 
 test('avatars fit the scoreboard on every screen and in teams and Cricket',{skip},async()=>{
   for(const [i,size] of [{width:360,height:740},{width:844,height:390},{width:1280,height:800}].entries()){
     const p=await page({size});await p.selectOption('#devMode','solo-nocam');await guests(p,['*Al','*Bo','*Cy','*Di']);if(i)await p.check('#oTeam');await p.click('#bNew');
-    const bad=await p.evaluate(()=>[...document.querySelectorAll('#players .pl')].filter(c=>{const a=c.querySelector('.av').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(c.querySelector('b'));const b=r.getBoundingClientRect(),o=c.getBoundingClientRect();return a.left<b.right||a.bottom>o.bottom}).length);await shot(p,`avatars-${size.width}`);
-    assert.equal(bad,0,`the avatar covers the score at ${size.width}`);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const bad=await p.evaluate(()=>[...document.querySelectorAll('#players .pl')].filter(c=>{const a=c.querySelector('.av').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(c.querySelector('b'));const b=r.getBoundingClientRect(),o=c.getBoundingClientRect();r.selectNodeContents(c.querySelector('span'));return a.left<b.right||a.bottom>o.bottom||[...r.getClientRects()].some(n=>n.right>a.left+1&&n.bottom>a.top+3)}).length);await shot(p,`avatars-${size.width}`);
+    assert.equal(bad,0,`the avatar covers the score or name at ${size.width}`);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await p.click('#bMenu');await p.selectOption('#gMode','cricket');await p.click('#bNew');assert.equal(await p.locator('#players th .av').count(),i?2:4);assert.deepEqual(p.errors,[]);await p.context().close()}});
 
 test('family PIN: asked once, wrong PIN, not now, and two phones link after it',{skip},async t=>{
