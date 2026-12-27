@@ -138,3 +138,24 @@ test('ten wrong PINs block more tries, but not devices already signed in',async 
   const dir=pinDir(),s=await startServer(dir,0,{DARTS_PIN:'482915'});t.after(async()=>{await s.stop();fs.rmSync(dir,{recursive:true,force:true})});
   const c={Cookie:cookieOf(await enter(s,'482915'))};for(let i=0;i<10;i++)assert.equal((await enter(s,'00000'+i)).status,403);
   assert.equal((await enter(s,'482915')).status,429);assert.equal((await req(s.port,'GET','/api/data','',c)).status,200)});
+
+// ---- games by invite ----
+const wsMatch=(port,q)=>new Promise((res,rej)=>{const w=new WebSocket(`ws://127.0.0.1:${port}/ws?${q}`);w.msgs=[];w.onmessage=e=>w.msgs.push(JSON.parse(e.data));w.onopen=()=>res(w);w.onerror=()=>rej(new Error('refused'))});
+test('invites: making one needs the PIN, joining does not, guests reach the host only, and nothing else opens',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-inv-')),J={'Content-Type':'application/json'};let s=await startServer(dir,0,{DARTS_PIN:'482915'});const u=p=>`http://127.0.0.1:${s.port}${p}`,post=(p,b,h={})=>fetch(u(p),{method:'POST',headers:{...J,...h},body:JSON.stringify(b)}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  try{
+    assert.equal((await post('/api/match',{})).status,401);const Cookie=(await post('/api/pin',{pin:'482915'})).headers.get('set-cookie').split(';')[0];
+    const m=await (await post('/api/match',{},{Cookie})).json();assert.match(m.id,/^[\w-]{24}$/);assert.notEqual(m.id,m.host);assert.equal((await post('/api/match/check',{id:m.id})).status,200);assert.equal((await post('/api/match/check',{id:'nope'})).status,404);
+    await assert.rejects(wsMatch(s.port,'match=nope'));await assert.rejects(wsMatch(s.port,`match=${m.id}&host=wrong`));await assert.rejects(wsMatch(s.port,'room=home'),'an invite is not a way into the family rooms');
+    const h=await wsMatch(s.port,`match=${m.id}&host=${m.host}`),a=await wsMatch(s.port,`match=${m.id}`),b=await wsMatch(s.port,`match=${m.id}&role=host`);await wait(100);assert.equal(a.msgs.at(-1).host,true);
+    a.send('{"type":"state","x":1}');h.send('{"type":"state","x":2}');await wait(150);assert.ok(h.msgs.some(q=>q.x===1));assert.ok(!b.msgs.some(q=>q.x===1),'guests cannot reach each other');assert.ok(a.msgs.some(q=>q.x===2)&&b.msgs.some(q=>q.x===2));
+    for(const p of ['/api/data','/api/data?m='+m.id])assert.equal((await fetch(u(p))).status,401);assert.equal((await post('/api/sync?m='+m.id,{})).status,401);
+    const jpg=Buffer.concat([Buffer.from([0xff,0xd8,0xff]),Buffer.alloc(200)]),pic=(id,q,h2={})=>fetch(u('/api/pic/'+id+q),{method:'POST',headers:{'Content-Type':'image/jpeg',...h2},body:jpg}),see=(id,q)=>fetch(u('/api/pic/'+id+q)).then(r=>r.status);
+    assert.equal((await pic('family0001','',{Cookie})).status,200);assert.equal((await pic('match00001','?m='+m.id,{Cookie})).status,200);assert.equal((await pic('guest00001','?m='+m.id)).status,200);assert.equal((await pic('guest00002','')).status,401);
+    assert.equal(await see('match00001','?m='+m.id),200);assert.equal(await see('guest00001','?m='+m.id),200);assert.equal(await see('guest00001',''),401);assert.equal(await see('family0001','?m='+m.id),401,'family pictures stay private');
+    assert.equal((await pic('family0001','?m='+m.id)).status,200);assert.equal(await see('family0001','?m='+m.id),401,'sending the same name does not open it');
+    a.send('x'.repeat(20000));await wait(150);assert.equal(a.readyState,3,'guests can only send small messages');
+    await s.stop();s=await startServer(dir,s.port,{DARTS_PIN:'482915'});assert.equal((await post('/api/match/check',{id:m.id})).status,200,'kept over a restart');
+    assert.equal((await post('/api/match/end',{id:m.id,host:'wrong'},{Cookie})).status,404);const c=await wsMatch(s.port,`match=${m.id}`);assert.equal((await post('/api/match/end',{id:m.id,host:m.host},{Cookie})).status,200);await wait(200);assert.notEqual(c.readyState,1);assert.equal((await post('/api/match/check',{id:m.id})).status,404);
+    for(let i=0;i<25;i++)await post('/api/match',{},{Cookie});assert.ok(JSON.parse(fs.readFileSync(path.join(dir,'darts-invites.json'))).length<=20);
+  }finally{await s.stop();fs.rmSync(dir,{recursive:true,force:true})}});

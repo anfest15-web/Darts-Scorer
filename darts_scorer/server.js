@@ -148,12 +148,46 @@ function pic(req, res, id, out) {
     catch (e) { console.error('Saving a picture failed:', e.message); out(500, { error: 'could not save' }); }
   });
 }
+// ---------- games with someone elsewhere: an invite opens one game and nothing else ----------
+// id goes in the invite link; host is only known to the device that made it. No PIN is needed to join, but making an invite needs it.
+const MATCH_FILE = path.join(DATA_DIR, 'darts-invites.json'), MATCH_TIME = 24 * 3600 * 1000, MAX_MATCHES = 20, MATCH_PICS = 300;
+let matches = new Map(); // id -> { id, host, exp, pics }
+try { for (const m of JSON.parse(fs.readFileSync(MATCH_FILE, 'utf8'))) if (m && m.id && m.host && m.exp > Date.now()) matches.set(m.id, { ...m, pics: Array.isArray(m.pics) ? m.pics : [] }); } catch {}
+function saveMatches() { try { fs.writeFileSync(MATCH_FILE + '.tmp', JSON.stringify([...matches.values()]), { mode: 0o600 }); fs.renameSync(MATCH_FILE + '.tmp', MATCH_FILE); } catch (e) { console.error('Could not keep the invites:', e.message); } }
+function getMatch(id) { const m = matches.get(String(id || '')); if (m && m.exp < Date.now()) { endMatch(m); return null; } return m || null; }
+function endMatch(m) { matches.delete(m.id); saveMatches(); for (const c of rooms.get('match:' + m.id) || []) c.sock.end(frame('', 8)); }
+setInterval(() => { for (const m of matches.values()) getMatch(m.id); }, 3600 * 1000);
+function matchApi(req, res, p, out) {
+  if (req.method !== 'POST') { req.resume(); return out(405, { error: 'not allowed' }); }
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) { req.resume(); return out(415, { error: 'send JSON' }); }
+  let text = '', tooBig = false;
+  req.on('data', c => { if (tooBig) return; text += c; if (text.length > 500) { tooBig = true; out(413, { error: 'too large' }); req.destroy(); } });
+  req.on('error', () => {});
+  req.on('end', () => {
+    if (tooBig) return;
+    let b; try { b = JSON.parse(text || '{}') || {}; } catch { return out(400, { error: 'bad request' }); }
+    if (p === '/api/match/check') return out(getMatch(b.id) ? 200 : 404, { ok: !!getMatch(b.id) });
+    if (!allowed(req)) return out(401, { error: 'PIN needed' });
+    if (p === '/api/match/end') { const m = getMatch(b.id); if (!m || !same(String(b.host || ''), m.host)) return out(404, { error: 'not found' }); endMatch(m); return out(200, { ok: true }); }
+    while (matches.size >= MAX_MATCHES) endMatch([...matches.values()].sort((x, y) => x.exp - y.exp)[0]);
+    const m = { id: crypto.randomBytes(18).toString('base64url'), host: crypto.randomBytes(18).toString('base64url'), exp: Date.now() + MATCH_TIME, pics: [] };
+    matches.set(m.id, m); saveMatches(); out(200, { id: m.id, host: m.host });
+  });
+}
 function api(req, res, p) {
   const out = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(obj)); };
   if (p === '/api/version' && req.method === 'GET') return out(200, { version: APP_VERSION, pin: !!PIN, ok: allowed(req) });
   if (p === '/api/pin') return enterPin(req, res, out);
+  if (/^\/api\/match(\/check|\/end)?$/.test(p)) return matchApi(req, res, p, out);
+  const pm = PIC_PATH.exec(p);
+  if (pm) { // someone playing by invite can send pictures to their own game, and see that game's pictures only
+    const m = getMatch(new URL(req.url, 'http://x').searchParams.get('m')), post = req.method === 'POST';
+    if (allowed(req) || (m && (post ? m.pics.length < MATCH_PICS : m.pics.includes(pm[1])))) {
+      if (m && post && !m.pics.includes(pm[1]) && !pics.some(q => q[0] === pm[1] + '.jpg')) { m.pics.push(pm[1]); if (m.pics.length > MATCH_PICS) m.pics.shift(); saveMatches(); }
+      return pic(req, res, pm[1], out);
+    }
+  }
   if (!allowed(req)) { req.resume(); return out(401, { error: 'PIN needed' }); } // everything below here is private
-  const pm = PIC_PATH.exec(p); if (pm) return pic(req, res, pm[1], out);
   if (p === '/api/data' && req.method === 'GET') return out(200, db);
   if (p === '/api/sync' && req.method === 'POST') {
     // Only JSON: a web page on another site cannot send this without the browser asking first, and we never say yes.
@@ -220,6 +254,7 @@ function frame(text, opcode = 1) {
 function send(c, text) { if (!c.sock.destroyed && c.sock.writable) c.sock.write(frame(text)); }
 function peers(room) {
   const set = rooms.get(room); if (!set) return;
+  if (room.startsWith('match:')) { const host = [...set].some(c => c.role === 'host'); for (const c of set) send(c, JSON.stringify({ type: 'peers', host })); return; }
   const count = r => [...set].filter(c => c.role === r).length;
   const msg = JSON.stringify({ type: 'peers', n: set.size, board: count('board'), cam: count('cam') });
   for (const c of set) send(c, msg);
@@ -234,13 +269,16 @@ function upgrade(req, sock) {
   const u = new URL(req.url, 'http://x');
   const key = req.headers['sec-websocket-key'];
   if (u.pathname !== '/ws' || !key) { sock.destroy(); return; }
-  if (!allowed(req)) { sock.on('error', () => {}); sock.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); return; }
+  const mid = u.searchParams.get('match'), match = mid && getMatch(mid), hosting = u.searchParams.get('host');
+  const okMatch = match && (hosting ? same(hosting, match.host) : (rooms.get('match:' + match.id)?.size || 0) < 12);
+  if (mid ? !okMatch : !allowed(req)) { sock.on('error', () => {}); sock.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   sock.setNoDelay(true);
-  const room = (u.searchParams.get('room') || 'HOME').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'HOME';
-  const role = u.searchParams.get('role') === 'cam' ? 'cam' : 'board';
-  const c = { sock, room, role, buf: Buffer.alloc(0), alive: true };
+  const room = match ? 'match:' + match.id : (u.searchParams.get('room') || 'HOME').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'HOME';
+  const role = match ? (hosting ? 'host' : 'guest') : u.searchParams.get('role') === 'cam' ? 'cam' : 'board';
+  if (role === 'host') { match.exp = Date.now() + MATCH_TIME; saveMatches(); for (const o of rooms.get(room) || []) if (o.role === 'host') { o.sock.destroy(); leave(o); } }
+  const c = { sock, room, role, buf: Buffer.alloc(0), alive: true, n: 0, since: 0 };
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(c);
   peers(room);
@@ -253,7 +291,7 @@ function upgrade(req, sock) {
       let len = b1 & 127, off = 2;
       if (len === 126) { if (c.buf.length < 4) return; len = c.buf.readUInt16BE(2); off = 4; }
       else if (len === 127) { if (c.buf.length < 10) return; len = Number(c.buf.readBigUInt64BE(2)); off = 10; }
-      if (len > MAX_MSG || !masked) { sock.destroy(); return; } // browsers always mask; anything else is not a phone
+      if (len > (role === 'guest' ? 16 * 1024 : MAX_MSG) || !masked) { sock.destroy(); return; } // browsers always mask; anything else is not a phone
       const need = off + (masked ? 4 : 0) + len;
       if (c.buf.length < need) return;
       let data = c.buf.subarray(off + (masked ? 4 : 0), need);
@@ -265,7 +303,9 @@ function upgrade(req, sock) {
       if (op === 1) {
         const text = data.toString('utf8');
         if (text === '{"type":"ping"}') { c.alive = true; send(c, '{"type":"pong"}'); continue; } // a phone checking its connection
-        for (const o of rooms.get(room) || []) if (o !== c) send(o, text);
+        if (role === 'guest') { const t = Date.now(); if (t - c.since > 5000) { c.since = t; c.n = 0; } if (++c.n > 200) { sock.destroy(); return; } }
+        // in a game by invite, guests only ever talk to the host, so nobody can pose as the host
+        for (const o of rooms.get(room) || []) if (o !== c && (!match || (role === 'host') !== (o.role === 'host'))) send(o, text);
       }
     }
   }

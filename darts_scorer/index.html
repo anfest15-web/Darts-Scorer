@@ -54,6 +54,9 @@ h3 .av{width:44px;height:44px;font-size:22px}h3 .av.em{font-size:30px}
 .cr{width:100%;border-collapse:collapse;text-align:center;font:700 22px "Barlow Condensed",sans-serif}.cr th,.cr td{border-bottom:1px solid var(--line);padding:2px 4px}
 .cr th:first-child{text-align:start;color:var(--mute)}#stats{border:0;padding:0;margin-top:10px;background:none}.scroll{overflow-x:auto}.st{font-size:19px}.st th:first-child{font:600 14px Barlow;white-space:nowrap}.st td{white-space:nowrap}.st tr:first-child th{font-size:18px}.cr .cur{color:var(--red)}.cr .pts td{font-size:30px}
 #banner{font:700 22px "Barlow Condensed",sans-serif;margin-top:8px;min-height:0}
+#rline{margin:4px 0 0;font-weight:600;color:light-dark(#7a5a00,#ffd21f)}#rBody input{width:100%}#rBody .url{font-size:14px}
+body.guest #setup>*:not(summary):not(#devL):not(#entryL):not(#micL),body.guest :is(#profiles,#link,#bPlayers,#bTour2){display:none!important}
+body.notmine :is(#keypad,#keyrow,#board,#manual .tkeys,#turn){opacity:.45}
 #won{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px}#won span{background:#ffd21f;color:#111;border-radius:999px;padding:3px 12px;font-weight:600}
 .tro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.tro div{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;align-content:center}.tro i{font:28px/1 system-ui;grid-row:span 2}.tro b{line-height:1.15}.tro small{color:var(--mute);line-height:1.25}.tro .no{border-style:dashed}.tro .no i{filter:grayscale(1);opacity:.35}.tro .no b{color:var(--mute)}
 #banner.bust{color:var(--red)}#banner.win{color:var(--green)}
@@ -88,7 +91,7 @@ body.totals.placing #tsPad{display:none}
 #newVer{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffd21f;color:#111;border-radius:10px;padding:8px 12px;font-weight:600}#newVer[hidden]{display:none}
 #gbar{display:flex;gap:8px;justify-content:flex-end;margin:0 0 6px}#gbar button{padding:6px 14px;min-height:36px}body:not(.playing) #gbar,body.menu #gbar{display:none}
 .plist{display:flex;flex-direction:column;gap:6px}.plist div{display:flex;align-items:center;gap:8px;background:rgb(255 255 255/.05);border-radius:10px;padding:6px 10px}.plist span{flex:1}
-#sheet,#psheet,#tsheet,#csheet,#esheet,#pvsheet,#tosheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#sheet,#psheet,#tsheet,#csheet,#esheet,#pvsheet,#tosheet,#rsheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .sh{background:var(--panel);width:100%;max-width:560px;max-height:100%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .pic{position:relative;overflow:hidden;width:100%;height:min(260px,42vh);margin-top:10px;border-radius:10px;border:0;padding:0;background:#000;display:block;color:#f1e8d4}#pvPic .pic{height:min(560px,72vh)}
 .pic img{position:absolute;max-width:none;pointer-events:none}.pic i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ffd21f;border-radius:50%;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111;pointer-events:none}.pic span{position:absolute;inset:auto 0 0 0;padding:4px 8px;font:600 13px Barlow,sans-serif;background:rgb(0 0 0/.6);text-align:center}
@@ -220,7 +223,7 @@ ol{padding-left:20px}li{margin:4px 0}
 <header><h1>Darts auto-scorer</h1><button class="pill" id="net">1 phone</button></header>
 <main>
 <div id="newVer" hidden role="status"><span>A new version of the darts app is ready.</span><button id="bReload" class="primary">Reload now</button></div>
-<div id="menuTop"><button id="bBack" class="primary">Back to the game</button><button id="bCard">Scorecard / fix a turn</button><button id="bPlayers">Players in this game</button><button id="bTour2" hidden>Tournament</button></div>
+<div id="menuTop"><button id="bBack" class="primary">Back to the game</button><button id="bCard">Scorecard / fix a turn</button><button id="bPlayers">Players in this game</button><button id="bTour2" hidden>Tournament</button><button id="bLeave" hidden>Leave this game</button></div>
 <details id="setup">
   <summary>Game setup</summary>
   <label class="f" id="devL"><b>This phone or tablet is</b><select id="devMode"><option value="solo-cam">One phone: camera and scores</option><option value="solo-nocam">No camera: I'll enter scores by hand</option><option value="board">Two phones: the scoreboard</option><option value="cam">Two phones: the camera on the stand</option></select></label>
@@ -233,6 +236,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <div class="row"><button id="pAdd">Save as a player</button><button id="pGuest">Add as guest (not saved)</button></div>
   <label class="f">Computer opponent<select id="pBotL"></select><small class="mute" id="pFormN">Once a saved player has 3 games of X01, they can also play against their own recent form.</small></label>
   <div class="row"><button id="pBot">Add computer</button></div></div>
+  <div class="row" id="rmRow"><button id="bInvite">🌐 Invite someone to play from elsewhere</button></div>
   <label class="ck" data-m="x01 cricket atc shanghai halveit countup bermuda hammer gotcha"><input type="checkbox" id="oTeam"> Teams: two sides, each sharing one score</label>
   <div id="teamBox" class="row" style="align-items:center" hidden><b id="teamTxt" style="flex:1"></b><button id="bMix">Mix up the teams</button></div>
   <div data-m="x01" class="grid2">
@@ -272,7 +276,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <div id="gbar"><button id="bType">Type score</button><button id="bMic" hidden aria-pressed="false">🎤 Say score</button><button id="bMenu">☰ Menu</button></div>
   <p id="gTitle"></p>
   <div id="players"></div>
-  <div id="banner" role="status"></div><p id="won" role="status" hidden></p>
+  <div id="banner" role="status"></div><p id="won" role="status" hidden></p><p id="rline" role="status" hidden></p>
   <div id="turn"></div>
   <p id="co"></p>
   <p id="toast" role="status"></p>
@@ -346,7 +350,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <div class="acts"><button type="button" id="pinSkip">Not now</button><button type="submit" class="primary" id="pinOk">OK</button></div></form></div>
 <div id="csheet" class="sheetbg" hidden role="dialog" aria-modal="true" aria-labelledby="csTitle"><div class="sh">
   <div class="shHead"><b id="csTitle">Scorecard</b><button id="csClose" class="primary">Done</button></div>
-  <p class="mute" style="margin:4px 0 8px">Tap Fix on any turn to change it. Everything after it is worked out again.</p>
+  <p class="mute" id="csFix" style="margin:4px 0 8px">Tap Fix on any turn to change it. Everything after it is worked out again.</p>
   <div id="csBody"></div>
 </div></div>
 <div id="esheet" class="sheetbg" hidden role="dialog" aria-modal="true" aria-labelledby="esTitle"><div class="sh">
@@ -370,6 +374,7 @@ ol{padding-left:20px}li{margin:4px 0}
 </div></div>
 <div id="pvsheet" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle" style="z-index:12"><div class="sh">
   <div class="shHead"><b id="pvTitle">Dart</b><button id="pvSave">Save picture</button><button id="pvClose">Close</button></div><div id="pvPic"></div></div></div>
+<div id="rsheet" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle"><div class="sh"><div class="shHead"><b id="rTitle"></b><button id="rClose">Close</button></div><div id="rBody"></div></div></div>
 <div id="tosheet" hidden role="dialog" aria-modal="true" aria-labelledby="toTitle"><div class="sh"><div class="shHead"><b id="toTitle">Tournament</b><button id="toClose">Close</button></div><div id="toBody"></div></div></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="sh">
   <div class="shHead"><b id="shTitle">Fix dart</b><button id="shClose">Cancel</button></div>
@@ -1069,6 +1074,9 @@ function gameRemovePlayer(G,i){const s=G.s,n=s.players.length;if(n<=1||i<0||i>=n
 {
 const $=i=>document.getElementById(i);
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem('dartscam_'+k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem('dartscam_'+k,JSON.stringify(v))}catch{}}};
+// a game with someone elsewhere. host: {side,id,key,name,people:[{cid,pub,name}]}; guest: {side,id,cid,pub,name,host,out}. See "playing with someone elsewhere".
+let R=LS.get('rmatch',null);const joinId=/^#join=([A-Za-z0-9_-]{20,40})$/.exec(location.hash)?.[1]||'';let joining=!!joinId;
+const isGuest=()=>R?.side==='guest',isHost=()=>R?.side==='host';
 let locked=false,pinOn=false,pinLater=false; // the darts server wants the family PIN
 const cfg=Object.assign({thr:26,min:1,auto:true,mask:false,call:true,cam:true,theme:'auto',hints:true,voice:'',vol:1},LS.get('cfg',{}));
 const view=$('view'),vctx=view.getContext('2d');
@@ -1094,7 +1102,7 @@ function guideShow(){const have=live||!!photoImg,st=[have,!!calib,have&&!!calib&
   ['g1','g2','g3'].forEach((id,i)=>{const e=$(id);e.className='step'+(st[i]?' done':i===st.indexOf(false)?' now':'')});
   $('bStart').textContent=live?'Camera on':'Start camera';$('bStart').disabled=live;$('gCal').disabled=false;$('gRef').disabled=!have||!calib;
   const ready=st.every(Boolean);$('guide').hidden=ready||calibrating;$('camMenu').hidden=!ready||calibrating;$('bStop').hidden=!live}
-function save(){if(role==='cam')return;LS.set('game',G);window.claude?.hot?.snapshot?.(()=>({G}));if(role==='board')sendState()}
+function save(){if(role==='cam')return;if(isGuest()){LS.set('rgame',G);return}LS.set('game',G);if(isHost())rSend();window.claude?.hot?.snapshot?.(()=>({G}));if(role==='board')sendState()}
 
 /* ---------- calibration ---------- */
 function applyCalib(pts){H=homog(pts,CAL_BOARD);Hi=homog(CAL_BOARD,pts);buildMask()}
@@ -1210,7 +1218,7 @@ function tick(){if(calibrating||!H||!live||!video.videoWidth)return;setupSize();
   // darts are worked out one at a time, in the order they landed
   const now=hiRef;dartQ=dartQ.then(()=>ev==='dart'?scoreDart(now,was):boardCleared()).catch(e=>console.error(e))}
 function hiSnap(){hiRef=pixels(960);hiT=performance.now()}
-async function scoreDart(now,was){if(!was||!now||was.w!==now.w||was.h!==now.h||!calib||G.s.over||botNow()||turnDone())return false;const turn=G.hist.length+'/'+G.s.cur;
+async function scoreDart(now,was){if(!was||!now||was.w!==now.w||was.h!==now.h||!calib||G.s.over||botNow()||!mayPlay()||turnDone())return false;const turn=G.hist.length+'/'+G.s.cur;
   const r=await job('dart',{now:now.d,ref:was.d,w:now.w,h:now.h,pts:calib.pts,sens:cfg.thr/26});lastDet=r;
   if(!r||r.x==null||r.conf<0){if(live){status('Something changed, but it did not look like a dart. If it was, tap + add.','wait');recheck()}return false}
   if(turnDone()||turn!==G.hist.length+'/'+G.s.cur)return false;
@@ -1227,10 +1235,11 @@ function takePic(now,r){try{const Hb=homog(CAL_BOARD,calib.pts);let x0=1,y0=1,x1
       if(picMem.size>60){const[k,o]=picMem.entries().next().value;URL.revokeObjectURL(o.url);picMem.delete(k)}picUp()},'image/jpeg',.75);
     return{id,x:+((p[0]*now.w-x0)/w).toFixed(4),y:+((p[1]*now.h-y0)/h).toFixed(4),w:+(w/h).toFixed(3)}}catch(e){console.error(e);return undefined}}
 async function picUp(){const b=apiBase();if(!b||picBusy||cut)return;picBusy=true;
-  try{for(const[id,o]of[...picMem])if(!o.up){const q=await fetch(b+'/api/pic/'+id,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:o.b});if(q.ok||q.status===404||q.status===413)o.up=true;else break}}catch{}finally{picBusy=false}}
+  try{for(const[id,o]of[...picMem])if(!o.up){const q=await fetch(b+'/api/pic/'+id+picQ(),{method:'POST',headers:{'Content-Type':'image/jpeg'},body:o.b});if(q.ok||q.status===404||q.status===413)o.up=true;else break}}catch{}finally{picBusy=false}}
 setInterval(()=>{if([...picMem.values()].some(o=>!o.up))picUp()},8000);
 const cleanPic=p=>p&&PIC.test(p.id)&&[p.x,p.y,p.w].every(Number.isFinite)?{id:p.id,x:p.x,y:p.y,w:p.w}:undefined;
-const picUrl=p=>picMem.get(p.id)?.url||(apiBase()?apiBase()+'/api/pic/'+p.id:'');
+const picQ=()=>G?.rm?'?m='+G.rm:'';
+const picUrl=p=>picMem.get(p.id)?.url||(apiBase()?apiBase()+'/api/pic/'+p.id+picQ():'');
 // shows a dart's picture: close up on the point first, tap for the whole board
 function showPic(el,p){el.innerHTML='';clearTimeout(el._t);p=cleanPic(p);if(!p)return;const b=document.createElement('button'),im=new Image(),ring=document.createElement('i'),cap=document.createElement('span');let big=true,tries=0;b.className='pic';b.type='button';im.alt='';im.hidden=ring.hidden=true;b.append(im,ring,cap);el.append(b);
   const lay=()=>{const W=b.clientWidth,H=b.clientHeight,k=3,fw=big?Math.max(W,Math.min(W,H*p.w)*k):Math.min(W,H*p.w),fh=fw/p.w,fit=(size,box,at)=>size<=box?(box-size)/2:Math.max(box-size,Math.min(0,box/2-at*size)),L=fit(fw,W,p.x),T=fit(fh,H,p.y);
@@ -1243,7 +1252,7 @@ function openPic(t,name){pvNow=t;$('pvTitle').textContent=(name?name+': ':'')+t.
 const closePic=()=>{$('pvsheet').hidden=true;$('pvPic').innerHTML='';pvNow=null};
 $('pvClose').onclick=closePic;$('pvsheet').onclick=e=>{if(e.target.id==='pvsheet')closePic()};
 $('pvSave').onclick=async()=>{const t=pvNow;if(!t)return;try{const q=await fetch(picUrl(t.pic));if(!q.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await q.blob());a.download=`dart-${t.label}${t.was&&t.was!==t.label?'-camera-said-'+t.was:''}.jpg`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch{$('pvTitle').textContent='That picture is not available.'}};
-function boardCleared(){if(G.s.over||botNow()||!G.turn.length){status('Watching for darts.');return}
+function boardCleared(){if(G.s.over||botNow()||!mayPlay()||!G.turn.length){status('Watching for darts.');return}
   if(cfg.auto){nextTurn();status('Darts pulled. Next player.')}else status('Darts pulled. Tap Next.','wait')}
 // the picture changed a lot and stayed that way: was the phone knocked, or did the light change?
 async function recheck(long){if(rechecking||!live||!calib)return;rechecking=true;try{const px=pixels(640);if(!px)return;const r=await job('refit',{...px,pts:calib.pts,span:[14,9,5,3,2]})||await job('find',px);
@@ -1313,23 +1322,23 @@ function writeOpts(m,o){$('gMode').value=m;const std=['301','501','701','1001'].
   $('oRounds').value=o.rounds;$('oDrill').value=o.drill;$('oLives').value=o.lives;$('oGoal').value=o.goal||301;$('oTeam').checked=!!o.team;showOpts()}
 function showOpts(){const m=$('gMode').value;document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.split(' ').includes(m));$('oCustomL').hidden=m!=='x01'||$('oStart').value!=='custom';teamLine()}
 function teamLine(){const on=$('oTeam').checked&&TEAM_MODES.includes($('gMode').value),n=pickList.length,h=n/2,nm=a=>a.map(p=>p.name).join(' & ');$('teamBox').hidden=!on;$('hcWrap').hidden=on||$('gMode').value!=='x01';if(on)$('teamTxt').textContent=n<4||n%2||n>8?'Teams need 4, 6 or 8 players.':`${nm(pickList.slice(0,h))}  v  ${nm(pickList.slice(h))}`}
-function newGame(bull){const picks=pickList.length?pickList:[{pid:null,name:'Player 1'}],names=picks.map(p=>p.name),pids=picks.map(p=>p.pid),form=formMap(picks),bots=picks.map(p=>(p.form&&recentForm(liveGames(),p.form)?.level)||p.bot||0),mode=$('gMode').value,o=readOpts();
+function newGame(bull){if(isGuest())return;const picks=pickList.length?pickList:[{pid:null,name:'Player 1'}],names=picks.map(p=>p.name),pids=picks.map(p=>p.pid),form=formMap(picks),own=picks.map(p=>p.own||null),bots=picks.map(p=>(p.form&&recentForm(liveGames(),p.form)?.level)||p.bot||0),mode=$('gMode').value,o=readOpts();
   if(mode==='x01'){const hc={};picks.forEach(p=>{const v=+p.hc;if(v>=2&&v<=9999&&v!==o.start)hc[p.name]=v});if(Object.keys(hc).length)o.hc=hc}
   if(picks.length>8){toast('A game takes up to 8 players. For more, start a tournament.');return}
   if(o.team){if(picks.length<4||picks.length%2){toast('Teams need 4, 6 or 8 players.');return}
-    delete o.hc;const h=picks.length/2,mix=a=>a.map((_,i)=>a[i%2*h+(i>>1)]);for(const a of[names,pids,bots])a.splice(0,a.length,...mix(a))}
+    delete o.hc;const h=picks.length/2,mix=a=>a.map((_,i)=>a[i%2*h+(i>>1)]);for(const a of[names,pids,bots,own])a.splice(0,a.length,...mix(a))}
   if(role==='cam'){fwd({a:'new',mode,o,names,pids,bots,form,bull:!!bull});$('setup').open=false;return}
-  if(bull===true&&names.length>1){startGame('bulloff',{team:o.team},names,pids,bots,{mode,o},form);return}
+  if(bull===true&&names.length>1){startGame('bulloff',{team:o.team},names,pids,bots,{mode,o},form,own);return}
   if(PAIR.includes(mode)&&names.length<2){toast(`${MODES[mode].name} needs at least 2 players.`);return}
-  startGame(mode,o,names,pids,bots,null,form)}
+  startGame(mode,o,names,pids,bots,null,form,own)}
 const formMap=L=>{const f={};for(const p of L)if(p.form&&p.bot)f[p.name]=p.form;return Object.keys(f).length?f:null};
 // the players of the game being played, as the player picker keeps them
-const gamePicks=()=>G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0,...(G.form?.[p.name]?{form:G.form[p.name]}:{})}));
-function startGame(mode,o,names,pids,bots,next,form){if(PAIR.includes(mode)&&names.length<2)return;
+const gamePicks=()=>G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0,...(G.form?.[p.name]?{form:G.form[p.name]}:{}),...(G.own?.[i]?{own:G.own[i]}:{})}));
+function startGame(mode,o,names,pids,bots,next,form,own){if(PAIR.includes(mode)&&names.length<2)return;
   if(G?.tour&&G.s.over)tourCommit();
   let who=null;if(o?.team&&names.length>=4&&names.length%2===0&&(mode==='bulloff'||TEAM_MODES.includes(mode))){who=names.map((n,i)=>({name:n,pid:pids?.[i]||null,bot:botLv(bots?.[i])}));names=teamNames(who);pids=[];bots=[]}
   if(G&&!G.saved)recordGame(false);
-  document.body.classList.remove('menu');G={gid:uid(),mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(botLv),pos:{},next:next||null,form:form||null,saved:mode==='bulloff'};if(who){G.who=who;makeTeams(G.s,who)}sel=null;$('setup').open=false;save();render()}
+  document.body.classList.remove('menu');G={gid:uid(),mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(botLv),pos:{},next:next||null,form:form||null,saved:mode==='bulloff'};if(who){G.who=who;makeTeams(G.s,who)}if(isHost()&&own?.some(Boolean)){G.own=own.map(q=>R.people.some(p=>p.pub===q)?q:null);G.rm=R.id}sel=null;$('setup').open=false;save();render()}
 const M=()=>MODES[G.mode];
 // who is throwing now, how strong if it is the computer, and everybody in the game (for teams, each member)
 const botNow=()=>G.who?G.who[thrower(G.s).i]?.bot||0:G.bots?.[G.s.cur]||0;
@@ -1338,7 +1347,7 @@ const gameTitle=()=>M().title(G.o)+(G.who?' · teams':'');
 const sideName=(p,on)=>p.mem?p.mn.map((n,j)=>on&&j===p.ti%p.mn.length?`<u>${esc(n)}</u>`:esc(n)).join(' &amp; '):esc(p.name);
 function pv(fin){const s=clone(G.s);s.msg='';s.cls='';const ended=G.s.over?true:M().play(s,G.turn,!!fin);return{s,ended}}
 function turnDone(){return G.s.over||G.turn.length>=3||!!G.turn[0]?.tot||pv().ended}
-function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});addThrow(t,{sel});return}
+function addThrow(t,from){if(!from&&held())return;if(away()&&!from){fwd({a:'add',t,sel});addThrow(t,{sel});return}
   if(G.s.over&&sel==null){mult=1;render();toast('Game over. Tap Play again.');return}
   if(t.tot){G.turn=[t];sel=null;mult=1;save();render();return}
   if(G.turn[0]?.tot){G.turn=[]}
@@ -1348,10 +1357,10 @@ function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});addThrow(
   else G.turn.push(t);
   newIdx=t.auto?G.turn.indexOf(t):-1;if(t.auto&&role==='board')navigator.vibrate?.(60);
   mult=1;save();render();newIdx=-1}
-function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});if(!G.s.over)nextTurn(true);return}
+function nextTurn(from){if(!from&&(G.s.over?isGuest():1)&&held())return;if(away()&&!from){fwd({a:'next'});if(!G.s.over)nextTurn(true);return}
   if(G.s.over&&tourOn()){tourCommit();openTour();return}
   if(G.s.over){const P=people(),k=P.length,from=G.next?G.s.winner||0:1,ord=P.map((_,i)=>P[(from+i)%k]),nx=G.next;
-    startGame(nx?nx.mode:G.mode,nx?nx.o:G.o,ord.map(p=>p.name),ord.map(p=>p.pid),ord.map(p=>p.bot),null,G.form);if(!nx)toast(`Rematch: ${thrower(G.s).name} throws first.`);return}
+    startGame(nx?nx.mode:G.mode,nx?nx.o:G.o,ord.map(p=>p.name),ord.map(p=>p.pid),ord.map(p=>p.bot),null,G.form,P.map((_,i)=>G.own?.[(from+i)%k]||null));if(!nx)toast(`Rematch: ${thrower(G.s).name} throws first.`);return}
   const r=pv(true);if(!r.ended&&G.turn.length&&G.turn.length<3&&!G.turn[0].tot&&G.mode==='x01')say(String(G.turn.reduce((a,t)=>a+t.v,0)||'No score'));
   const P=(G.pos||={})[thrower(G.s).i]||=[],pl=P.length;if(G.mode!=='bulloff')for(const t of G.turn){const q=dartPos(t);if(q&&P.length<600)P.push(q)}
   G.hist.push({s:G.s,turn:G.turn,pl});if(G.hist.length>800)G.hist.shift();
@@ -1359,7 +1368,7 @@ function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});if(!G.s.over)nex
 // A second tap just after the turn changed (a double tap, both phones at once, or as the darts are pulled) must not skip a player.
 let turnAt=0,turnWas='',tsV='',tsT=null,tsLast=null;
 function tapNext(){if(totals()&&tsV&&!G.s.over){tsOkKey();return}if(!G.turn.length&&Date.now()-turnAt<900)return;nextTurn()}
-function undo(from){if(role==='cam'&&!from){if(sel!=null){sel=null;render()}else{fwd({a:'undo'});if(G.turn.length)undo(true)}return}
+function undo(from){if(!from&&isGuest()&&sel==null&&!rMayUndo(R.pub)){toast('You can only undo your own throws.');return}if(away()&&!from){if(sel!=null){sel=null;render()}else{fwd({a:'undo'});if(G.turn.length)undo(true)}return}
   if(sel!=null)sel=null;else if(G.turn.length)G.turn.pop();else if(G.hist.length){const h=G.hist.pop();if(G.s.over)G.saved=false;if(G.tour?.done)tourUncommit();G.s=h.s;G.turn=h.turn;const P=G.pos?.[thrower(G.s).i];if(P&&h.pl!=null)P.length=Math.min(P.length,h.pl)}
   save();render()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
@@ -1387,9 +1396,9 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);ts
     $('statsT').innerHTML=`<tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur&&!s.over?'cur':''}">${esc(p.name)}</th>`).join('')}</tr>`+rows.map(([l,f])=>`<tr><th>${l}</th>${s.players.map(p=>`<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}
   $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over&&tourOn()?(G.tour.done?'Back to the tournament':'Save the result'):G.s.over?(n>1?`Rematch (${s.players[1].name} ${s.players[1].mem?'start':'starts'})`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
-  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas)turnAt=Date.now();turnWas=tk;tsV='';tsT=null;$('tsheet').hidden=true;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
-  if(totals())tsShow();drawMarkers();stayAwake();micShow()}
-$('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
+  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas){turnAt=Date.now();if(R&&G.own&&mayPlay()&&!G.s.over)navigator.vibrate?.(200)}turnWas=tk;tsV='';tsT=null;$('tsheet').hidden=true;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
+  if(totals())tsShow();drawMarkers();stayAwake();micShow();rShow()}
+$('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!G.s.over&&held())return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
 /* ---------- stand screen + caller ---------- */
 function renderStand(s,ended){if(role!=='cam'||!G)return;if(!s){const r=pv();s=r.s;ended=r.ended||G.turn.length>=3}
   const p=s.players[s.cur],c=M().card?M().card(s,s.cur):{big:''},darts=[0,1,2].map(i=>G.turn[i]?.label||'–').join('  ');
@@ -1422,8 +1431,8 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micOn=false,rec=null,recTurn='',micQuiet=0,micNext=0,micFails=0;
 const micMode=()=>SR&&role!=='cam'&&(cfg.mic==='tap'||cfg.mic==='on')?cfg.mic:'';
 function micHush(txt,u){if(!micOn)return;const t=micQuiet=Date.now()+1500+String(txt).length*130;const end=()=>{if(micQuiet===t)micQuiet=Date.now()+350};u.onend=u.onerror=end;micTick()} // some phones never say when speech ends, hence the guess
-const micMay=()=>micOn&&!!micMode()&&!!G&&!document.hidden&&!document.body.classList.contains('menu')&&!botNow()&&Date.now()>micQuiet&&!window.speechSynthesis?.speaking&&
-  !['sheet','psheet','csheet','esheet','pvsheet','tosheet','pinsheet'].some(i=>!$(i).hidden);
+const micMay=()=>micOn&&!!micMode()&&!!G&&!document.hidden&&!document.body.classList.contains('menu')&&!botNow()&&mayPlay()&&Date.now()>micQuiet&&!window.speechSynthesis?.speaking&&
+  !['sheet','psheet','csheet','esheet','pvsheet','tosheet','rsheet','pinsheet'].some(i=>!$(i).hidden);
 function micDrop(){const r=rec;rec=null;if(r)try{r.abort()}catch{}}
 function micSet(on,why){micOn=!!on&&!!micMode();if(!micOn)micDrop();else{micFails=0;micNext=0}micShow();if(why)toast(why);if(micOn)micTick()}
 function micShow(){const b=$('bMic'),m=micMode();b.hidden=!m||!G;b.className=micOn?'on'+(rec?' hears':''):'';b.setAttribute('aria-pressed',micOn);b.textContent=micOn?(m==='on'?'Listening':'Say it now'):m==='on'?'🎤 Listen':'🎤 Say score'}
@@ -1456,7 +1465,7 @@ function heard(said){const ask=!$('tsheet').hidden&&!$('tsAsk').hidden;
     openType();tsV=String(a.total);tsShow();tsOkKey();return true}
   const txt=a.darts.map(t=>t.label).join(' ');
   if(totals()){const s=clone(G.s);if(a.darts.length<3&&!M().play(s,a.darts,false)){toast(`Heard ${txt}. Say all three darts, or the total.`);return false}
-    G.turn=[];for(const t of a.darts){if(G.turn.length&&turnDone())break;addThrow(t)}const who=thrower(G.s).name,was=pv().s;nextTurn();
+    while(G.turn.length)delThrow(G.turn.length-1);for(const t of a.darts){if(G.turn.length&&turnDone())break;addThrow(t)}const who=thrower(G.s).name,was=pv().s;nextTurn();
     tsLast={tk:turnWas,txt:`${who}: ${txt}${was.cls==='bust'?', bust':''}. Wrong? Say or tap Undo.`};if(!G.s.over)tsShow();return true}
   if(!G.turn[0]?.tot&&(turnDone()||G.turn.length+a.darts.length>3)){toast(turnDone()?'This turn is complete. Say or tap Next.':`Heard ${txt}, but that is too many darts for this turn.`);return false}
   sel=null;for(const t of a.darts){if(G.turn.length&&!G.turn[0].tot&&turnDone())break;addThrow(t)}return true}
@@ -1465,7 +1474,7 @@ $('sMic').value=cfg.mic||'off';$('sMic').onchange=()=>{cfg.mic=$('sMic').value;L
 if(!SR){$('sMic').value='off';$('sMic').disabled=true;$('micNote').textContent='This browser cannot listen. Chrome on Android can.'}
 /* ---------- computer player + heatmap ---------- */
 let botT=null;
-function botTick(){if(botT||role==='cam'||!G||G.s.over&&!G.next)return;const lvl=botNow();if(!lvl||G.s.over)return;
+function botTick(){if(botT||away()||!G||G.s.over&&!G.next)return;const lvl=botNow();if(!lvl||G.s.over)return;
   const done=turnDone();botT=setTimeout(()=>{botT=null;if(!G||!botNow()||G.s.over)return;
     if(turnDone()){nextTurn();return}const r=pv(),[n,m]=botAim(G.mode,r.s,3-G.turn.length);addThrow(botThrow(lvl,n,m))},done?1600:900)}
 function heatSvg(pts){const dots=pts.slice(-2000).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="9" fill="#ffd21f" stroke="#111" stroke-width="1.5" fill-opacity="${pts.length>300?.5:.85}"/>`).join('');
@@ -1488,7 +1497,7 @@ $('shMiss').onclick=()=>shSet(mk(0,0));$('shBounce').onclick=()=>shSet({...mk(0,
 $('shDel').onclick=()=>{closeSheet();delThrow(shI)};$('shClose').onclick=closeSheet;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('shBoard').onclick=()=>{closeSheet();sel=shI<G.turn.length?shI:null;render();$('board').scrollIntoView({behavior:'smooth',block:'center'})};
-function delThrow(i,from){if(role==='cam'&&!from){fwd({a:'del',i});delThrow(i,true);return}if(!(i>=0&&i<G.turn.length))return;G.turn.splice(i,1);sel=null;save();render()}
+function delThrow(i,from){if(!from&&held())return;if(away()&&!from){fwd({a:'del',i});delThrow(i,true);return}if(!(i>=0&&i<G.turn.length))return;G.turn.splice(i,1);sel=null;save();render()}
 
 /* ---------- keypad and board ---------- */
 $('keypad').innerHTML=[...Array(20)].map((_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')+'<button data-n="25">25</button><button data-n="50">Bull</button>';
@@ -1528,7 +1537,7 @@ function openMenu(){if(!G)return;document.body.classList.add('menu');$('setup').
 function closeMenu(){document.body.classList.remove('menu');$('game').scrollIntoView({behavior:'smooth',block:'start'})}
 $('bMenu').onclick=openMenu;$('bBack').onclick=closeMenu;
 const pKey=p=>p.pid||('g:'+p.name+':'+(p.bot||0));
-function openPlayers(){if(!G)return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
+function openPlayers(){if(!G||isGuest())return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
   if(G.who||tourOn()){toast(G.who?'To change the teams, start a new game.':'The players in a tournament match are fixed.');return}
   pickList=gamePicks();
   $('psSlot').appendChild($('picker'));renderPicker();$('psheet').hidden=false}
@@ -1539,7 +1548,7 @@ function applyPlayers(){$('psheet').hidden=true;$('setup').insertBefore($('picke
   for(let i=G.s.players.length-1;i>=0;i--){const k=pKey({pid:G.pids?.[i]||null,name:G.s.players[i].name,bot:G.bots?.[i]||0});if(!want.has(k)&&gameRemovePlayer(G,i))ch++}
   const have=new Set(G.s.players.map((p,i)=>pKey({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0})));
   for(const p of pickList)if(!have.has(pKey(p))&&G.s.players.length<8){gameAddPlayer(G,p.name,p.pid,p.bot);ch++}
-  G.form=form;
+  G.form=form;if(isHost()&&pickList.some(p=>p.own)){G.own=G.s.players.map(p=>pickList.find(q=>q.name===p.name)?.own||null);G.rm=R.id}
   pickList=gamePicks();LS.set('picks',pickList);renderPicker();
   if(ch){sel=null;save();render();toast('Players updated.')}}
 $('bPlayers').onclick=openPlayers;$('psDone').onclick=applyPlayers;$('psheet').onclick=e=>{if(e.target.id==='psheet')applyPlayers()};
@@ -1548,7 +1557,7 @@ const totals=()=>role!=='cam'&&cfg.entry==='total'&&!!G&&['x01','countup'].inclu
 function tsPlace(){const on=totals(),pad=$('tsPad'),home=on?$('manual'):$('tsheet').firstElementChild;document.body.classList.toggle('totals',on);
   if(pad.parentNode!==home){$('tsheet').hidden=true;tsV='';if(on)home.prepend(pad);else home.insertBefore(pad,$('tsAsk'))}
   if(on)pad.hidden=!!G.s.over}
-function openType(){if(!G||G.s.over)return;$('tsOk').hidden=false;$('tsTitle').textContent='Type the 3-dart score';if(totals()){tsV='';tsShow();$('tsPad').scrollIntoView({behavior:'smooth',block:'nearest'});return}tsV='';tsT=null;$('tsPad').hidden=false;$('tsAsk').hidden=true;tsShow();$('tsheet').hidden=false}
+function openType(){if(!G||G.s.over||held())return;$('tsOk').hidden=false;$('tsTitle').textContent='Type the 3-dart score';if(totals()){tsV='';tsShow();$('tsPad').scrollIntoView({behavior:'smooth',block:'nearest'});return}tsV='';tsT=null;$('tsPad').hidden=false;$('tsAsk').hidden=true;tsShow();$('tsheet').hidden=false}
 function tsShow(){if(totals()){$('tsVal').textContent=tsV||'–';
     $('tsMsg').textContent=G.turn[0]?.tot?'Type the right score and tap OK, or tap Next to keep it.':G.turn.length?'A total replaces the darts entered for this turn.':tsLast?.tk===turnWas?tsLast.txt:'Type what the 3 darts scored, then OK.';return}
   $('tsVal').textContent=tsV||'0';$('tsMsg').textContent=G.turn.length&&!G.turn[0]?.tot?'This replaces the darts entered for this turn.':'Type what the 3 darts scored, then OK.'}
@@ -1558,7 +1567,7 @@ $('tsKeys').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
   if(k==='del'){tsV=tsV.slice(0,-1);tsShow();return}
   if(k!=='ok'){if((tsV+k).length<=3&&+(tsV+k)<=180)tsV=(tsV==='0'?'':tsV)+k;tsShow();return}
   tsOkKey()};
-function tsOkKey(){const quick=totals();if(G.s.over)return;
+function tsOkKey(){const quick=totals();if(G.s.over||held())return;
   if(quick&&botNow()){$('tsMsg').textContent='The computer is throwing.';return}
   if(quick&&!tsV){$('tsMsg').textContent='Type the score first. For no score, type 0.';return}
   const v=+tsV||0;if(IMPOSSIBLE.has(v)){$('tsMsg').textContent=`${v} isn't possible with 3 darts.`;return}
@@ -1596,9 +1605,9 @@ function tourUncommit(){if(tourOn()&&T.log[T.log.length-1]===G.tour.m){tourUndo(
 function tourPlay(i){const m=T.matches[i];if(!m||!tourReady(m))return;const P=[T.players[m.a],T.players[m.b]];$('tosheet').hidden=true;startGame(T.mode,T.o,P.map(p=>p.name),P.map(p=>p.pid||null),[0,0]);G.tour={id:T.id,m:i,done:false};save();render()}
 function openTour(){if(role==='cam'){toast('Start and follow tournaments on the scoreboard.');return}$('tosheet').hidden=false;showTour()}
 function showTour(){const b=$('toBody'),nm=i=>i==null?'…':esc(T.players[i].name);
-  if(!T){const P=pickList.filter(p=>!p.bot),n=P.length,mode=$('gMode').value;$('toTitle').textContent='New tournament';
+  if(!T){const P=pickList.filter(p=>!p.bot&&!p.own),n=P.length,mode=$('gMode').value;$('toTitle').textContent='New tournament';
     if(!TOUR_MODES.includes(mode)){b.innerHTML='<p>Pick a game with a winner in Game setup first, such as X01 or Cricket.</p>';return}
-    const o=readOpts();b.innerHTML=`<p><b>${n} player${n===1?'':'s'}:</b> ${P.map(p=>esc(p.name)).join(', ')||'none yet'}</p><p><b>Each match:</b> ${esc(MODES[mode].title(o))}</p><p class="mute">Change either of these in Game setup. ${pickList.length>n?'Computer players sit this out. ':''}The draw is random.</p>`+
+    const o=readOpts();b.innerHTML=`<p><b>${n} player${n===1?'':'s'}:</b> ${P.map(p=>esc(p.name)).join(', ')||'none yet'}</p><p><b>Each match:</b> ${esc(MODES[mode].title(o))}</p><p class="mute">Change either of these in Game setup. ${pickList.length>n?'Computer players and people playing from elsewhere sit this out. ':''}The draw is random.</p>`+
       (n<3?'<p><b>Add at least 3 players first.</b></p>':`<div class="acts"><button data-t="ko" class="primary">Knockout (${n-1} matches)</button><button data-t="rr" class="primary">Everyone plays everyone (${n*(n-1)/2} matches)</button></div>`);return}
   const over=tourOver(T),tb=tourTable(T),x=T.mode==='x01',rr=T.kind==='rr',next=tourNext(T),live=G?.tour?.id===T.id&&!G.tour.done?G.tour.m:-1;$('toTitle').textContent=rr?'Everyone plays everyone':'Knockout';
   const table=`<table class="games"><tr><th></th><th></th>${rr?'<th>Played</th><th>Won</th><th>Lost</th>'+(x?'<th>Legs +/–</th>':''):'<th>Won</th>'}${x?'<th>Average</th>':''}</tr>${tb.map(q=>`<tr><td>${q.place}</td><td><b>${esc(q.name)}</b></td>${rr?`<td>${q.p}</td><td>${q.w}</td><td>${q.l}</td>${x?`<td>${q.ld>0?'+':''}${q.ld}</td>`:''}`:`<td>${q.w}</td>`}${x?`<td>${q.darts?q.avg.toFixed(1):'–'}</td>`:''}</tr>`).join('')}</table>`;
@@ -1609,7 +1618,7 @@ function showTour(){const b=$('toBody'),nm=i=>i==null?'…':esc(T.players[i].nam
       `<div class="tm"><span><span class="${m.w!=null&&m.w===m.a?'w':''}">${nm(m.a)}</span> v <span class="${m.w!=null&&m.w===m.b?'w':''}">${nm(m.b)}</span></span>${m.w!=null?(x&&m.legs[0]+m.legs[1]>1?`<b>${m.legs[0]}–${m.legs[1]}</b>`:`<b>${nm(m.w)} won</b>`):tourReady(m)&&i!==next&&live<0?`<button data-p="${i}">Play</button>`:''}</div>`).join('')).join('')+
     `<div class="acts">${T.log.length?'<button data-u="1">Undo the last result</button>':''}<button data-e="1">${over?'Finish and clear':'End the tournament'}</button></div>`}
 $('toBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.t){const P=pickList.filter(p=>!p.bot).map(p=>({name:p.name,pid:p.pid||null})),o=readOpts();o.team=false;const hc={};pickList.forEach(p=>{const v=+p.hc;if($('gMode').value==='x01'&&!p.bot&&v>=2&&v<=9999&&v!==o.start)hc[p.name]=v});if(Object.keys(hc).length)o.hc=hc;
+  if(d.t){const P=pickList.filter(p=>!p.bot&&!p.own).map(p=>({name:p.name,pid:p.pid||null})),o=readOpts();o.team=false;const hc={};pickList.forEach(p=>{const v=+p.hc;if($('gMode').value==='x01'&&!p.bot&&v>=2&&v<=9999&&v!==o.start)hc[p.name]=v});if(Object.keys(hc).length)o.hc=hc;
     T={id:uid(),mode:$('gMode').value,o,...tourMake(d.t,P)};tourSave();showTour();$('tosheet').firstElementChild.scrollTop=0}
   else if(d.p)tourPlay(+d.p);else if(d.back){$('tosheet').hidden=true;closeMenu()}
   else if((d.u||d.e)&&!d.sure){d.sure=1;b.textContent=d.u?'Tap again to undo it':'Tap again to clear it'}
@@ -1626,7 +1635,7 @@ function send(m){if(ws&&ws.readyState===1){ws.send(JSON.stringify(m));return tru
 // Each one carries the game and turn it belongs to; the scoreboard skips anything that is out of date or that it already has.
 let outbox=LS.get('outbox',[]),seenActs=LS.get('seen',[]),lastHeard=0;
 const turnNo=()=>(G.hn||0)+G.hist.length,linked=()=>!!(ws&&ws.readyState===1&&peerN>0);
-function fwd(m){outbox.push({type:'act',id:uid(),at:Date.now(),gid:G?.gid,tn:G?turnNo():0,...m});if(outbox.length>60)outbox.shift();LS.set('outbox',outbox);flush();
+function fwd(m){if(isGuest()){rAct(m);return}outbox.push({type:'act',id:uid(),at:Date.now(),gid:G?.gid,tn:G?turnNo():0,...m});if(outbox.length>60)outbox.shift();LS.set('outbox',outbox);flush();
   if(!linked())toast('Not linked to the scoreboard right now. Your darts are kept and sent when it is back.')}
 function flush(){if(role!=='cam')return;const n=outbox.length;outbox=outbox.filter(m=>Date.now()-m.at<6e5);if(outbox.length<n)LS.set('outbox',outbox);if(linked())outbox.forEach(send)}
 function gotAct(m){if(m.id){if(seenActs.includes(m.id))return false;seenActs.push(m.id);if(seenActs.length>120)seenActs.shift();LS.set('seen',seenActs)}
@@ -1649,7 +1658,7 @@ function netShow(){const t=netText(),ok=ws&&ws.readyState===1&&peerN>0;$('lStat'
   // show only what fits this device's mode
   if(role!=='solo')twoPick=false;
   $('net').hidden=role==='solo';$('link').hidden=role==='solo'&&!twoPick;
-  $('entryL').hidden=$('micL').hidden=role==='cam';
+  $('entryL').hidden=$('micL').hidden=role==='cam';$('rmRow').hidden=role==='cam';
   $('camSet').hidden=nc||role==='board';$('howto').hidden=nc||role==='board'}
 let cut=false; // only used by the tests, to act out a wifi drop
 function connect(){if(cut)return;const gen=++wsGen;clearTimeout(wsTimer);if(ws){try{ws.close()}catch{}ws=null}peerN=0;
@@ -1665,7 +1674,7 @@ function onNet(m){
   if(m.type==='peers'){peerN=role==='cam'?m.board:m.cam;twoBoards=role==='board'&&m.board>1;netShow();if(role==='board'&&peerN>0)sendState();if(role==='cam')flush();return}
   if(role==='board'){
     if(m.type==='hello')sendState();
-    else if(m.type==='act'){if(!gotAct(m)){/* old or already done */}else if(m.a==='add'&&m.t&&typeof m.t.n==='number'){const t=m.t;addThrow({...mk(t.n,t.m),...(t.label==='Bounce'&&t.n===0?{label:'Bounce'}:{}),x:t.x,y:t.y,auto:!!t.auto,...(t.low?{low:true}:{}),...(t.pic?{pic:cleanPic(t.pic)}:{})},{sel:Number.isInteger(m.sel)?m.sel:null})}
+    else if(m.type==='act'){if(!gotAct(m)||['add','del','next'].includes(m.a)&&!mayPlay()){/* old, already done, or somebody else's turn */}else if(m.a==='add'&&m.t&&typeof m.t.n==='number'){const t=m.t;addThrow({...mk(t.n,t.m),...(t.label==='Bounce'&&t.n===0?{label:'Bounce'}:{}),x:t.x,y:t.y,auto:!!t.auto,...(t.low?{low:true}:{}),...(t.pic?{pic:cleanPic(t.pic)}:{})},{sel:Number.isInteger(m.sel)?m.sel:null})}
       else if(m.a==='del'&&Number.isInteger(m.i))delThrow(m.i,true)
       else if(m.a==='next')nextTurn(true);else if(m.a==='undo')undo(true);
       else if(m.a==='new'&&MODES[m.mode]&&Array.isArray(m.names)){const nm=m.names.map(String).slice(0,8);const pids=Array.isArray(m.pids)?m.pids.map(x=>typeof x==='string'?x:null):[],bots=Array.isArray(m.bots)?m.bots.map(botLv):[],form=m.form&&typeof m.form==='object'?m.form:null;
@@ -1678,8 +1687,102 @@ $('bLink').onclick=()=>{role=$('lRole').value;room=($('lRoom').value||'').toUppe
   if(!room){room=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random()*23|0]).join('');$('lRoom').value=room}
   relay=$('lRelay').value.trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,'');
   outbox=[];LS.set('outbox',outbox);LS.set('role',role);LS.set('room',room);LS.set('relay',relay);
-  if(role==='solo'){const g=LS.get('game',null);if(g?.s)G=g;render()}
+  if(role==='solo'&&!isGuest()){const g=LS.get('game',null);if(g?.s)G=g;render()}
   $('lRoom').value=room;$('link').open=false;window.scrollTo(0,0);connect();psync()};
+
+/* ---------- playing with someone elsewhere ---------- */
+// The device that sends the invite (the host) keeps the score, as the scoreboard does with two phones. Everyone else's device (a guest)
+// sends its darts there and shows what comes back. G.own says who throws for each player: null for people at the host's board, or
+// a guest's public id. A guest also has a secret id (cid), which only the host sees, so guests cannot throw for one another.
+const PUB=/^[A-Za-z0-9]{8,40}$/;let rws=null,rGen=0,rTimer=null,rHeard=0,rHostOn=false,rFails=0,rLobby=null;const rSeen={};
+const away=()=>role==='cam'||isGuest(),rSave=()=>LS.set('rmatch',R);
+const curOwn=()=>G?.own?.[thrower(G.s).i]||null,rOn=pub=>Date.now()-(rSeen[pub]||0)<12000;
+const rIn=()=>isGuest()&&!!G?.own?.includes(R.pub);
+const mayPlay=()=>isGuest()?rIn()&&!G.s.over&&curOwn()===R.pub:!isHost()||!curOwn()||!rOn(curOwn());
+function held(){if(mayPlay())return false;toast(G.s.over?`${R.host||'The other player'} starts the next game.`:`It's ${thrower(G.s).name}'s turn, at their own board.`);return true}
+// the last turn in the list belongs to whoever threw it; until then, to whoever is throwing
+const rLast=()=>{const h=G.hist[G.hist.length-1];return h?G.own?.[thrower(h.s).i]||null:G.lastOwn||null};
+const rMayUndo=pub=>(G.turn.length?curOwn():rLast())===pub;
+const rLink=()=>location.origin+location.pathname+'#join='+R.id;
+function rPost(m){if(rws?.readyState===1){rws.send(JSON.stringify(m));return true}return false}
+function rConnect(){const gen=++rGen;clearTimeout(rTimer);try{rws?.close()}catch{}rws=null;const h=defRelay();if(!R||!h)return;
+  let w;try{w=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${h}/ws?match=${R.id}${isHost()?'&host='+R.key:''}`)}catch{return}rws=w;rHeard=Date.now();
+  w.onopen=()=>{if(gen!==rGen)return;rFails=0;if(isHost())rSend();else rHi()};
+  w.onmessage=e=>{if(gen!==rGen)return;rHeard=Date.now();let m;try{m=JSON.parse(e.data)}catch{return}if(m&&typeof m==='object')(isHost()?rFromGuest:rFromHost)(m)};
+  w.onclose=()=>{if(gen!==rGen)return;rws=null;rHostOn=false;rShow();rFails++;rCheck();rTimer=setTimeout(()=>{if(gen===rGen)rConnect()},Math.min(15000,1500*rFails))}}
+// did the game end, or is it only the connection?
+async function rCheck(){const id=R?.id;if(!id)return;try{const r=await fetch(apiBase()+'/api/match/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});if(r.status===404&&R?.id===id)rEnd(isHost()?'The invite has ended.':`${R.host||'The other player'} has ended the game.`)}catch{}}
+setInterval(()=>{if(!R)return;if(rws?.readyState===1&&Date.now()-rHeard>13000){rConnect();return}if(isGuest())rHi();rPost({type:'ping'});rShow()},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&(rws?.readyState!==1||Date.now()-rHeard>9000))rConnect()});addEventListener('online',()=>{if(R)rConnect()});
+// ----- host
+const rFaces=()=>people().map(q=>{const p=q.pid&&PS.data.players.find(x=>x.id===q.pid);return{e:p?.avatar||(q.bot?'🤖':''),c:p?.color||''}});
+function rSend(){if(!isHost()||!G)return;const on=G.own?.some(Boolean)&&G.rm===R.id;
+  // no player ids, photos or past games: only what this game needs
+  rPost(on?{type:'state',host:R.name,G:{...G,hist:[],hn:turnNo(),pids:[],form:null,won:null,pos:{},recId:undefined,who:G.who?.map(({name,bot})=>({name,bot})),log:turnLog(G),lastOwn:rLast(),faces:rFaces()}}:{type:'lobby',host:R.name,pubs:R.people.map(p=>p.pub)})}
+function rDart(t){const i=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;if(!t||typeof t!=='object')return null;
+  if(t.tot)return i(t.v,0,180)&&!IMPOSSIBLE.has(t.v)?totDart(t.v,i(t.used,1,3)?t.used:3,i(t.datt,0,3)?t.datt:0):null;
+  if(!(t.n===0&&t.m===0||i(t.n,1,20)&&i(t.m,1,3)||t.n===25&&i(t.m,1,2)))return null;const ok=v=>Number.isFinite(v)&&Math.abs(v)<400,pic=t.pic&&cleanPic(t.pic);
+  return{...mk(t.n,t.m),...(t.label==='Bounce'&&!t.n?{label:'Bounce'}:{}),...(ok(t.x)&&ok(t.y)?{x:t.x,y:t.y}:{}),...(t.auto?{auto:true}:{}),...(t.low?{low:true}:{}),...(pic?{pic}:{})}}
+function rFromGuest(m){if(!PUB.test(m.cid))return;let p=R.people.find(q=>q.cid===m.cid);
+  if(m.type==='hi'){if(!p){if(!PUB.test(m.pub)||R.people.length>=7||R.people.some(q=>q.pub===m.pub))return;p={cid:m.cid,pub:m.pub,name:rJoin(m)};R.people.push(p);rSave();toast(`${p.name} has joined. Start a new game when you are ready.`);rSheet()}
+    const was=rOn(p.pub);rSeen[p.pub]=Date.now();if(!was){rSend();if(!$('rsheet').hidden)rSheet();render()}return}
+  if(!p)return;rSeen[p.pub]=Date.now();
+  if(m.type==='bye'){rSeen[p.pub]=0;toast(`${p.name} has left.`);render();return}
+  if(m.type!=='act'||typeof m.id!=='string'||m.a==='new')return;
+  if(gotAct(m)&&G.rm===R.id){const mine=!G.s.over&&curOwn()===p.pub;
+    if(m.a==='undo'){if(rMayUndo(p.pub))undo(true)}
+    else if(mine){if(m.a==='add'){const t=rDart(m.t);if(t)addThrow(t,{sel:Number.isInteger(m.sel)&&m.sel>=0&&m.sel<3?m.sel:null})}else if(m.a==='del'){if(Number.isInteger(m.i))delThrow(m.i,true)}else if(m.a==='next')nextTurn(true)}}
+  rPost({type:'ack',id:m.id});rSend()}
+// put someone who joined into the list of players: in place of the same name if it is there, linked to the saved player of that name
+function rJoin(m){let name=String(m.name||'').trim().slice(0,30)||'Guest';const same=q=>q.name.toLowerCase()===name.toLowerCase();
+  const at=pickList.findIndex(q=>!q.bot&&!q.own&&same(q));if(at>=0){pickList[at].own=m.pub;name=pickList[at].name;renderPicker();return name}
+  for(let k=2,base=name;pickList.some(same);k++)name=`${base} ${k}`;const sp=livePlayers().find(same),e={pid:sp&&!pickList.some(q=>q.pid===sp.id)?sp.id:null,name:sp?.name||name,own:m.pub};
+  const spare=pickList.findIndex((q,i)=>i&&!q.pid&&!q.bot&&!q.own&&/^Player \d$/.test(q.name));if(spare>0)pickList[spare]=e;else if(pickList.length<16)pickList.push(e);renderPicker();return e.name}
+async function rInvite(){const b=apiBase();if(!b||defRelay()!==location.host){toast('Invites need the app to be opened from your darts server.');return}
+  try{const r=await fetch(b+'/api/match',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.status===401){$('rsheet').hidden=true;pinLater=false;locked=false;needPin();return}if(!r.ok)throw 0;const d=await r.json();
+    R={side:'host',id:d.id,key:d.host,name:(pickList.find(p=>!p.bot&&!p.own)?.name||'Your friend').slice(0,30),people:[]};rSave();rConnect();rSheet()}catch{toast('The darts server did not answer. Try again.')}}
+// ----- guest
+const rid=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+function rHi(){rPost({type:'hi',cid:R.cid,pub:R.pub,name:R.name})}
+function rAct(m){R.out.push({type:'act',id:uid(),cid:R.cid,gid:G.gid,tn:turnNo(),...m});rSave();rPost(R.out[R.out.length-1])}
+function rFromHost(m){
+  if(m.type==='peers'){const was=rHostOn;rHostOn=!!m.host;if(rHostOn&&!was){rHi();R.out.forEach(rPost)}rShow();return}
+  if(m.type==='ack'){R.out=R.out.filter(x=>x.id!==m.id);rSave();return}
+  if(m.type!=='state'&&m.type!=='lobby')return;if(m.host&&m.host!==R.host){R.host=String(m.host).slice(0,30);rSave()}
+  if(m.type==='lobby'){R.out=[];rSave();if(G.own){G.own=null;save()}rLobby=(m.pubs||[]).includes(R.pub)?'in':'full';rSheet();render();return}
+  if(!m.G?.s||!MODES[m.G.mode])return;if(R.out.length&&R.out[0].gid===m.G.gid)return;R.out=[];
+  const had=rIn();G=m.G;save();if(rIn()){if(!$('rsheet').hidden||!had){$('rsheet').hidden=true;document.body.classList.remove('menu')}}else{rLobby='in';rSheet()}render()}
+function rJoinNow(){const name=$('rName').value.trim().slice(0,30);if(!name){toast('Type your name first.');$('rName').focus();return}LS.set('rname',name);
+  if(!LS.get('cfg',null)){cfg.cam=false;LS.set('cfg',cfg)}if(role!=='solo'){role='solo';LS.set('role',role);connect()}
+  R={side:'guest',id:joinId,cid:rid(),pub:rid(),name,host:'',out:[]};joining=false;rLobby=null;rSave();LS.set('rgame',null);micSet(false);netShow();rConnect();rSheet();render()}
+// ----- both
+function rEnd(msg){const guest=isGuest();R=null;LS.set('rmatch',null);rGen++;clearTimeout(rTimer);try{rws?.close()}catch{}rws=null;$('rsheet').hidden=true;
+  if(guest){LS.set('rgame',null);G=LS.get('game',null)||G;delete G.own;delete G.rm;psync()}else{pickList.forEach(p=>delete p.own);if(G){delete G.own;delete G.rm;save()}renderPicker()}
+  micSet(false);render();if(msg)toast(msg)}
+function rShow(){const b=document.body.classList;b.toggle('guest',isGuest());b.toggle('notmine',!!R&&!!G&&!G.s.over&&!mayPlay());$('bLeave').hidden=!isGuest();for(const o of $('devMode').options)if(o.value==='board'||o.value==='cam')o.hidden=isGuest();
+  $('bInvite').textContent=isHost()?`🌐 Invite and who has joined (${R.people.length})`:'🌐 Invite someone to play from elsewhere';let t='';
+  if(isGuest()&&!rHostOn)t=`Not connected to ${R.host||'the other player'} right now. Your throws are kept and sent when it is back.`;
+  else if(isHost()&&G?.own&&!G.s.over){const off=R.people.filter(p=>G.own.includes(p.pub)&&!rOn(p.pub)).map(p=>p.name);if(off.length)t=`${off.join(' and ')} ${off.length>1?'are':'is'} offline. You can score for them until they are back.`}
+  $('rline').textContent=t;$('rline').hidden=!t;if(isGuest()&&G?.s.over)$('bNext').textContent=`${R.host||'The host'} starts the next game`}
+function rSheet(open=true){const b=$('rBody'),T=$('rTitle');$('rClose').hidden=isGuest()||joining;
+  if(joining){T.textContent="You're invited to play darts";b.innerHTML='<p>You score at your own board, and you both see the same scoreboard.</p><label class="f">Your name<input id="rName" maxlength="30" autocomplete="given-name"></label><div class="acts"><button id="rNo">Not now</button><button id="rYes" class="primary">Join the game</button></div>';
+    $('rName').value=LS.get('rname','');$('rYes').onclick=rJoinNow;$('rName').onkeydown=e=>{if(e.key==='Enter')rJoinNow()};$('rNo').onclick=()=>{joining=false;$('rsheet').hidden=true;psync();checkVersion()}}
+  else if(isGuest()){T.textContent=rLobby==='full'?'This game is full':"You're in";b.innerHTML=(rLobby==='full'?'<p>Ask for a place, or for a new invite.</p>':`<p>${rLobby==='in'?`Waiting for ${esc(R.host||'the other player')} to start the game.`:'Connecting…'} Keep this page open.</p>`)+'<div class="acts"><button id="rGo">Leave</button></div>';$('rGo').onclick=rLeave}
+  else if(!isHost()){T.textContent='Play with someone elsewhere';b.innerHTML='<p>Send a link to a friend. They open it in their browser and score at their own board, while you both see the same scoreboard. The link opens this game only, not your saved players, photos or other games.</p><p class="mute">Your device keeps the score, so keep the app open while you play. The link works for a day after you last used it.</p><div class="acts"><button id="rNew" class="primary">Make an invite link</button></div>';$('rNew').onclick=rInvite}
+  else{T.textContent='Invite to your game';const home=/^(localhost|[\d.]+|\[.*\]|.*\.local)$/.test(location.hostname);
+    b.innerHTML=`${home?'<p><b>This link only works on your home Wi-Fi.</b> To play with someone elsewhere, open the app at its internet address and make the invite there.</p>':''}<label class="f">Send this link<input class="url" id="rUrl" readonly value="${esc(rLink())}"></label><div class="acts"><button id="rCopy">Copy link</button>${navigator.share?'<button id="rShare" class="primary">Share link</button>':''}</div>
+      <h3>Who has joined</h3>${R.people.map(p=>`<div class="tm"><span><b>${esc(p.name)}</b></span><span style="flex:none">${rOn(p.pub)?'✓ here':'offline'}</span></div>`).join('')||'<p>Nobody yet.</p>'}<p class="mute">${R.people.length?'Close this, then tap Start new game. Everyone who joined is in the list of players.':'They will show up here.'}</p><div class="acts"><button id="rStop">End the invite</button></div>`;
+    $('rUrl').onclick=()=>$('rUrl').select();$('rCopy').onclick=async()=>{try{await navigator.clipboard.writeText(rLink());$('rCopy').textContent='Copied'}catch{$('rUrl').select();document.execCommand?.('copy');$('rCopy').textContent='Copied'}};
+    if($('rShare'))$('rShare').onclick=()=>navigator.share({title:'Darts',text:`Play darts with ${R.name}`,url:rLink()}).catch(()=>{});
+    $('rStop').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to end it for everyone';return}const{id,key}=R;rEnd('The invite has ended.');try{await fetch(apiBase()+'/api/match/end',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,host:key})})}catch{}}}
+  if(open)$('rsheet').hidden=false}
+function rLeave(){rPost({type:'bye',cid:R.cid});rEnd('You have left the game.')}
+$('bInvite').onclick=()=>rSheet();$('rClose').onclick=()=>$('rsheet').hidden=true;
+$('bLeave').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to leave';setTimeout(()=>{delete e.target.dataset.sure;e.target.textContent='Leave this game'},4000);return}rLeave()};
+function rBoot(){if(joinId)history.replaceState(null,'',location.pathname+location.search);
+  if(joining&&R?.id===joinId){joining=false;if(isHost())toast('This is your own invite. Send the link to someone else.')}
+  else if(joining){if(isHost()){joining=false;toast('End your own invite before joining another game.')}else{if(R)rEnd();rSheet();return}}
+  if(!R)return;rConnect();if(isGuest()&&!rIn())rSheet();rShow()}
 
 /* ---------- saved players and stats ---------- */
 const PS={data:LS.get('pdata',{players:[],games:[]}),pend:LS.get('ppend',{players:[],games:[]}),online:null};
@@ -1687,7 +1790,7 @@ let pickList=LS.get('picks',[{pid:null,name:'Player 1'},{pid:null,name:'Player 2
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const psSave=()=>{LS.set('pdata',PS.data);LS.set('ppend',PS.pend)};
 function apiBase(){const h=relay||defRelay();return h?location.protocol+'//'+h:null}
-async function psync(){if(syncing)return syncing;const b=apiBase();
+async function psync(){if(isGuest()||joining)return;if(syncing)return syncing;const b=apiBase();
   syncing=(async()=>{if(b){try{const r=await fetch(b+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(PS.pend)});if(r.status===401)needPin();
       if(!r.ok)throw 0;let d=await r.json();
       // A new or wiped server: send it everything this phone has, so nobody's stats are lost.
@@ -1707,21 +1810,21 @@ function avatar(pid,name,bot){const q=pid&&PS.data.players.find(x=>x.id===pid);i
   const e=q?.avatar||(bot?'🤖':''),t=e||[...String(name||'?').trim()][0]?.toUpperCase()||'?',c=q?.color;
   return`<i class="av${e?' em':''}" data-a="${esc(t)}" aria-hidden="true"${c?` style="background:${esc(c)};color:#fff"`:''}></i>`}
 // who to picture on a side's scoreboard card: in teams, the member whose turn it is
-function sideAvatar(s,i){const p=s.players[i],w=G.who?.[thrower(s,i).i];return w?avatar(w.pid,w.name,w.bot):avatar(G.pids?.[i],p.name,G.bots?.[i])}
+function sideAvatar(s,i){const p=s.players[i],w=G.who?.[thrower(s,i).i],f=isGuest()&&G.faces?.[thrower(s,i).i];if(f&&(f.e||f.c))return`<i class="av${f.e?' em':''}" data-a="${esc(f.e||[...p.name][0]||'?')}" aria-hidden="true"${/^#[0-9a-f]{6}$/i.test(f.c)?` style="background:${f.c};color:#fff"`:''}></i>`;return w?avatar(w.pid,w.name,w.bot):avatar(G.pids?.[i],p.name,G.bots?.[i])}
 const livePlayers=()=>PS.data.players.filter(p=>!p.hidden).sort((a,b)=>a.name.localeCompare(b.name));
 function upsertPlayer(p){const i=PS.data.players.findIndex(q=>q.id===p.id);if(i<0)PS.data.players.push(p);else PS.data.players[i]=p;
   const j=PS.pend.players.findIndex(q=>q.id===p.id);if(j<0)PS.pend.players.push(p);else PS.pend.players[j]=p;psSave();psync()}
 function addPlayer(name){name=name.trim().slice(0,40);if(!name)return null;
   const ex=livePlayers().find(p=>p.name.toLowerCase()===name.toLowerCase());if(ex)return ex;
   const p={id:uid(),name,created:new Date().toISOString(),hidden:false,upd:Date.now()};upsertPlayer(p);return p}
-function recordGame(done){if(role==='cam'||!G||G.mode==='bulloff')return;const s=G.s;
+function recordGame(done){if(away()||!G||G.mode==='bulloff')return;const s=G.s;
   const darts=s.players.reduce((a,p)=>a+(p.darts||0),0);if(!done&&!(G.mode==='x01'&&darts>=9))return;
   const K=['pts','darts','f9p','f9d','datt','dhit','hco','best','t100','t140','t180','lw'];
   const g={id:G.recId||(G.recId=uid()),date:G.recDate||(G.recDate=new Date().toISOString()),upd:Date.now(),mode:G.mode,title:gameTitle(),done,turns:turnLog(G),
     players:people().map((q,i)=>{const k=G.who?i%2:i,p=G.who?s.players[k].ms[i>>1]:s.players[i],o={pid:q.pid,name:q.name,won:done&&s.winner===k,bot:q.bot,pos:(G.pos?.[i]||[]).slice(0,600)};if(G.who)o.team=k;if(q.bot&&G.form?.[q.name])o.form=G.form[q.name];if(G.mode==='x01')for(const f of K)o[f]=p[f]||0;return o})};
   G.saved=true;G.won=done?people().filter(q=>q.pid).flatMap(q=>newTrophies(PS.data.games,g,q.pid).map(t=>({who:q.name,icon:t.icon,name:t.name}))):[];const rp=(a,x)=>{const i=a.findIndex(q=>q.id===x.id);if(i<0)a.push(x);else a[i]=x};rp(PS.data.games,g);rp(PS.pend.games,g);psSave();psync()}
 function renderPicker(){const inGame=new Set(pickList.map(p=>p.pid).filter(Boolean));
-  $('pSel').innerHTML=pickList.map((p,i)=>`<button class="sel${p.pid||p.bot?'':' guest'}" data-i="${i}">${i+1}.&nbsp;${avatar(p.pid,p.name,p.bot)}${esc(p.name)}</button>`).join('')||'<span class="mute">Nobody yet. Add players below.</span>';
+  $('pSel').innerHTML=pickList.map((p,i)=>`<button class="sel${p.pid||p.bot?'':' guest'}" data-i="${i}">${i+1}.&nbsp;${avatar(p.pid,p.name,p.bot)}${esc(p.name)}${p.own?' 🌐':''}</button>`).join('')||'<span class="mute">Nobody yet. Add players below.</span>';
   const av=livePlayers().filter(p=>!inGame.has(p.id));
   $('pAll').innerHTML=av.map(p=>`<button data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name)}</button>`).join('')||'<span class="mute">No other saved players.</span>';
   LS.set('picks',pickList);renderHc();teamLine();botList()}
@@ -1830,6 +1933,7 @@ function cardHtml(log,names,mode,edit,pics){if(!log?.length)return'<p class="mut
     return`${legs.length>1||x?`<h3 class="mute" style="margin:10px 0 4px">Leg ${l+1}</h3>`:''}<table class="card"><tr><th>Player</th><th>Darts</th><th>Scored</th>${x?'<th>Left</th>':''}${edit?'<th></th>':''}</tr>`+
       rows.map(({e,j})=>`<tr><td>${esc(names[e.p]||'?')}</td><td>${(e.d||[]).map((d,k)=>pics?.[j]?.[k]?`<button class="pd" data-pj="${j}" data-k="${k}" aria-label="Picture of ${esc(d)}">${esc(d)}</button>`:esc(d.startsWith('=')?'typed':d)).join(' ')||'–'}</td><td class="n${e.b?' bust':''}">${e.b?'Bust':e.t}</td>${x?`<td class="n${e.r===0?' co':''}">${e.r===0?'Out!':e.r??''}</td>`:''}${edit?`<td><button data-j="${j}">Fix</button></td>`:''}</tr>`).join('')+'</table>'}).join('')}
 function openCard(){if(!G)return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
+  $('csFix').hidden=isGuest();if(isGuest()){$('csBody').innerHTML=cardHtml(G.log,(G.who||G.s.players).map(p=>p.name),G.mode,false);$('csheet').hidden=false;return}
   $('csBody').innerHTML=cardHtml(turnLog(G),people().map(p=>p.name),G.mode,true,G.hist.map(h=>h.turn.map(t=>!!t.pic)))+(G.hist.some(h=>h.turn.some(t=>t.pic))?'<p class="mute">Tap an underlined dart to see its picture. Pictures are kept for 2 days, for the last 300 darts.</p>':'')+(G.turn.length?'<p class="mute">The turn being thrown now is not listed until you tap Next.</p>':'');$('csheet').hidden=false}
 $('bCard').onclick=openCard;$('csClose').onclick=()=>$('csheet').hidden=true;
 $('csBody').onclick=e=>{const v=e.target.closest('button[data-pj]');if(v){const h=G.hist[+v.dataset.pj],t=h?.turn[+v.dataset.k];if(t?.pic)openPic(t,thrower(h.s).name);return}const b=e.target.closest('button[data-j]');if(b)openEdit(+b.dataset.j)};
@@ -1871,7 +1975,7 @@ $('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   for(const p of d.players)np+=mg(PS.data.players,PS.pend.players,p);for(const g of d.games)ng+=mg(PS.data.games,PS.pend.games,g);
   psSave();await psync();renderPicker();renderProfiles();toast(`Restored ${np} player${np===1?'':'s'} and ${ng} game${ng===1?'':'s'}.`)};
 /* family PIN: asked for once on each device; the server then remembers the device with a cookie */
-function needPin(){const first=!locked;locked=pinOn=true;$('bPin').hidden=false;if(first&&!pinLater)openPin();if(first)renderProfiles()}
+function needPin(){if(isGuest()||joining){locked=true;return}const first=!locked;locked=pinOn=true;$('bPin').hidden=false;if(first&&!pinLater)openPin();if(first)renderProfiles()}
 function openPin(){$('pinIn').value='';$('pinsheet').hidden=false;$('pinIn').focus()}
 $('bPin').onclick=openPin;$('pinSkip').onclick=()=>{pinLater=true;$('pinsheet').hidden=true};
 $('pinForm').onsubmit=async e=>{e.preventDefault();const b=apiBase(),pin=$('pinIn').value.trim();if(!b||!pin||$('pinOk').disabled)return;$('pinOk').disabled=true;
@@ -1890,13 +1994,13 @@ $('bReload').onclick=()=>location.reload();document.addEventListener('visibility
 $('hHist').onclick=()=>{profView='__hist';renderProfiles()};
 $('profiles').addEventListener('toggle',()=>{if($('profiles').open)psync()});
 $('gMode').onchange=showOpts;$('oStart').onchange=showOpts;
-function start(d){tourSave();G=d?.G||LS.get('game',null);if(G&&!G.s)G=null;
+function start(d){tourSave();G=isGuest()&&LS.get('rgame',null)||d?.G||LS.get('game',null);if(G&&!G.s)G=null;
   if(G){writeOpts(G.mode,G.o);if(!LS.get('picks',null))pickList=G.s.players.map((p,i)=>({name:p.name,pid:G.pids?.[i]||null}));render();if(!G.s.over&&(G.hist.length||G.turn.length))setTimeout(()=>toast('Game resumed where you left off.'),300)}else{showOpts();if(role==='cam')startGame('x01',readOpts(),['Player 1','Player 2']);else newGame();openMenu()}
   renderPicker();psync();
   if(calib)applyCalib(calib.pts);
   status(calib?'Lined up from last time. Start the camera when the phone is in place.':'Start the camera to begin.','wait')}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-connect();
+connect();rBoot();
 requestAnimationFrame(draw);
 window.__dbg={get video(){return video},throw:(n,m)=>addThrow({...mk(n,m),auto:true}),next:()=>tapNext(),cutWifi(on){cut=on;if(on){ws?.close();peerN=0}else connect()},pv:()=>pickVoice(),fv:()=>fillVoices(),get cfg(){return cfg},cp:()=>calPts.map(p=>[...p]),get G(){return G},get det(){return lastDet},get H(){return H}};
 }

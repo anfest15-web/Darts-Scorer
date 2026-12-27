@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0
+- Play with someone elsewhere. In Game setup, tap "Invite someone to play from elsewhere" and send them the link. They open it in their browser, type their name, and score at their own board while you all see the same scoreboard. Works for up to 7 guests, in every game.
+- Guests don't need your family PIN, and the link opens that one game only: not your players, photos, stats or other games. It stops working when you end the invite, or a day after you last used it.
+- Everyone scores their own turns. If a connection drops, throws are kept and sent when it is back, and you can score for someone who is offline.
+- With camera scoring, tap a dart to see its picture, whichever board it was thrown at.
+- If a guest's name matches one of your saved players, the game counts for their stats.
+- Your device keeps the score, so keep the app open while you play.
+
 ## 1.12.0
 - Trophies. 22 to win, from a first win to a nine-darter. New ones show when the game ends, and each player's page (Menu, then Players and stats) shows all of them with the date they were won, and their best average in one game. Games you have already played count.
 - Play against your own recent form. Once a saved player has 3 games of X01, pick their name under Computer opponent in Game setup. The computer then plays at the average of their last 10 games. Their page keeps the score.
