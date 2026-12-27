@@ -117,3 +117,12 @@ test('the camera picture on the game screen is live, before and after lining up'
   await p.waitForFunction(()=>__dbg.G.turn.length>0,null,{timeout:30000});await same(p);
   const px=()=>p.evaluate(()=>{const c=document.getElementById('view');return[...c.getContext('2d').getImageData(0,0,c.width,40).data].reduce((a,v,i)=>(a*31+v)%1e9,7)});const a=await px();await p.waitForTimeout(600);assert.notEqual(await px(),a,'the picture moves');
   assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('a game by invite: each side sees the picture of the other\'s dart, and the camera leaves other turns alone',{skip},async()=>{
+  const p=await page({calib:true}),ctx=await T.context(),q=await ctx.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
+  await p.click('#bInvite');await p.click('#rNew');const url=await p.inputValue('#rUrl');await q.goto(url);await q.fill('#rName','Gil');await q.click('#rYes');await p.waitForFunction(()=>/Gil/.test(document.getElementById('rBody').textContent));await p.click('#rClose');await p.click('#bNew');
+  await q.waitForFunction(()=>__dbg.G.own,null,{timeout:15000});const cam=p.locator('#bStart');if(await cam.isVisible())await cam.click();
+  await q.waitForFunction(()=>__dbg.G.turn[0]?.pic&&__dbg.G.s.cur===0,null,{timeout:60000});await q.click('#turn .chip >> nth=0');await shown(q,'#pvPic');assert.match(await q.textContent('#pvTitle'),/T20/);await q.click('#pvClose');
+  await q.waitForFunction(()=>__dbg.G.s.cur===1,null,{timeout:20000});await q.click('#bMenu');await q.click('#bCard');await q.click('#csBody .pd >> nth=0');await shown(q,'#pvPic');await q.click('#pvClose');await q.click('#csClose');
+  await p.waitForTimeout(5000);assert.ok(await p.evaluate(()=>__dbg.G.s.cur===1&&!__dbg.G.turn.length),'the camera does not score on the guest\'s turn');
+  assert.deepEqual(p.errors,[]);assert.deepEqual(q.errors,[]);await ctx.close();await p.context().close()});

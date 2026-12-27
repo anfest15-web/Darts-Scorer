@@ -1398,7 +1398,7 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);ts
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
   const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas){turnAt=Date.now();if(R&&G.own&&mayPlay()&&!G.s.over)navigator.vibrate?.(200)}turnWas=tk;tsV='';tsT=null;$('tsheet').hidden=true;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
   if(totals())tsShow();drawMarkers();stayAwake();micShow();rShow()}
-$('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!G.s.over&&held())return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
+$('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const pt=!mayPlay()&&G.turn[+b.dataset.i];if(pt?.pic){openPic(pt,thrower(G.s).name);return}if(!G.s.over&&held())return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
 /* ---------- stand screen + caller ---------- */
 function renderStand(s,ended){if(role!=='cam'||!G)return;if(!s){const r=pv();s=r.s;ended=r.ended||G.turn.length>=3}
   const p=s.players[s.cur],c=M().card?M().card(s,s.cur):{big:''},darts=[0,1,2].map(i=>G.turn[i]?.label||'–').join('  ');
@@ -1718,7 +1718,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&(rws?.
 const rFaces=()=>people().map(q=>{const p=q.pid&&PS.data.players.find(x=>x.id===q.pid);return{e:p?.avatar||(q.bot?'🤖':''),c:p?.color||''}});
 function rSend(){if(!isHost()||!G)return;const on=G.own?.some(Boolean)&&G.rm===R.id;
   // no player ids, photos or past games: only what this game needs
-  rPost(on?{type:'state',host:R.name,G:{...G,hist:[],hn:turnNo(),pids:[],form:null,won:null,pos:{},recId:undefined,who:G.who?.map(({name,bot})=>({name,bot})),log:turnLog(G),lastOwn:rLast(),faces:rFaces()}}:{type:'lobby',host:R.name,pubs:R.people.map(p=>p.pub)})}
+  rPost(on?{type:'state',host:R.name,G:{...G,hist:[],hn:turnNo(),pids:[],form:null,won:null,pos:{},recId:undefined,who:G.who?.map(({name,bot})=>({name,bot})),log:turnLog(G),lp:G.hist.map(h=>h.turn.map(t=>t.pic||0)),lastOwn:rLast(),faces:rFaces()}}:{type:'lobby',host:R.name,pubs:R.people.map(p=>p.pub)})}
 function rDart(t){const i=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;if(!t||typeof t!=='object')return null;
   if(t.tot)return i(t.v,0,180)&&!IMPOSSIBLE.has(t.v)?totDart(t.v,i(t.used,1,3)?t.used:3,i(t.datt,0,3)?t.datt:0):null;
   if(!(t.n===0&&t.m===0||i(t.n,1,20)&&i(t.m,1,3)||t.n===25&&i(t.m,1,2)))return null;const ok=v=>Number.isFinite(v)&&Math.abs(v)<400,pic=t.pic&&cleanPic(t.pic);
@@ -1933,10 +1933,10 @@ function cardHtml(log,names,mode,edit,pics){if(!log?.length)return'<p class="mut
     return`${legs.length>1||x?`<h3 class="mute" style="margin:10px 0 4px">Leg ${l+1}</h3>`:''}<table class="card"><tr><th>Player</th><th>Darts</th><th>Scored</th>${x?'<th>Left</th>':''}${edit?'<th></th>':''}</tr>`+
       rows.map(({e,j})=>`<tr><td>${esc(names[e.p]||'?')}</td><td>${(e.d||[]).map((d,k)=>pics?.[j]?.[k]?`<button class="pd" data-pj="${j}" data-k="${k}" aria-label="Picture of ${esc(d)}">${esc(d)}</button>`:esc(d.startsWith('=')?'typed':d)).join(' ')||'–'}</td><td class="n${e.b?' bust':''}">${e.b?'Bust':e.t}</td>${x?`<td class="n${e.r===0?' co':''}">${e.r===0?'Out!':e.r??''}</td>`:''}${edit?`<td><button data-j="${j}">Fix</button></td>`:''}</tr>`).join('')+'</table>'}).join('')}
 function openCard(){if(!G)return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
-  $('csFix').hidden=isGuest();if(isGuest()){$('csBody').innerHTML=cardHtml(G.log,(G.who||G.s.players).map(p=>p.name),G.mode,false);$('csheet').hidden=false;return}
+  $('csFix').hidden=isGuest();if(isGuest()){$('csBody').innerHTML=cardHtml(G.log,(G.who||G.s.players).map(p=>p.name),G.mode,false,G.lp)+(G.lp?.some(a=>a.some(Boolean))?'<p class="mute">Tap an underlined dart to see its picture.</p>':'');$('csheet').hidden=false;return}
   $('csBody').innerHTML=cardHtml(turnLog(G),people().map(p=>p.name),G.mode,true,G.hist.map(h=>h.turn.map(t=>!!t.pic)))+(G.hist.some(h=>h.turn.some(t=>t.pic))?'<p class="mute">Tap an underlined dart to see its picture. Pictures are kept for 2 days, for the last 300 darts.</p>':'')+(G.turn.length?'<p class="mute">The turn being thrown now is not listed until you tap Next.</p>':'');$('csheet').hidden=false}
 $('bCard').onclick=openCard;$('csClose').onclick=()=>$('csheet').hidden=true;
-$('csBody').onclick=e=>{const v=e.target.closest('button[data-pj]');if(v){const h=G.hist[+v.dataset.pj],t=h?.turn[+v.dataset.k];if(t?.pic)openPic(t,thrower(h.s).name);return}const b=e.target.closest('button[data-j]');if(b)openEdit(+b.dataset.j)};
+$('csBody').onclick=e=>{const v=e.target.closest('button[data-pj]');if(v&&isGuest()){const j=+v.dataset.pj,k=+v.dataset.k,e=G.log[j];if(G.lp[j]?.[k])openPic({label:e.d[k],pic:G.lp[j][k]},(G.who||G.s.players)[e.p]?.name);return}if(v){const h=G.hist[+v.dataset.pj],t=h?.turn[+v.dataset.k];if(t?.pic)openPic(t,thrower(h.s).name);return}const b=e.target.closest('button[data-j]');if(b)openEdit(+b.dataset.j)};
 let eJ=-1,eD=[],eS=0,eM=1;
 $('esNums').innerHTML=[...Array(20)].map((_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')+'<button data-n="25">25</button><button data-n="50">Bull</button>';
 function openEdit(j){const h=G.hist[j];if(!h)return;eJ=j;eD=h.turn.map(t=>({...t}));$('esTot').value='';if(eD[0]?.tot){$('esTot').value=eD[0].v;eD=[]}
