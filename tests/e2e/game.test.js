@@ -245,5 +245,6 @@ test('saying scores with a tap: one go each, Cricket darts, and a blocked microp
   await p.click('#bMic');await p.waitForFunction(()=>micLive());await p.evaluate(()=>micFail());assert.match(await p.textContent('#toast'),/didn't hear/);
   await p.click('#bMic');await p.waitForFunction(()=>micLive());await p.evaluate(()=>micFail('not-allowed'));assert.match(await p.textContent('#toast'),/blocked/);assert.equal(await p.getAttribute('#bMic','aria-pressed'),'false');
   await p.click('#bMenu');await p.selectOption('#gMode','x01');await p.click('#bNew');await p.click('#bMic');await hear(p,'one hundred and forty');assert.match(await p.textContent('#turn'),/Typed: 140/);
+  await p.waitForFunction(()=>!document.getElementById('toast').textContent);
   for(const size of [{width:360,height:740},{width:844,height:390}]){await p.setViewportSize(size);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('#bNext').getBoundingClientRect().bottom<=innerHeight),'fits')}
   assert.deepEqual(p.errors,[]);await p.context().close()});
