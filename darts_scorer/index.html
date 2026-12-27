@@ -33,6 +33,12 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offs
 .pl.cur{border-color:var(--red);background:light-dark(#fde9ec,#2a1418)}
 .pl b{display:block;font:700 52px/1 "Barlow Condensed",sans-serif}
 .pl span{color:var(--mute);font-size:14px}.pl.dead{opacity:.45}.pl u{font-weight:700;color:var(--ink);text-decoration-thickness:2px;text-underline-offset:3px}
+/* avatars: the emoji or initial is drawn from data-a */
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink);font:700 15px/1 Barlow,system-ui,sans-serif;vertical-align:middle;margin-right:6px;flex:none}.av::before{content:attr(data-a)}.av.em{font-size:18px}
+.pl{position:relative}.pl b{position:relative;z-index:1}.pl .av{position:absolute;right:8px;bottom:8px;margin:0;width:36px;height:36px;font-size:19px}.pl .av.em{font-size:24px}
+@media (min-width:1000px) and (min-height:600px){.pl .av{width:64px;height:64px;font-size:32px}.pl .av.em{font-size:42px}}
+h3 .av{width:44px;height:44px;font-size:22px}h3 .av.em{font-size:30px}
+.avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}.avs button{padding:0;min-height:48px;font-size:26px}.avs button.on{outline:3px solid var(--ink);outline-offset:1px}
 #gTitle{margin:0 0 8px;color:var(--mute);font-size:14px}
 #setup,#link,#profiles{grid-column:1/-1}.mute{color:var(--mute);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;min-height:44px}.chips button{border-radius:999px}.chips .sel{background:var(--green);border-color:var(--green);color:#fff}
@@ -1248,10 +1254,10 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const MARK=['','/','X','Ⓧ'];
 function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);tsPlace();document.body.classList.toggle('cantype',!!G&&['x01','countup'].includes(G.mode));const r0=pv(),s=r0.s,ended=r0.ended||G.turn.length>=3||!!G.turn[0]?.tot,tot=G.turn.reduce((a,t)=>a+t.v,0),n=s.players.length;
   $('gTitle').textContent=gameTitle();
-  if(G.mode==='cricket'){$('players').innerHTML=`<table class="cr"><tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur?'cur':''}">${sideName(p,i===s.cur&&!s.over)}</th>`).join('')}</tr>`+
+  if(G.mode==='cricket'){$('players').innerHTML=`<table class="cr"><tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur?'cur':''}">${sideAvatar(s,i)}${sideName(p,i===s.cur&&!s.over)}</th>`).join('')}</tr>`+
     M().NUM.map(k=>`<tr><th>${k===25?'Bull':k}</th>${s.players.map(p=>`<td>${MARK[Math.min(3,p.mk[k])]}</td>`).join('')}</tr>`).join('')+
     `<tr class="pts"><th>Pts</th>${s.players.map((p,i)=>`<td class="${i===s.cur?'cur':''}">${p.pts}</td>`).join('')}</tr></table>`}
-  else $('players').innerHTML=s.players.map((p,i)=>{const c=M().card(s,i),col=pColor(G.pids?.[i]);return`<div class="pl${i===s.cur&&!s.over?' cur':''}${c.dead?' dead':''}"${col?` style="border-left:8px solid ${col}"`:''}><span>${sideName(p,i===s.cur&&!s.over)}${c.sub?' · '+esc(c.sub):''}</span><b>${esc(c.big)}</b></div>`}).join('');
+  else $('players').innerHTML=s.players.map((p,i)=>{const c=M().card(s,i),col=pColor(G.pids?.[i]);return`<div class="pl${i===s.cur&&!s.over?' cur':''}${c.dead?' dead':''}"${col?` style="border-left:8px solid ${col}"`:''}><span>${sideName(p,i===s.cur&&!s.over)}${c.sub?' · '+esc(c.sub):''}</span><b>${esc(c.big)}</b>${sideAvatar(s,i)}</div>`}).join('');
   const bn=$('banner');
   if(s.over){bn.className='win';bn.textContent=s.winner!=null&&s.players[s.winner]?(G.mode==='bulloff'?`${s.players[s.winner].name} ${s.players[s.winner].mem?'throw':'throws'} first!`:`${s.players[s.winner].name} ${winWord(s.players[s.winner])}!`)+(s.msg&&s.cls!=='win'?' '+s.msg:''):'Game over.'}
   else{bn.className=s.cls||'';bn.textContent=s.msg||(G.turn.length?'':G.s.note||'')}
@@ -1529,6 +1535,12 @@ async function psync(){if(syncing)return syncing;const b=apiBase();
     else PS.online=false;psSave();renderPicker();renderProfiles()})();
   try{await syncing}finally{syncing=null}}
 const pColor=id=>id&&PS.data.players.find(q=>q.id===id)?.color||'';
+const AVATARS=[...'🎯🦁🐯🐻🐺🦊🐶🐱🐼🐨🐸🐵🦄🐲🦈🦅🦉🐝👑🚀⚡🔥⭐🎩🎸🍺🍕🍀⚽🏆👻💀👽🥷🧙🦸'];
+// a round picture for a player: their chosen emoji, a robot for the computer, or else their initial
+function avatar(pid,name,bot){const q=pid&&PS.data.players.find(x=>x.id===pid),e=q?.avatar||(bot?'🤖':''),t=e||[...String(name||'?').trim()][0]?.toUpperCase()||'?',c=q?.color;
+  return`<i class="av${e?' em':''}" data-a="${esc(t)}" aria-hidden="true"${c?` style="background:${esc(c)};color:#fff"`:''}></i>`}
+// who to picture on a side's scoreboard card: in teams, the member whose turn it is
+function sideAvatar(s,i){const p=s.players[i],w=G.who?.[thrower(s,i).i];return w?avatar(w.pid,w.name,w.bot):avatar(G.pids?.[i],p.name,G.bots?.[i])}
 const livePlayers=()=>PS.data.players.filter(p=>!p.hidden).sort((a,b)=>a.name.localeCompare(b.name));
 function upsertPlayer(p){const i=PS.data.players.findIndex(q=>q.id===p.id);if(i<0)PS.data.players.push(p);else PS.data.players[i]=p;
   const j=PS.pend.players.findIndex(q=>q.id===p.id);if(j<0)PS.pend.players.push(p);else PS.pend.players[j]=p;psSave();psync()}
@@ -1542,9 +1554,9 @@ function recordGame(done){if(role==='cam'||!G||G.mode==='bulloff')return;const s
     players:people().map((q,i)=>{const k=G.who?i%2:i,p=G.who?s.players[k].ms[i>>1]:s.players[i],o={pid:q.pid,name:q.name,won:done&&s.winner===k,bot:q.bot,pos:(G.pos?.[i]||[]).slice(0,600)};if(G.who)o.team=k;if(G.mode==='x01')for(const f of K)o[f]=p[f]||0;return o})};
   G.saved=true;const rp=(a,x)=>{const i=a.findIndex(q=>q.id===x.id);if(i<0)a.push(x);else a[i]=x};rp(PS.data.games,g);rp(PS.pend.games,g);psSave();psync()}
 function renderPicker(){const inGame=new Set(pickList.map(p=>p.pid).filter(Boolean));
-  $('pSel').innerHTML=pickList.map((p,i)=>`<button class="sel${p.pid||p.bot?'':' guest'}" data-i="${i}">${i+1}. ${esc(p.name)}</button>`).join('')||'<span class="mute">Nobody yet. Add players below.</span>';
+  $('pSel').innerHTML=pickList.map((p,i)=>`<button class="sel${p.pid||p.bot?'':' guest'}" data-i="${i}">${i+1}.&nbsp;${avatar(p.pid,p.name,p.bot)}${esc(p.name)}</button>`).join('')||'<span class="mute">Nobody yet. Add players below.</span>';
   const av=livePlayers().filter(p=>!inGame.has(p.id));
-  $('pAll').innerHTML=av.map(p=>`<button data-id="${esc(p.id)}">${esc(p.name)}</button>`).join('')||'<span class="mute">No other saved players.</span>';
+  $('pAll').innerHTML=av.map(p=>`<button data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name)}</button>`).join('')||'<span class="mute">No other saved players.</span>';
   LS.set('picks',pickList);renderHc();teamLine()}
 function renderHc(){const b=$('hcBox');if(!b)return;b.innerHTML=pickList.map((p,i)=>`<label class="f">${esc(p.name)}<input type="number" inputmode="numeric" min="2" max="9999" data-i="${i}" value="${p.hc||''}" placeholder="normal"></label>`).join('')}
 $('hcBox').addEventListener('change',e=>{const i=+e.target.dataset.i;if(pickList[i]){const v=+e.target.value;pickList[i].hc=v>=2&&v<=9999?v:undefined;LS.set('picks',pickList)}});
@@ -1579,7 +1591,7 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
   if(profView&&profView!=='__hist'&&!profView.startsWith('g:')){const p=PS.data.players.find(q=>q.id===profView);if(!p){profView=null;return renderProfiles()}
     const A=lifetime(p.id),last=A.x01.slice(-30),others=livePlayers().filter(q=>q.id!==p.id);
     el.innerHTML=`<div class="row" style="margin-top:4px"><button id="profBack">‹ All players</button></div>
-      <h3 style="font:700 30px 'Barlow Condensed',sans-serif;margin:10px 0 0">${p.color?`<span class="dot" style="background:${p.color}"></span>`:''}${esc(p.name)}</h3>
+      <h3 style="font:700 30px 'Barlow Condensed',sans-serif;margin:10px 0 0">${avatar(p.id,p.name)}${esc(p.name)}</h3>
       <div class="filt" style="margin-top:8px"><select id="fDays" aria-label="Date range">${[[0,'All time'],[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last 12 months']].map(([v,l])=>`<option value="${v}"${pFilt.days===v?' selected':''}>${l}</option>`).join('')}</select>
         <select id="fMode" aria-label="Game type"><option value="">All game types</option>${Object.entries(MODES).filter(([k])=>k!=='bulloff').map(([k,m])=>`<option value="${k}"${pFilt.mode===k?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
       <div class="sgrid">${[['Games',A.games],['Won',A.games?`${A.wins} (${Math.round(A.wins/A.games*100)}%)`:'–'],['3-dart average',f1(A.pts,A.darts,3)],['1-dart average',f1(A.pts,A.darts)],
@@ -1593,6 +1605,7 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
         return`<tr data-g="${esc(g.id)}" style="cursor:pointer"><td>${esc(new Date(g.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</td><td>${esc(MODES[g.mode]?.name||g.mode)}${mate?' with '+esc(mate):''}${others?' v '+esc(others):''}</td><td>${g.mode==='x01'&&me.darts?f1(me.pts,me.darts,3):''}</td><td>${g.done?(me.won?'<b style="color:var(--green)">Won</b>':'Lost'):'Unfinished'}</td></tr>`}).join('')||'<tr><td class="mute">No games yet.</td></tr>'}</table>
       <h3 class="mute" style="margin:16px 0 6px">Manage ${esc(p.name)}</h3>
       <div class="row"><input id="pRen" value="${esc(p.name)}" maxlength="40" aria-label="New name" style="flex:1"><button id="pRenB">Rename</button></div>
+      <div class="f" style="margin-top:8px"><span>Avatar</span><div class="avs" id="pAv"><button data-a="" class="${p.avatar?'':'on'}" aria-label="No avatar, use the initial">${esc([...p.name][0]||'?')}</button>${AVATARS.map(a=>`<button data-a="${a}" class="${p.avatar===a?'on':''}" aria-label="Avatar ${a}">${a}</button>`).join('')}</div></div>
       <div class="f" style="margin-top:8px"><span>Colour</span><div class="sw" id="pSw">${PCOL.map(c=>`<button data-c="${c}" class="${p.color===c?'on':''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}<button data-c="" aria-label="No colour">✕</button></div></div>
       ${others.length?`<div class="row"><select id="pMerge" style="flex:1" aria-label="Merge into"><option value="">Merge ${esc(p.name)} into…</option>${others.map(q=>`<option value="${esc(q.id)}">${esc(q.name)}</option>`).join('')}</select><button id="pMergeB">Merge</button></div>`:''}
       <div class="row" style="margin-top:14px"><button id="profDel">Remove ${esc(p.name)}</button></div>`;
@@ -1600,7 +1613,8 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
     el.querySelectorAll('tr[data-g]').forEach(r=>r.onclick=()=>{profBack=profView;profView='g:'+r.dataset.g;renderProfiles()});
     $('pRenB').onclick=()=>{const n=$('pRen').value.trim().slice(0,40);if(!n)return;if(livePlayers().some(q=>q.id!==p.id&&q.name.toLowerCase()===n.toLowerCase())){toast('Someone already has that name. Use Merge instead.');return}
       upsertPlayer({...p,name:n,upd:Date.now()});pickList.forEach(q=>{if(q.pid===p.id)q.name=n});renderPicker();renderProfiles();toast('Renamed.')};
-    $('pSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;upsertPlayer({...p,color:b.dataset.c,upd:Date.now()});renderProfiles();if(G)render()};
+    $('pAv').onclick=e=>{const b=e.target.closest('button');if(!b)return;upsertPlayer({...p,avatar:b.dataset.a,upd:Date.now()});renderPicker();renderProfiles();if(G)render()};
+    $('pSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;upsertPlayer({...p,color:b.dataset.c,upd:Date.now()});renderPicker();renderProfiles();if(G)render()};
     if($('pMergeB'))$('pMergeB').onclick=e=>{const to=$('pMerge').value;if(!to)return;if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to merge';return}mergePlayer(p.id,to)};
     $('profBack').onclick=()=>{profView=null;renderProfiles()};
     $('profDel').onclick=e=>{if(e.target.dataset.sure){upsertPlayer({...p,hidden:true,upd:Date.now()});pickList=pickList.filter(q=>q.pid!==p.id);profView=null;renderPicker();renderProfiles()}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove (their games stay)'}};
@@ -1622,7 +1636,7 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
       const ng={...g,deleted:true,upd:Date.now()};const i=PS.data.games.indexOf(g);PS.data.games[i]=ng;const j=PS.pend.games.findIndex(q=>q.id===g.id);if(j<0)PS.pend.games.push(ng);else PS.pend.games[j]=ng;psSave();psync();
       profView=profBack&&profBack!==profView?profBack:null;renderProfiles();toast('Game deleted from stats.')};return}
   const ps=livePlayers();
-  el.innerHTML=ps.length?`<div class="plist">${ps.map(p=>{const A=lifetime(p.id,{});return`<button data-id="${esc(p.id)}"><span>${p.color?`<span class="dot" style="background:${p.color}"></span>`:''}${esc(p.name)}<small>${A.games} game${A.games===1?'':'s'} · ${A.wins} won</small></span><span>${f1(A.pts,A.darts,3)}<small>avg</small></span></button>`}).join('')}</div>`:
+  el.innerHTML=ps.length?`<div class="plist">${ps.map(p=>{const A=lifetime(p.id,{});return`<button data-id="${esc(p.id)}"><span>${avatar(p.id,p.name)}${esc(p.name)}<small>${A.games} game${A.games===1?'':'s'} · ${A.wins} won</small></span><span>${f1(A.pts,A.darts,3)}<small>avg</small></span></button>`}).join('')}</div>`:
     '<p class="mute">No saved players yet. Add them under Game setup with "Save as a player".</p>';
   el.querySelectorAll('.plist button').forEach(b=>b.onclick=()=>{profView=b.dataset.id;renderProfiles()})}
 let profBack=null;

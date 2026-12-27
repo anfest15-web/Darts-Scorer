@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.9.0
+- Avatars. Open Menu, then Players and stats, tap a player and pick one under Manage. It shows on the scoreboard, in the player lists and on all your devices. Players without one show their initial, and the computer gets a robot. In teams, the card shows whoever is throwing.
+
 ## 1.8.0
 - New choice in Game setup: "When you enter scores by hand". Pick "Type one 3-dart total, then move on by itself" to get a number pad on the game screen. Type the total, tap OK, and the next player's turn starts. Undo takes you back to change it. Works in X01 and Count Up, and each device remembers its own choice.
 - With that on, it only asks about darts at a double when one could really have been thrown, and one tap answers it. Checkouts still ask how many darts you used.

@@ -42,7 +42,7 @@ const ID = /^[A-Za-z0-9_-]{4,40}$/;
 const str = (v, n) => String(v ?? '').slice(0, n);
 function cleanPlayer(p) {
   if (!p || !ID.test(p.id) || !str(p.name, 40).trim()) return null;
-  return { id: p.id, name: str(p.name, 40).trim(), created: str(p.created, 30), hidden: !!p.hidden, upd: +p.upd || 0, color: /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '', merged: p.merged && ID.test(p.merged) ? p.merged : '' };
+  return { id: p.id, name: str(p.name, 40).trim(), created: str(p.created, 30), hidden: !!p.hidden, upd: +p.upd || 0, color: /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '', avatar: typeof p.avatar === 'string' && /^[^\x00-\x7f]{1,8}$/.test(p.avatar) ? p.avatar : '', merged: p.merged && ID.test(p.merged) ? p.merged : '' };
 }
 const NUMS = ['pts', 'darts', 'f9p', 'f9d', 'datt', 'dhit', 'hco', 'best', 't100', 't140', 't180', 'lw'];
 function cleanGame(g) {
