@@ -212,3 +212,14 @@ test('darts at a double are only asked about when there could have been one',()=
   assert.equal(maxAtFinish(60,20,'double'),2,'20, then two at D20');assert.equal(maxAtFinish(100,60,'double'),2,'T20, then two at D20');
   assert.equal(maxAtFinish(170,120,'double'),1,'T20 T20, then the bull');assert.equal(maxAtFinish(170,60,'double'),0);assert.equal(maxAtFinish(121,26,'double'),0);
   assert.equal(maxAtFinish(301,100,'double'),0)});
+
+test('voice: totals, darts and commands from what the phone heard',()=>{
+  const T=(x,o)=>{const r=parseSpeech(x,o);return r?r.cmd||(r.total!=null?r.total:r.darts.map(t=>t.label).join(' ')):null};
+  const total={'60':60,'sixty':60,'one hundred and forty':140,'a hundred':100,'140':140,'1:40':140,'1 40':140,'one forty':140,'one eighty':180,'180':180,'ton forty':140,'ton':100,'100 and 40':140,'twenty six':26,'I scored 45 points':45,'No score':0,'bust':0,'maximum':180,
+    'treble 20 20 5':'T20 20 5','Triple 20, treble 19, double 12':'T20 T19 D12','T20 T20 T20':'T20 T20 T20','trouble 20 miss miss':'T20 Miss Miss','20 5 1':'20 5 1','double top':'D20',"bull's eye":'Bull','outer bull':'25','double to':'D2','double sixteen':'D16','next player':'next','Undo':'undo','stop listening':'stop'};
+  for(const[k,v]of Object.entries(total))assert.equal(T(k),v,k);
+  for(const k of ['','hello','to','for','181','500','double 21','treble bull','treble','20 5','double','I had two beers','what time is it','shall we go at 6','20 20 20 20'])assert.equal(T(k),null,k);
+  const each={totals:true,each:true};assert.equal(T('20',each),'20');assert.equal(T('25',each),'25');assert.equal(T('60',each),60);assert.equal(T('1 20',each),'1 20');assert.equal(T('1 40',each),140);assert.equal(T('20 5',each),'20 5');
+  const no={totals:false,each:true};assert.equal(T('60',no),null);assert.equal(T('treble 19 19',no),'T19 19');assert.equal(T('fifty',no),'Bull');assert.equal(T('no score',no),null);
+  for(const[k,v]of [['two',2],['to',2],['none',0],['just one dart',1],['3',3],['seven',null],['save',null]])assert.equal(parseCount(k),v,k);
+  for(let n=0;n<=180;n++)assert.equal(T(String(n)),n)});

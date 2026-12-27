@@ -68,7 +68,7 @@ body.big #keyrow,body.big #keypad,body.big #mode{display:none}body.big .chip.lon
 body.playing:not(.menu) :is(#setup,#profiles,#link,.xtra,#camMenu,#gTitle,#keyrow,#keypad){display:none!important}
 body.playing:not(.menu):not(.over) #stats{display:none!important}
 #menuTop{display:none;gap:8px;margin-bottom:10px}#menuTop button{flex:1}body.menu #menuTop{display:flex}
-#bType{display:none}body.cantype #bType{display:block;margin-right:auto}
+#bType{display:none}body.cantype #bType{display:block;margin-right:auto}#bMic.on::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;margin-right:6px}@media(prefers-reduced-motion:no-preference){#bMic.hears::before{animation:hear 1s infinite alternate}}@keyframes hear{to{opacity:.2}}
 #tsVal{font:700 64px "Barlow Condensed",sans-serif;text-align:center;line-height:1.1}
 .tkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tkeys button{min-height:64px;font:700 30px "Barlow Condensed",sans-serif}
 /* typing one total per turn: the number pad is on the game screen in place of the keypad and board */
@@ -223,6 +223,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <summary>Game setup</summary>
   <label class="f" id="devL"><b>This phone or tablet is</b><select id="devMode"><option value="solo-cam">One phone: camera and scores</option><option value="solo-nocam">No camera: I'll enter scores by hand</option><option value="board">Two phones: the scoreboard</option><option value="cam">Two phones: the camera on the stand</option></select></label>
   <label class="f" id="entryL">When you enter scores by hand<select id="sEntry"><option value="dart">Enter each dart</option><option value="total">Type one 3-dart total, then move on by itself</option></select><small class="mute" id="entryNote">For X01 and Count Up. Other games need each dart.</small></label>
+  <label class="f" id="micL">Say your scores<select id="sMic"><option value="off">Off</option><option value="tap">Tap the microphone, then say it</option><option value="on">Hands-free: keep listening during the game</option></select><small class="mute" id="micNote">Say "one hundred and forty", or the darts, such as "treble 20, 5, 1". You can also say "next", "undo" or "no score". While it listens, your browser may send what it hears to its maker (Google, for Chrome) to turn it into words.</small></label>
   <label class="f">Game<select id="gMode"><option value="x01">X01 (101, 201, 301, 501, 701, 1001, custom)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><option value="killer">Killer</option><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
   <div id="picker"><div class="f"><span>Players in this game, in throwing order <small class="mute">(tap to take out)</small></span><div id="pSel" class="chips"></div></div>
   <div class="f"><span>Tap a saved player to add them</span><div id="pAll" class="chips"></div></div>
@@ -265,7 +266,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <p id="lStat"></p>
 </details>
 <section id="game" aria-label="Scoreboard">
-  <div id="gbar"><button id="bType">Type score</button><button id="bMenu">☰ Menu</button></div>
+  <div id="gbar"><button id="bType">Type score</button><button id="bMic" hidden aria-pressed="false">🎤 Say score</button><button id="bMenu">☰ Menu</button></div>
   <p id="gTitle"></p>
   <div id="players"></div>
   <div id="banner" role="status"></div>
@@ -692,6 +693,43 @@ function botAim(mode,s,left){const p=s.players[s.cur];
   if(mode==='cricket'){const N=MODES.cricket.NUM,mine=N.find(n=>p.mk[n]<3);if(mine)return[mine,mine===25?2:3];
     const sc=N.find(n=>s.players.some(q=>q!==p&&q.mk[n]<3));return sc?[sc,sc===25?2:3]:[25,2]}
   return parseAim(MODES[mode].hint(s,left))||[20,3]}
+// ---------- voice: turns what the phone heard into a score, darts or a command ----------
+const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const SOUNDS={to:2,too:2,for:4,won:1,ate:8,tree:3,free:3,tan:10}; // what "two" and "four" can be heard as; only trusted after "double" or "treble", or in answer to a question
+const SAY_CMD={next:'next','next player':'next','next turn':'next','next leg':'next',undo:'undo','undo that':'undo','go back':'undo',ok:'ok',okay:'ok',yes:'ok',save:'ok',cancel:'cancel','stop listening':'stop'};
+// Returns {cmd}, {total}, {darts} or null. totals: this game can take a 3-dart total. each: the player enters each dart, so a small number is one dart.
+function parseSpeech(text,{totals=true,each=false}={}){
+  const w=String(text||'').toLowerCase().replace(/bull'?s[ -]?eyes?/g,' bullseye ').replace(/[^a-z0-9]+/g,' ').replace(/\b([td])(\d+)\b/g,(_,m,n)=>(m==='t'?'treble ':'double ')+n).replace(/([a-z])(\d)/g,'$1 $2').trim();
+  if(!w)return null;if(SAY_CMD[w])return{cmd:SAY_CMD[w]};
+  if(/^(no score|nothing|zero|0|no points|bust|busted)$/.test(w))return totals?{total:0}:null;
+  if(/^(max|maximum|the maximum|ton 80|ton eighty)$/.test(w))return totals?{total:180}:null;
+  const I=[];let mult=0,outer=false; // items: {v} a plain number, or {d} a dart
+  const W=w.split(' ').filter(x=>!/^(and|a|the|i|we|scored|score|is|it|its|s|that|thats|points|point|please|um|er|then|got|hit)$/.test(x));
+  for(let i=0;i<W.length;i++){const x=W[i];let v=null,word=false;
+    if(/^(treble|triple|trebles|travel|trouble|tremble)$/.test(x)){if(mult||outer)return null;mult=3;continue}
+    if(/^(double|doubles|dubble)$/.test(x)){if(mult||outer)return null;mult=2;continue}
+    if(x==='single'){if(mult||outer)return null;mult=1;continue}
+    if(x==='outer'){if(mult||outer)return null;outer=true;continue}
+    if(x==='bull'||x==='bullseye'){if(mult===3)return null;I.push({d:mk(25,outer||mult===1?1:2)});mult=0;outer=false;continue}
+    if(outer)return null;
+    if(/^(miss|missed|bounce)$/.test(x)){if(mult)return null;I.push({d:mk(0,0)});continue}
+    if(x==='top'&&mult)v=20;else if(x==='ton')v=100;else if(/^\d{1,3}$/.test(x))v=+x;else if(x in NUMW){v=NUMW[x];word=true}else if(mult&&x in SOUNDS)v=SOUNDS[x];
+    else if(x==='hundred'){const l=I[I.length-1];if(mult||l&&!(l.v>=1&&l.v<=9))return null;if(l)l.v*=100;else I.push({v:100});continue}
+    else return null; // a word we don't know: this was not a score
+    if(word&&v>=20&&NUMW[W[i+1]]>=1&&NUMW[W[i+1]]<=9)v+=NUMW[W[++i]];
+    if(mult){if(mult===2&&(v===25||v===50))I.push({d:mk(25,2)});else if(v>=1&&v<=20)I.push({d:mk(v,mult)});else if(mult===1&&v===25)I.push({d:mk(25,1)});else return null;mult=0;continue}
+    I.push({v})}
+  if(mult||outer||!I.length)return null;
+  const one=v=>v>=1&&v<=20?mk(v,1):v===25?mk(25,1):v===50?mk(25,2):v===0?mk(0,0):null;
+  if(I.every(q=>q.v!=null)){const n=I.map(q=>q.v),small=n.every(v=>one(v));
+    if(totals){
+      if(n.length===1&&!(each&&n[0]>0&&n[0]<=25&&small))return n[0]<=180?{total:n[0]}:null;
+      if(n.length===2&&n[0]===100&&n[1]>=1&&n[1]<=80)return{total:100+n[1]};               // "one hundred, forty"
+      if(n.length===2&&n[0]===1&&n[1]>=10&&n[1]<=80&&!(each&&small))return{total:100+n[1]}; // "one forty"
+      if(n.length===2&&!each)return null}}
+  const d=I.map(q=>q.d||one(q.v));return d.length<=3&&d.every(Boolean)?{darts:d}:null}
+// a number from 0 to 3, in answer to "how many darts?"
+function parseCount(text){const w=String(text||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\b(darts?|just|only|at|a|double)\b/g,' ').trim(),v=/^\d$/.test(w)?+w:w in SOUNDS?SOUNDS[w]:/^(none|no|nil|nothing)$/.test(w)?0:NUMW[w];return v>=0&&v<=3?v:null}
 // ---------- heatmap positions ----------
 const IMPOSSIBLE=new Set([163,166,169,172,173,175,176,178,179]);
 const totDart=(v,used,datt)=>({n:0,m:0,v,label:String(v),tot:true,used:used||3,datt:datt||0});
@@ -1283,7 +1321,7 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);ts
   $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over&&tourOn()?(G.tour.done?'Back to the tournament':'Save the result'):G.s.over?(n>1?`Rematch (${s.players[1].name} ${s.players[1].mem?'start':'starts'})`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
   const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas)turnAt=Date.now();turnWas=tk;tsV='';tsT=null;$('tsheet').hidden=true;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
-  if(totals())tsShow();drawMarkers();stayAwake()}
+  if(totals())tsShow();drawMarkers();stayAwake();micShow()}
 $('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
 /* ---------- stand screen + caller ---------- */
 function renderStand(s,ended){if(role!=='cam'||!G)return;if(!s){const r=pv();s=r.s;ended=r.ended||G.turn.length>=3}
@@ -1300,7 +1338,7 @@ function pickVoice(){const vs=window.speechSynthesis?speechSynthesis.getVoices()
   const g=cfg.gender||'female',en=vs.filter(v=>/^en/i.test(v.lang)),rank=v=>(/^en[-_]GB/i.test(v.lang)?0:/^en[-_](IE|AU|NZ)/i.test(v.lang)?1:2)+(v.localService?0:.5);
   const m=en.filter(v=>voiceGender(v)===g).sort((a,b)=>rank(a)-rank(b));return{v:m[0]||null,exact:false}}
 function say(txt){if(!cfg.call||role==='cam'||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';u.rate=1.02;u.volume=+cfg.vol||1;
-  const {v,exact}=pickVoice();if(v){u.voice=v;u.lang=v.lang}if(!exact&&!v)u.pitch=(cfg.gender||'female')==='male'?.75:1.3;speechSynthesis.speak(u)}catch{}}
+  const {v,exact}=pickVoice();if(v){u.voice=v;u.lang=v.lang}if(!exact&&!v)u.pitch=(cfg.gender||'female')==='male'?.75:1.3;micHush(txt,u);speechSynthesis.speak(u)}catch{}}
 function caller(s,ended){if(!G)return;const key=G.hist.length+'|'+G.turn.map(t=>t.label).join(',')+'|'+ended+'|'+!!s.over;
   if(!callReady){lastCall=key;callReady=true;return}if(key===lastCall)return;const prevKey=lastCall;lastCall=key;
   if(s.over&&s.winner!=null){say(`Game shot. ${s.players[s.winner].name.replace(/&/g,'and')} ${winWord(s.players[s.winner])}`);return}
@@ -1310,6 +1348,54 @@ function caller(s,ended){if(!G)return;const key=G.hist.length+'|'+G.turn.map(t=>
     if(G.mode==='x01'&&p.in&&p.rem<=170&&checkout(p.rem,3,s.o.out))say(`${thrower(s).name}, you require ${p.rem}`);
     else if(s.note)say(s.note)}}
 document.addEventListener('pointerdown',()=>{if(window.speechSynthesis&&!window._su){window._su=1;try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch{}}},{once:true});
+/* ---------- saying scores ---------- */
+// The microphone is only ever on after someone taps the button. It is switched off while the caller speaks (or it would hear the
+// caller's scores), in menus, during the computer's turn, and when the app is not on screen.
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micOn=false,rec=null,recTurn='',micQuiet=0,micNext=0,micFails=0;
+const micMode=()=>SR&&role!=='cam'&&(cfg.mic==='tap'||cfg.mic==='on')?cfg.mic:'';
+function micHush(txt,u){if(!micOn)return;const t=micQuiet=Date.now()+1500+String(txt).length*130;const end=()=>{if(micQuiet===t)micQuiet=Date.now()+350};u.onend=u.onerror=end;micTick()} // some phones never say when speech ends, hence the guess
+const micMay=()=>micOn&&!!micMode()&&!!G&&!document.hidden&&!document.body.classList.contains('menu')&&!botNow()&&Date.now()>micQuiet&&!window.speechSynthesis?.speaking&&
+  !['sheet','psheet','csheet','esheet','pvsheet','tosheet','pinsheet'].some(i=>!$(i).hidden);
+function micDrop(){const r=rec;rec=null;if(r)try{r.abort()}catch{}}
+function micSet(on,why){micOn=!!on&&!!micMode();if(!micOn)micDrop();else{micFails=0;micNext=0}micShow();if(why)toast(why);if(micOn)micTick()}
+function micShow(){const b=$('bMic'),m=micMode();b.hidden=!m||!G;b.className=micOn?'on'+(rec?' hears':''):'';b.setAttribute('aria-pressed',micOn);b.textContent=micOn?(m==='on'?'Listening':'Say it now'):m==='on'?'🎤 Listen':'🎤 Say score'}
+function micTick(){if(!micOn)return;if(rec&&(!micMay()||recTurn!==turnWas))micDrop();else if(!rec&&Date.now()>=micNext&&micMay())micStart();micShow()}
+setInterval(micTick,250);document.addEventListener('visibilitychange',micTick);
+function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;rec=r;recTurn=turnWas;
+  r.onresult=e=>{if(rec!==r||done)return;const q=e.results[e.results.length-1];if(q.isFinal===false)return;done=true;micFails=0;const said=[...q].map(a=>a.transcript);micDrop();micNext=Date.now()+300;
+    if(turnWas!==recTurn)return;const used=heard(said);if(micMode()==='tap'&&micOn&&!(used&&!$('tsheet').hidden))micSet(false)};
+  r.onerror=e=>{if(rec!==r)return;const k=e.error;
+    if(k==='not-allowed'||k==='service-not-allowed')micSet(false,'The microphone is blocked. Allow it for this site in your browser settings, then tap the microphone again.');
+    else if(k==='audio-capture')micSet(false,'No microphone was found, or another app is using it.');
+    else if(k==='language-not-supported')micSet(false,'This browser cannot listen in English.');
+    else if(k==='network'&&++micFails>=3)micSet(false,'Saying scores needs the internet, and it did not answer. Type the score instead.')};
+  r.onend=()=>{if(rec!==r)return;rec=null;
+    if(micMode()==='tap'){if(!done)micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}
+    if(Date.now()-t0<700)micFails++;else if(micFails<3)micFails=0;if(micFails>=6){micSet(false,'The microphone keeps stopping. Tap it to try again.');return}
+    micNext=Date.now()+300*2**Math.min(micFails,4);micShow()};
+  try{r.start()}catch{rec=null;micFails++;micNext=Date.now()+1000}}
+// Acts on what was heard (the best guess first). Returns true if it was used.
+function heard(said){const ask=!$('tsheet').hidden&&!$('tsAsk').hidden;
+  if(ask){for(const x of said){const n=parseCount(x),c=parseSpeech(x)?.cmd,fin=!$('tsUsed').hidden,b=n!=null&&$(fin?'tsUsed':'tsDbl').querySelector(`[data-v="${n}"]`);
+      if(c==='ok'&&!$('tsOk').hidden){tsSave();return true}if(c==='cancel'){$('tsheet').hidden=true;return true}if(b){b.click();if(!fin&&!$('tsheet').hidden)tsSave();return true}}
+    if(said[0])$('tsQ2').textContent=$('tsQ2').textContent.replace(/ \(Heard .*$/,'')+` (Heard "${said[0].slice(0,40)}". Say a number${$('tsOk').hidden?'':', or "save"'}.)`;return false}
+  const can=['x01','countup'].includes(G.mode),o={totals:can,each:!totals()},R=said.map(x=>parseSpeech(x,o)).filter(Boolean),a=R.find(x=>!IMPOSSIBLE.has(x.total))||R[0];
+  if(!a){if(micMode()==='tap'||/\d/.test(said[0]||''))toast(`Heard "${String(said[0]||'').slice(0,40)}". ${can?'Say the total, or each dart.':'Say each dart, such as "treble 20".'}`);return false}
+  if(a.cmd){if(a.cmd==='stop')micSet(false);else if(a.cmd==='undo')undo();else if(a.cmd==='next')tapNext();else return false;return true}
+  if(G.s.over){toast('Game over. Tap Play again.');return false}
+  if(a.total!=null){if(IMPOSSIBLE.has(a.total)){toast(`${a.total} isn't possible with 3 darts.`);return false}
+    if(!totals()&&G.turn.length&&!G.turn[0].tot){toast('Darts are already in for this turn. Say the next dart, or tap Undo.');return false}
+    openType();tsV=String(a.total);tsShow();tsOkKey();return true}
+  const txt=a.darts.map(t=>t.label).join(' ');
+  if(totals()){const s=clone(G.s);if(a.darts.length<3&&!M().play(s,a.darts,false)){toast(`Heard ${txt}. Say all three darts, or the total.`);return false}
+    G.turn=[];for(const t of a.darts){if(G.turn.length&&turnDone())break;addThrow(t)}const who=thrower(G.s).name,was=pv().s;nextTurn();
+    tsLast={tk:turnWas,txt:`${who}: ${txt}${was.cls==='bust'?', bust':''}. Wrong? Say or tap Undo.`};if(!G.s.over)tsShow();return true}
+  if(!G.turn[0]?.tot&&(turnDone()||G.turn.length+a.darts.length>3)){toast(turnDone()?'This turn is complete. Say or tap Next.':`Heard ${txt}, but that is too many darts for this turn.`);return false}
+  sel=null;for(const t of a.darts){if(G.turn.length&&!G.turn[0].tot&&turnDone())break;addThrow(t)}return true}
+$('bMic').onclick=()=>micSet(!micOn);
+$('sMic').value=cfg.mic||'off';$('sMic').onchange=()=>{cfg.mic=$('sMic').value;LS.set('cfg',cfg);micSet(false)};
+if(!SR){$('sMic').value='off';$('sMic').disabled=true;$('micNote').textContent='This browser cannot listen. Chrome on Android can.'}
 /* ---------- computer player + heatmap ---------- */
 let botT=null;
 function botTick(){if(botT||role==='cam'||!G||G.s.over&&!G.next)return;const lvl=botNow();if(!lvl||G.s.over)return;
@@ -1495,7 +1581,7 @@ function netShow(){const t=netText(),ok=ws&&ws.readyState===1&&peerN>0;$('lStat'
   // show only what fits this device's mode
   if(role!=='solo')twoPick=false;
   $('net').hidden=role==='solo';$('link').hidden=role==='solo'&&!twoPick;
-  $('entryL').hidden=role==='cam';
+  $('entryL').hidden=$('micL').hidden=role==='cam';
   $('camSet').hidden=nc||role==='board';$('howto').hidden=nc||role==='board'}
 let cut=false; // only used by the tests, to act out a wifi drop
 function connect(){if(cut)return;const gen=++wsGen;clearTimeout(wsTimer);if(ws){try{ws.close()}catch{}ws=null}peerN=0;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0
+- Say your scores. In Game setup, set "Say your scores" to "Tap the microphone" or "Hands-free", then use the microphone button on the game screen. Say the total ("one hundred and forty"), or the darts ("treble 20, 5, 1"). "Next", "undo" and "no score" work too. In X01 and Count Up you can say totals; other games need each dart.
+- It stops listening while the caller speaks, so it doesn't score what the caller says. It is off until you choose it, and never listens until you tap the button.
+- Your browser does the listening. Chrome may send what it hears to Google to turn it into words, so it usually needs the internet.
+
 ## 1.10.1
 - Fixed: on small phones with 3 or more players, the avatar could cover part of a player's name line.
 

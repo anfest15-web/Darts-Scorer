@@ -216,3 +216,34 @@ test('family PIN: asked once, wrong PIN, not now, and two phones link after it',
   const pair=async role=>{const q=await page({base});await q.waitForSelector('#pinsheet:not([hidden])');await q.fill('#pinIn','482915');await q.press('#pinIn','Enter');await q.waitForSelector('#pinsheet',{state:'hidden'});if(!(await q.isVisible('#devMode')))await q.click('#setup summary');await q.selectOption('#devMode',role);await q.fill('#lRoom','PINROOM');await q.click('#bLink');return q};
   const b=await pair('board'),c=await pair('cam');for(const q of [b,c])await q.waitForFunction(()=>/linked ✓/.test(document.getElementById('net').textContent),null,{timeout:15000});
   for(const q of [p,b,c]){assert.deepEqual(q.errors,[]);await q.context().close()}});
+
+// A pretend microphone: window.hear('60') is what the browser would report. It also acts out the caller's voice.
+const fakeMic=()=>{let live=null;window.micStarts=0;
+  window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){window.micStarts++;live=this}abort(){if(live===this)live=null;setTimeout(()=>this.onend?.(),0)}stop(){this.abort()}};
+  window.micLive=()=>!!live;window.hear=(...t)=>{const r=live;if(!r)return false;live=null;r.onresult({results:[Object.assign(t.map(transcript=>({transcript})),{isFinal:true})]});r.onend?.();return true};
+  window.micFail=k=>{const r=live;live=null;if(k)r.onerror({error:k});r.onend?.()};
+  window.spoken=[];let talk=null;Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],get speaking(){return !!talk},speak(u){if(!u.text)return;window.spoken.push(u.text);talk=u;setTimeout(()=>{talk=null;u.onend?.()},window.talkFor||30)},cancel(){}}})};
+const hear=async(p,...t)=>{await p.waitForFunction(()=>micLive(),null,{timeout:6000});await p.evaluate(t=>hear(...t),t)};
+
+test('saying scores hands-free: totals, darts, undo, questions, and not hearing the caller',{skip},async()=>{
+  const p=await page({init:fakeMic});await p.selectOption('#devMode','solo-nocam');assert.equal(await p.inputValue('#sMic'),'off');await p.selectOption('#sEntry','total');await p.selectOption('#sMic','on');await guests(p,['*Ann','*Bo']);
+  await p.selectOption('#oStart','201');await p.click('#bNew');await p.waitForTimeout(500);assert.equal(await p.evaluate(()=>micStarts),0,'never on until tapped');
+  await p.click('#bMic');await shot(p,'voice-on');await hear(p,'what time is it');assert.equal((await G(p)).cur,0,'chatter is ignored');
+  await p.evaluate(()=>window.talkFor=1200);await hear(p,'60');assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[1,[141,201]]);
+  await p.waitForTimeout(500);assert.ok(!(await p.evaluate(()=>micLive())),'off while the caller speaks');await p.waitForFunction(()=>micLive());await p.evaluate(()=>window.talkFor=30);
+  await hear(p,'179','119');assert.deepEqual((await G(p)).rem,[141,82],'the next guess is used when the first is impossible');
+  await hear(p,'undo');assert.equal((await G(p)).cur,1);await hear(p,'treble 20 20 5');assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[0,[141,116]]);
+  await hear(p,'101');if(await p.isVisible('#tsAsk'))await hear(p,'none');assert.deepEqual((await G(p)).rem,[40,116]);
+  await hear(p,'26');await hear(p,'0');assert.ok(await p.isVisible('#tsAsk'));await hear(p,'banana');assert.match(await p.textContent('#tsQ2'),/Heard "banana"/);await hear(p,'too');assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[1,[40,90]]);
+  await hear(p,'50');if(await p.isVisible('#tsAsk'))await hear(p,'none');await hear(p,'40');await hear(p,'one');await hear(p,'save');assert.ok((await G(p)).over);assert.match(await p.textContent('#banner'),/Ann wins/);
+  await p.click('#bMenu');await p.waitForTimeout(400);assert.ok(!(await p.evaluate(()=>micLive())),'off in the menu');assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('saying scores with a tap: one go each, Cricket darts, and a blocked microphone',{skip},async()=>{
+  const p=await page({init:fakeMic});await p.selectOption('#devMode','solo-nocam');await p.selectOption('#sMic','tap');await p.selectOption('#gMode','cricket');await p.click('#bNew');
+  await p.click('#bMic');await shot(p,'voice-tap');await hear(p,'treble 20, 19');assert.deepEqual((await G(p)).turn,['T20','19']);await p.waitForTimeout(500);assert.ok(!(await p.evaluate(()=>micLive())),'one go');
+  await p.click('#bMic');await hear(p,'60');assert.match(await p.textContent('#toast'),/Heard "60"/);await p.click('#bMic');await hear(p,'5 5');assert.match(await p.textContent('#toast'),/too many/);
+  await p.click('#bMic');await p.waitForFunction(()=>micLive());await p.evaluate(()=>micFail());assert.match(await p.textContent('#toast'),/didn't hear/);
+  await p.click('#bMic');await p.waitForFunction(()=>micLive());await p.evaluate(()=>micFail('not-allowed'));assert.match(await p.textContent('#toast'),/blocked/);assert.equal(await p.getAttribute('#bMic','aria-pressed'),'false');
+  await p.click('#bMenu');await p.selectOption('#gMode','x01');await p.click('#bNew');await p.click('#bMic');await hear(p,'one hundred and forty');assert.match(await p.textContent('#turn'),/Typed: 140/);
+  for(const size of [{width:360,height:740},{width:844,height:390}]){await p.setViewportSize(size);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('#bNext').getBoundingClientRect().bottom<=innerHeight),'fits')}
+  assert.deepEqual(p.errors,[]);await p.context().close()});
