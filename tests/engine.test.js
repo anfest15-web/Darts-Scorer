@@ -223,3 +223,39 @@ test('voice: totals, darts and commands from what the phone heard',()=>{
   const no={totals:false,each:true};assert.equal(T('60',no),null);assert.equal(T('treble 19 19',no),'T19 19');assert.equal(T('fifty',no),'Bull');assert.equal(T('no score',no),null);
   for(const[k,v]of [['two',2],['to',2],['none',0],['just one dart',1],['3',3],['seven',null],['save',null]])assert.equal(parseCount(k),v,k);
   for(let n=0;n<=180;n++)assert.equal(T(String(n)),n)});
+
+test('Gotcha: send people back to 0, go over, finish exactly',()=>{
+  const g=G('gotcha',{goal:101},['A','B','C']);turn(g,['20','20']);turn(g,['20']);let r=turn(g,['20','20']);assert.deepEqual(g.s.players.map(p=>p.pts),[0,0,40],'each dart counts: 20 hits B, 40 hits A');assert.match(r.msg,/Gotcha! B and A go back to 0/);
+  turn(g,['T20']);turn(g,['Miss']);r=turn(g,['T20','1']);assert.ok(g.s.over);assert.equal(g.s.winner,2);
+  const h=G('gotcha',{goal:101},['A','B']);turn(h,['T20']);turn(h,['5']);r=turn(h,['20','T20']);assert(r.e);assert.equal(h.s.players[0].pts,60);assert.match(r.msg,/Too many/);turn(h,['5']);
+  assert.match(MODES.gotcha.hint(h.s,3),/^Aim: T7 20|to win$/);r=turn(h,['T7','20']);assert.ok(h.s.over);assert.equal(h.s.winner,0)});
+
+test('Bermuda: 13 targets from 0, and halving',()=>{
+  const g=G('bermuda',{},['A']);turn(g,['12','T12','5']);assert.equal(g.s.players[0].pts,48);turn(g,['12']);assert.equal(g.s.players[0].pts,24);turn(g,['14']);turn(g,['D20','20']);assert.equal(g.s.players[0].pts,78);
+  for(const d of ['15','16','17','T5','18','19','20'])turn(g,[d]);assert.equal(g.s.players[0].pts,198);turn(g,['25']);assert.equal(g.s.players[0].pts,223);turn(g,['25']);assert.equal(g.s.players[0].pts,111,'only the middle counts at the end');assert.ok(g.s.over)});
+
+test('Hammer Cricket: later darts count more, the hammer, last round and a tie-break',()=>{
+  const g=G('hammer',{},['A','B']);assert.deepEqual(g.s.tg.slice(0,6),[15,16,17,18,19,20]);assert.ok(g.s.tg.slice(6).every(n=>n>=12&&n<=20||n===25));g.s.tg=[15,16,17,18,19,20,12,25,20];
+  turn(g,['15','15','T15']);assert.equal(g.s.players[0].pts,15+30+135);let r=turn(g,['1','1','1']);assert.equal(g.s.players[1].pts,-45);assert.match(r.msg,/hammer falls/);
+  g.s.round=8;g.s.cur=0;g.s.players[0].pts=0;g.s.players[1].pts=0;turn(g,['Miss','25','25']);assert.equal(g.s.players[0].pts,75+125);turn(g,['Miss','25','25']);assert.ok(!g.s.over);assert.equal(g.s.round,9);
+  turn(g,['20']);turn(g,['20','20']);assert.ok(g.s.over);assert.equal(g.s.winner,1)});
+
+test('every party game can be played to the end by computers, alone or not, and fixed afterwards',()=>{
+  for(const mode of ['gotcha','bermuda','hammer'])for(const n of mode==='gotcha'?[2,4]:[1,3])for(let k=0;k<6;k++){const o={goal:101},g={mode,o,hist:[],turn:[],s:MODES[mode].init(o,[...Array(n)].map((_,i)=>'P'+i))};let c=0;
+    while(!g.s.over&&c++<600){const d=[];for(let e=false;d.length<3&&!e;){const s=clone(g.s);MODES[mode].play(s,d,false);const[a,b]=botAim(mode,s,3-d.length);d.push(botThrow(7.5,a,b));e=MODES[mode].play(clone(g.s),d,false)}
+      const s=clone(g.s);s.msg='';MODES[mode].play(s,d,true);g.hist.push({s:g.s,turn:d});if(!s.over)MODES[mode].advance(s);g.s=s;MODES[mode].card(s,0)}
+    assert.ok(g.s.over,mode);assert.ok(g.s.winner>=0);const end=JSON.stringify(g.s.players);replayTurns(g,0,g.hist[0].turn);assert.equal(JSON.stringify(g.s.players),end,'replaying changes nothing')}});
+
+const xg=(i,p,o={})=>({id:'g'+i,date:`2026-12-${String(i).padStart(2,'0')}T10:00:00Z`,mode:'x01',title:'501 · double out',done:true,players:[{pid:'me',name:'Me',won:true,pts:501,darts:30,...p},{pid:null,name:'X',won:!(p.won??true),bot:0,...o}]});
+test('trophies come from saved games, once each, with the right date',()=>{
+  const L=[xg(1,{t100:1,hco:40,best:30}),xg(2,{t180:1,darts:18,best:18,hco:170}),xg(3,{won:false,darts:60}),xg(4,{},{bot:8})],t=trophies(L,'me');
+  assert.equal(t.got.win1,L[0].date);assert.equal(t.got.ton,L[0].date);assert.equal(t.got.t180,L[1].date);assert.equal(t.got.t140,L[1].date,'a 180 is also a 140');assert.equal(t.got.co170,L[1].date);assert.equal(t.got.leg21,L[1].date);assert.equal(t.got.bot,L[3].date);
+  for(const k of ['row3','win10','leg9','self','t180x10'])assert.ok(!(k in t.got),k);assert.equal(t.bestAvg.avg.toFixed(1),'83.5');
+  assert.deepEqual(newTrophies(L.slice(0,1),L[1],'me').map(x=>x.id).sort(),['avg60','avg80','co100','co170','co50','leg21','t140','t180']);assert.deepEqual(newTrophies(L,L[1],'me').map(x=>x.id).includes('t180'),true);
+  assert.deepEqual(trophies([{...L[1],deleted:true}],'me').got,{});const solo={...L[1],players:[L[1].players[0]]};assert.ok(!('win1' in trophies([solo],'me').got),'playing alone is not a win');
+  assert.ok('self' in trophies([xg(5,{},{bot:4.2,form:'me'})],'me').got);const team=xg(6,{team:0});team.players[1].team=0;assert.ok(!('win1' in trophies([team],'me').got));
+  assert.ok(!('leg30' in trophies([{...L[0],title:'301 · double out'}],'me').got));assert.equal(new Set(TROPHIES.map(x=>x.id)).size,TROPHIES.length)});
+
+test('your own recent form: last 10 X01 games, and a computer that plays like it',()=>{
+  assert.equal(recentForm([xg(1,{}),xg(2,{})],'me'),null);const L=[...Array(12)].map((_,i)=>xg(i+1,i<2?{pts:501,darts:9}:{pts:450,darts:30})),f=recentForm(L,'me');assert.equal(f.avg,45);assert.equal(f.games,10);assert.ok(Math.abs(f.level-5)<.11);
+  assert.equal(levelFor(2),.1);assert.equal(levelFor(200),12);assert.equal(botLv(5.44),5.4);assert.equal(botLv('x'),0);assert.equal(botLv(99),12)});

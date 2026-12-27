@@ -248,3 +248,27 @@ test('saying scores with a tap: one go each, Cricket darts, and a blocked microp
   await p.waitForFunction(()=>!document.getElementById('toast').textContent);
   for(const size of [{width:360,height:740},{width:844,height:390}]){await p.setViewportSize(size);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('#bNext').getBoundingClientRect().bottom<=innerHeight),'fits')}
   assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('trophies: shown when the game ends and on the player page; undo takes them back',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['Trudy','*Bo']);await p.selectOption('#oStart','201');await p.click('#bNew');
+  await typeScore(p,140);await next(p);await typeScore(p,5);await next(p);assert.ok(!(await p.isVisible('#won')));await typeScore(p,61);await next(p);
+  assert.match(await p.textContent('#won'),/First win.*First ton.*Big hitter.*Tidy finish/);await shot(p,'trophy-won');await p.click('#bUndo');assert.ok(!(await p.isVisible('#won')));await typeScore(p,61);await next(p);
+  await p.click('#bMenu');await p.click('#profiles summary');await p.waitForTimeout(300);assert.match(await p.textContent('.plist button:has-text("Trudy")'),/🏆 4/);await p.click('.plist button:has-text("Trudy")');
+  assert.equal(await p.locator('#tro>div:not(.no)').count(),4);await p.locator('#tro').scrollIntoViewIfNeeded();await shot(p,'trophies');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('play against your own recent form, keep it in a rematch, and beat it',{skip},async()=>{
+  const p=await page(),g=i=>({id:'gFORM00'+i,date:`2026-12-1${i}T10:00:00Z`,mode:'x01',title:'501 · double out',done:true,upd:1,turns:[],players:[{pid:'pFay0001',name:'Fay',won:true,pts:501,darts:36}]});
+  await p.request.post(T.base+'api/sync',{data:{players:[{id:'pFay0001',name:'Fay',created:'2026-12-17',upd:1}],games:[g(1),g(2),g(3)]}});await p.reload();await p.waitForTimeout(500);if(await p.isVisible('#bMenu'))await p.click('#bMenu');
+  await p.selectOption('#devMode','solo-nocam');if(!(await p.isVisible('#pBot'))){await p.click('#bMenu')}while(await p.locator('#pSel button').count())await p.click('#pSel button >> nth=0');await p.click('#pAll button:has-text("Fay")');
+  assert.match(await p.textContent('#pBotL'),/Fay's recent form \(about 42 average\)/);await p.selectOption('#pBotL','f:pFay0001');await p.click('#pBot');await p.click('#pBot');await shot(p,'form-pick');await p.selectOption('#oStart','custom');await p.fill('#oCustom','40');await p.click('#bNew');
+  assert.deepEqual((await G(p)).names,['Fay',"Fay's form"]);assert.ok(await p.evaluate(()=>__dbg.G.bots[1]>4&&__dbg.G.bots[1]<5));await typeScore(p,40);await next(p);assert.match(await p.textContent('#won'),/Better than yourself/);
+  await p.waitForTimeout(400);const s=(await (await p.request.get(T.base+'api/data')).json()).games.find(x=>x.players.some(q=>q.form));assert.equal(s.players[1].form,'pFay0001');assert.ok(s.players[1].bot%1,'a level between two');
+  await next(p);assert.equal(await p.evaluate(()=>__dbg.G.form["Fay's form"]),'pFay0001');await p.click('#bMenu');await p.click('#bPlayers');await p.click('#psDone');assert.ok(await p.evaluate(()=>!!__dbg.G.form));
+  await p.click('#profiles summary');await p.click('.plist button:has-text("Fay")');assert.match(await p.textContent('#selfRec'),/won 1 of 1/);assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('Gotcha, Bermuda and Hammer Cricket on every screen, and they fit',{skip},async()=>{
+  for(const size of [{width:360,height:740},{width:844,height:390},{width:1280,height:800}]){const p=await page({size});await p.selectOption('#devMode','solo-nocam');await p.selectOption('#gMode','gotcha');await guests(p,['*Al']);await p.click('#bNew');assert.match(await p.textContent('#toast'),/at least 2/);
+    await guests(p,['*Al','*Bo','*Cy']);assert.ok(await p.isVisible('#oGoal'));
+    for(const m of ['gotcha','bermuda','hammer']){await p.selectOption('#gMode',m);await p.click('#bNew');await p.evaluate(()=>__dbg.throw(20,1));await shot(p,`${m}-${size.width}`);
+      const o=await p.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth+1,document.querySelector('#bNext').getBoundingClientRect().bottom<=innerHeight]);assert.deepEqual(o,[true,true],m+size.width);await next(p);assert.equal((await G(p)).cur,1);await p.click('#bMenu')}
+    assert.deepEqual(p.errors,[]);await p.context().close()}});

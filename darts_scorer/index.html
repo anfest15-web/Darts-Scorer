@@ -54,6 +54,8 @@ h3 .av{width:44px;height:44px;font-size:22px}h3 .av.em{font-size:30px}
 .cr{width:100%;border-collapse:collapse;text-align:center;font:700 22px "Barlow Condensed",sans-serif}.cr th,.cr td{border-bottom:1px solid var(--line);padding:2px 4px}
 .cr th:first-child{text-align:start;color:var(--mute)}#stats{border:0;padding:0;margin-top:10px;background:none}.scroll{overflow-x:auto}.st{font-size:19px}.st th:first-child{font:600 14px Barlow;white-space:nowrap}.st td{white-space:nowrap}.st tr:first-child th{font-size:18px}.cr .cur{color:var(--red)}.cr .pts td{font-size:30px}
 #banner{font:700 22px "Barlow Condensed",sans-serif;margin-top:8px;min-height:0}
+#won{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px}#won span{background:#ffd21f;color:#111;border-radius:999px;padding:3px 12px;font-weight:600}
+.tro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.tro div{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;align-content:center}.tro i{font:28px/1 system-ui;grid-row:span 2}.tro b{line-height:1.15}.tro small{color:var(--mute);line-height:1.25}.tro .no{border-style:dashed}.tro .no i{filter:grayscale(1);opacity:.35}.tro .no b{color:var(--mute)}
 #banner.bust{color:var(--red)}#banner.win{color:var(--green)}
 #turn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;margin-top:10px;align-items:stretch}
 .chip{font:700 28px "Barlow Condensed",sans-serif;min-height:60px}
@@ -224,14 +226,14 @@ ol{padding-left:20px}li{margin:4px 0}
   <label class="f" id="devL"><b>This phone or tablet is</b><select id="devMode"><option value="solo-cam">One phone: camera and scores</option><option value="solo-nocam">No camera: I'll enter scores by hand</option><option value="board">Two phones: the scoreboard</option><option value="cam">Two phones: the camera on the stand</option></select></label>
   <label class="f" id="entryL">When you enter scores by hand<select id="sEntry"><option value="dart">Enter each dart</option><option value="total">Type one 3-dart total, then move on by itself</option></select><small class="mute" id="entryNote">For X01 and Count Up. Other games need each dart.</small></label>
   <label class="f" id="micL">Say your scores<select id="sMic"><option value="off">Off</option><option value="tap">Tap the microphone, then say it</option><option value="on">Hands-free: keep listening during the game</option></select><small class="mute" id="micNote">Say "one hundred and forty", or the darts, such as "treble 20, 5, 1". You can also say "next", "undo" or "no score". While it listens, your browser may send what it hears to its maker (Google, for Chrome) to turn it into words.</small></label>
-  <label class="f">Game<select id="gMode"><option value="x01">X01 (101, 201, 301, 501, 701, 1001, custom)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><option value="killer">Killer</option><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
+  <label class="f">Game<select id="gMode"><option value="x01">X01 (101, 201, 301, 501, 701, 1001, custom)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><optgroup label="Party games"><option value="killer">Killer</option><option value="gotcha">Gotcha</option><option value="bermuda">Bermuda</option><option value="hammer">Hammer Cricket</option></optgroup><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
   <div id="picker"><div class="f"><span>Players in this game, in throwing order <small class="mute">(tap to take out)</small></span><div id="pSel" class="chips"></div></div>
   <div class="f"><span>Tap a saved player to add them</span><div id="pAll" class="chips"></div></div>
   <label class="f">New player's name<input id="pNew" placeholder="e.g. Andrew" maxlength="40" autocomplete="off"></label>
   <div class="row"><button id="pAdd">Save as a player</button><button id="pGuest">Add as guest (not saved)</button></div>
-  <label class="f">Computer opponent<select id="pBotL"></select></label>
+  <label class="f">Computer opponent<select id="pBotL"></select><small class="mute" id="pFormN">Once a saved player has 3 games of X01, they can also play against their own recent form.</small></label>
   <div class="row"><button id="pBot">Add computer</button></div></div>
-  <label class="ck" data-m="x01 cricket atc shanghai halveit countup"><input type="checkbox" id="oTeam"> Teams: two sides, each sharing one score</label>
+  <label class="ck" data-m="x01 cricket atc shanghai halveit countup bermuda hammer gotcha"><input type="checkbox" id="oTeam"> Teams: two sides, each sharing one score</label>
   <div id="teamBox" class="row" style="align-items:center" hidden><b id="teamTxt" style="flex:1"></b><button id="bMix">Mix up the teams</button></div>
   <div data-m="x01" class="grid2">
     <label class="f">Start score<select id="oStart"><option>101</option><option>201</option><option>301</option><option selected>501</option><option>701</option><option>1001</option><option value="custom">Custom</option></select></label>
@@ -247,6 +249,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <label class="ck" data-m="atc"><input type="checkbox" id="oSkip"> Doubles and trebles skip ahead 2 or 3</label>
   <label class="f" data-m="shanghai">Rounds<select id="oRounds"><option value="7">1 to 7</option><option value="20">1 to 20</option></select></label>
   <label class="f" data-m="practice">Drill<select id="oDrill"><option value="doubles">Doubles: D1 to bull</option><option value="singles">Singles: 1 to bull</option><option value="score">Scoring: 10 turns</option></select></label>
+  <label class="f" data-m="gotcha">Count up to<select id="oGoal"><option>101</option><option>201</option><option selected>301</option><option>501</option></select></label>
   <label class="f" data-m="killer">Lives<select id="oLives"><option>3</option><option>5</option></select></label>
   <div class="row"><button id="bNew" class="primary">Start new game</button><button id="bBull">Bull-off first, then start</button><button id="bTour">Tournament</button></div>
 </details>
@@ -269,7 +272,7 @@ ol{padding-left:20px}li{margin:4px 0}
   <div id="gbar"><button id="bType">Type score</button><button id="bMic" hidden aria-pressed="false">🎤 Say score</button><button id="bMenu">☰ Menu</button></div>
   <p id="gTitle"></p>
   <div id="players"></div>
-  <div id="banner" role="status"></div>
+  <div id="banner" role="status"></div><p id="won" role="status" hidden></p>
   <div id="turn"></div>
   <p id="co"></p>
   <p id="toast" role="status"></p>
@@ -682,8 +685,12 @@ const coText=(rem,left,out)=>{const c=checkout(rem,left,out);return c?'Checkout:
 // ---------- computer opponent ----------
 function aimPoint(n,m){if(n===25)return m===2?[0,0]:[0,11];const i=SEG.indexOf(n);if(i<0)return[0,0];const a=(90-18*i)*Math.PI/180,r=m===3?103:m===2?166:135;return[r*Math.cos(a),r*Math.sin(a)]}
 function gauss(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())}
-const BOT_SIGMA=[0,47,30,25,20.3,18,15.6,13.3,11.8,10.3,8.9,7,5.6],BOT_AVG=[0,20,27,33,39,45,52,60,68,76,85,95,105];
-function botThrow(level,n,m){const[x,y]=aimPoint(n,m),sg=BOT_SIGMA[level]||25,px=x+gauss()*sg,py=y+gauss()*sg;return{...scoreAt(px,py),x:+px.toFixed(1),y:+py.toFixed(1)}}
+// Levels can fall between two whole numbers (when playing someone's own form). Level 0 means "not a computer", so the weakest is 0.1.
+const BOT_SIGMA=[75,47,30,25,20.3,18,15.6,13.3,11.8,10.3,8.9,7,5.6],BOT_AVG=[9,20,27,33,39,45,52,60,68,76,85,95,105];
+const botLv=v=>Math.round(Math.max(0,Math.min(12,+v||0))*10)/10;
+const between=(A,l)=>{const i=Math.min(11,Math.floor(l));return A[i]+(A[i+1]-A[i])*(l-i)};
+function levelFor(avg){for(let l=.1;l<12;l=+(l+.1).toFixed(1))if(between(BOT_AVG,l)>=avg)return l;return 12}
+function botThrow(level,n,m){const[x,y]=aimPoint(n,m),sg=between(BOT_SIGMA,botLv(level)),px=x+gauss()*sg,py=y+gauss()*sg;return{...scoreAt(px,py),x:+px.toFixed(1),y:+py.toFixed(1)}}
 function parseAim(h){if(!h)return null;if(/any double/i.test(h))return[20,2];if(/any treble/i.test(h))return[20,3];
   const m=String(h).match(/(?:Aim|Checkout):\s*(T|D)?(\d+|Bull)/);if(!m)return null;if(m[2]==='Bull')return[25,2];const n=+m[2];return n===25?[25,1]:[n,m[1]==='T'?3:m[1]==='D'?2:1]}
 function botAim(mode,s,left){const p=s.players[s.cur];
@@ -746,7 +753,7 @@ function roundAdvance(s,score,low){s.cur=(s.cur+1)%s.players.length;if(s.cur===0
 const RTARGET=r=>r>20?25:r;
 const tName=(n,m)=>m===2?(n===25?'Bull':'D'+n):n===25?'Bull':String(n);
 // ---------- teams: each side is one "player" with one score, and its members take turns to throw ----------
-const TEAM_MODES=['x01','cricket','atc','shanghai','halveit','countup'],TEAM_STAT=['pts','darts','datt','dhit','t100','t140','t180','lw'];
+const TEAM_MODES=['x01','cricket','atc','shanghai','halveit','countup','bermuda','hammer','gotcha'],TEAM_STAT=['pts','darts','datt','dhit','t100','t140','t180','lw'];
 const winWord=p=>p?.mem?'win':'wins';
 // who: everyone in throwing order (side one, side two, side one, ...). Returns the names of the two sides.
 const teamNames=who=>[0,1].map(k=>who.filter((_,i)=>i%2===k).map(p=>p.name).join(' & '));
@@ -758,7 +765,7 @@ function teamTurn(was,now){const k=was.cur,a=was.players[k],b=now.players[k];if(
   for(const f of TEAM_STAT)if(b[f]!=null)m[f]=(m[f]||0)+b[f]-(a[f]||0);if((b.lw||0)>(a.lw||0))m.hco=Math.max(m.hco,a.rem);
   b.ti=a.ti+1}
 // ---------- tournaments ----------
-const TOUR_MODES=['x01','cricket','atc','shanghai','killer','halveit','countup'];
+const TOUR_MODES=['x01','cricket','atc','shanghai','killer','halveit','countup','bermuda','hammer','gotcha'];
 // kind: 'ko' knockout, 'rr' everyone plays everyone. Players are drawn at random.
 function tourMake(kind,players,rand=Math.random){const n=players.length,o=players.map((_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(rand()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
   const T={kind,players,matches:[],log:[]};
@@ -785,6 +792,16 @@ function tourTable(T){const R=T.players.map((p,i)=>({i,name:p.name,p:0,w:0,l:0,l
     g.forEach((q,k)=>{q.place=k&&tie(g[k-1],q)?g[k-1].place:i+k+1;q.avg=avg(q)});out=out.concat(g);i=j}
   return out}
 const tourRound=(T,r)=>{if(T.kind==='rr')return`Round ${r+1}`;const n=Math.max(...T.matches.map(m=>m.r))-r;return n===0?'Final':n===1?'Semi-finals':n===2?'Quarter-finals':`Round ${r+1}`};
+// Halve-It and Bermuda: a target each round, and a blank turn halves the total
+function halver(name,from,T,title){return{name,T,title:()=>title,
+  init:(o,names)=>({players:names.map(n=>({name:n,pts:from})),cur:0,round:1,rounds:T.length,o}),
+  hits(t,g){return g==='any double'?t.m===2:g==='any treble'?t.m===3:g==='Bull'||g==='25 or bull'?t.n===25:g.startsWith('Bull')?t.n===25&&t.m===2:t.n===+g},
+  play(s,d,fin){const p=s.players[s.cur],g=T[s.round-1];if(d.length<3&&!fin)return false;
+    const h=d.filter(t=>this.hits(t,g));if(h.length)p.pts+=h.reduce((a,t)=>a+t.v,0);else{s.msg=p.pts?'Halved!':'Missed!';p.pts=Math.floor(p.pts/2);s.cls='bust'}return true},
+  advance(s){roundAdvance(s,p=>p.pts)},
+  card:(s,i)=>({big:s.players[i].pts,sub:`round ${Math.min(s.round,T.length)}/${T.length}: ${T[Math.min(s.round,T.length)-1]}`}),
+  hint:s=>{const g=T[s.round-1];return g?`Aim: ${g}`:''}}}
+const PAIR=['killer','gotcha']; // games that need somebody to play against
 const MODES={
  x01:{name:'X01',
   title:o=>`${o.start}${o.hc&&Object.keys(o.hc).length?' (handicaps)':''} · ${o.din?'double in · ':''}${o.out} out · first to ${o.legs} leg${o.legs>1?'s':''}${o.sets>1?`, ${o.sets} sets`:''}`,
@@ -923,15 +940,34 @@ const MODES={
   advance(s){roundAdvance(s,p=>p.pts)},
   card:(s,i)=>{const p=s.players[i];return{big:p.pts,sub:`turn ${Math.min(s.round,8)}/8 · avg ${p.darts?(p.pts/p.darts*3).toFixed(1):'–'}`}},
   hint:()=>'Aim: T20'},
- halveit:{name:'Halve-It',T:['15','16','any double','17','18','any treble','19','20','Bull'],
-  title:()=>'Halve-It: start on 40. Each round has a target; hit it to add the score, miss it with all three darts and your total is halved.',
-  init:(o,names)=>({players:names.map(n=>({name:n,pts:40})),cur:0,round:1,rounds:9,o}),
-  hits(t,g){return g==='any double'?t.m===2:g==='any treble'?t.m===3:g==='Bull'?t.n===25:t.n===+g},
-  play(s,d,fin){const p=s.players[s.cur],g=MODES.halveit.T[s.round-1];if(d.length<3&&!fin)return false;
-    const h=d.filter(t=>MODES.halveit.hits(t,g));if(h.length)p.pts+=h.reduce((a,t)=>a+t.v,0);else{p.pts=Math.floor(p.pts/2);s.msg='Halved!';s.cls='bust'}return true},
-  advance(s){roundAdvance(s,p=>p.pts)},
-  card:(s,i)=>({big:s.players[i].pts,sub:`round ${Math.min(s.round,9)}/9: ${MODES.halveit.T[Math.min(s.round,9)-1]}`}),
-  hint:s=>{const g=MODES.halveit.T[s.round-1];return g?`Aim: ${g}`:''}},
+ halveit:halver('Halve-It',40,['15','16','any double','17','18','any treble','19','20','Bull'],'Halve-It: start on 40. Each round has a target; hit it to add the score, miss it with all three darts and your total is halved.'),
+ bermuda:halver('Bermuda',0,['12','13','14','any double','15','16','17','any treble','18','19','20','25 or bull','Bull (the middle only)'],'Bermuda: 13 rounds, from 12 up to the bull. Hits on the target score; miss it with all three darts and your total is halved. Highest total wins.'),
+ hammer:{name:'Hammer Cricket',
+  title:()=>'Hammer Cricket: 15 to 20 and two surprise targets. The 2nd dart counts double and the 3rd counts triple (triple and five times in the last round). Miss with all three and you lose a treble of the number.',
+  init(o,names){const wild=()=>{const n=12+(Math.random()*10|0);return n>20?25:n};return{players:names.map(n=>({name:n,pts:0,mk:0})),cur:0,round:1,rounds:8,tg:[15,16,17,18,19,20,wild(),wild(),wild()],o}}, // the ninth is only for a tie
+  x:s=>s.round===8?[1,3,5]:[1,2,3],
+  play(s,d,fin){const p=s.players[s.cur],n=s.tg[s.round-1],X=MODES.hammer.x(s);let hit=0;d.slice(0,3).forEach((t,i)=>{if(t.n===n){hit++;p.pts+=t.v*X[i];p.mk+=t.m}});
+    if(!hit&&(fin||d.length>=3)){p.pts-=3*n;s.msg=`The hammer falls! ${-3*n}`;s.cls='bust'}return d.length>=3},
+  advance(s){const inn=p=>s.round<=8||p.tie;for(let i=s.cur+1;i<s.players.length;i++)if(inn(s.players[i])){s.cur=i;return}
+    const top=Math.max(...s.players.filter(inn).map(p=>p.pts)),tied=s.players.filter(p=>inn(p)&&p.pts===top);
+    if(s.round<8){s.round++;s.cur=0;return}
+    if(s.round===8&&tied.length>1){tied.forEach(p=>p.tie=true);s.round=9;s.rounds=9;s.cur=s.players.indexOf(tied[0]);s.note='A tie! One more round to settle it.';return}
+    s.over=true;s.winner=s.players.indexOf(tied.reduce((a,p)=>p.mk>a.mk?p:a))},
+  card:(s,i)=>{const p=s.players[i],r=Math.min(s.round,s.rounds),n=s.tg[r-1];return{big:p.pts,sub:s.round>8?(p.tie?'tie-break: ':'')+(p.tie?tName(n,2).replace('D',''):''):`round ${r}/8: ${tName(n,1)}`,dead:s.round>8&&!p.tie&&!s.over}},
+  hint(s,left){const n=s.tg[s.round-1],k=MODES.hammer.x(s)[3-left];return n?`Aim: ${n===25?'Bull':'T'+n}${k>1?`, counts ×${k}`:''}`:''}},
+ gotcha:{name:'Gotcha',
+  title:o=>`Gotcha: count up to exactly ${o.goal||301}. Land on someone's score and they go back to 0. Go over and your turn doesn't count.`,
+  init:(o,names)=>({players:names.map(n=>({name:n,pts:0})),cur:0,o}),
+  play(s,d){const me=s.players[s.cur],goal=s.o.goal||301,was=me.pts,hit=[];
+    for(const t of d){if(me.pts+t.v>goal){me.pts=was;s.msg='Too many! Back to '+was+'.';s.cls='bust';return true}
+      me.pts+=t.v;if(me.pts===goal){s.over=true;s.winner=s.cur;return true}
+      if(t.v)for(const q of s.players)if(q!==me&&q.pts>0&&q.pts===me.pts){q.pts=0;hit.push(q.name)}}
+    if(hit.length){s.msg=`Gotcha! ${hit.join(' and ')} ${hit.length>1||s.players.find(q=>q.name===hit[0])?.mem?'go':'goes'} back to 0.`;s.cls='win'}
+    return false},
+  advance(s){s.cur=(s.cur+1)%s.players.length},
+  card:(s,i)=>{const p=s.players[i];return{big:p.pts,sub:`${(s.o.goal||301)-p.pts} to go`}},
+  hint(s,left){const me=s.players[s.cur],need=(s.o.goal||301)-me.pts,out=need<=60*left&&checkout(need,left,'straight');if(out)return'Aim: '+out.map(t=>t.label).join(' ')+' to win';
+    const q=s.players.filter(q=>q!==me&&q.pts>me.pts&&checkout(q.pts-me.pts,1,'straight')).sort((a,b)=>b.pts-a.pts)[0];return q?`Aim: ${checkout(q.pts-me.pts,1,'straight')[0].label} to reset ${q.name}`:'Aim: T20'}},
  jdc:{name:'JDC Challenge',
   title:()=>'JDC Challenge: Shanghai on 10 to 15, then one dart at each double from D1 to bull (50 a hit), then Shanghai on 15 to 20. Shanghai bonus 100.',
   init:(o,names)=>({players:names.map(n=>({name:n,pts:0})),cur:0,round:1,rounds:19,o}),
@@ -959,6 +995,33 @@ function cdrill(name,title,attempts,visits,target,score){return{name,title:()=>t
     const i=nextIdx(s,q=>!q.done);if(i<0){s.over=true;s.winner=best(s,q=>q.pts)}else s.cur=i},
   card:(s,i)=>{const p=s.players[i];return{big:p.done?p.pts+' pts':p.rem,sub:p.done?`${p.succ}/${attempts} checked out`:`target ${p.tgt} · ${visits*3-p.used} darts left · ${p.att+1}/${attempts} · ${p.pts} pts`}},
   hint(s,left){const p=s.players[s.cur];return coText(p.rem,Math.min(left,visits*3-p.used),'double')}}}
+// ---------- trophies: worked out from the saved games, so old games count and a deleted game takes its trophies with it ----------
+// t(c): c holds the player's running totals up to and including this game
+const TROPHIES=[
+  ['win1','🥇','First win','Win a game against someone',c=>c.wins>=1],['win10','🏅','Ten wins','Win 10 games',c=>c.wins>=10],['win50','🏆','Fifty wins','Win 50 games',c=>c.wins>=50],
+  ['row3','🔥','On a roll','Win 3 games in a row',c=>c.row>=3],['kinds5','🎪','All-rounder','Win 5 different kinds of game',c=>c.kinds.size>=5],
+  ['ton','💯','First ton','Score 100 or more in a turn',c=>c.tons>=1],['t140','💪','Big hitter','Score 140 or more in a turn',c=>c.t140>=1],['t180','🎯','One hundred and eighty','Score a 180',c=>c.t180>=1],['t180x10','🌟','Ten 180s','Score ten 180s',c=>c.t180>=10],
+  ['co50','✅','Tidy finish','Check out 50 or more',c=>c.hco>=50],['co100','🎩','Ton out','Check out 100 or more',c=>c.hco>=100],['co170','🐟','The big fish','Check out 170',c=>c.hco>=170],
+  ['avg40','📈','Forty average','Average 40 or more in a game of 301 or longer',c=>c.avg>=40],['avg60','🚀','Sixty average','Average 60 or more in a game of 301 or longer',c=>c.avg>=60],['avg80','👑','Eighty average','Average 80 or more in a game of 301 or longer',c=>c.avg>=80],
+  ['leg30','👟','Quick leg','Win a leg of 501 in 30 darts or fewer',c=>c.leg<=30],['leg21','⚡','Lightning leg','Win a leg of 501 in 21 darts or fewer',c=>c.leg<=21],['leg9','🦄','Nine-darter','Win a leg of 501 in 9 darts',c=>c.leg<=9],
+  ['bot','🤖','Beat the machine','Beat the computer at level 6 or higher',c=>c.bot>=6],['self','🪞','Better than yourself',"Beat your own recent form",c=>c.self>=1],
+  ['g25','📅','Regular','Play 25 games',c=>c.games>=25],['g100','🎖️','Part of the furniture','Play 100 games',c=>c.games>=100]].map(([id,icon,name,how,t])=>({id,icon,name,how,t}));
+// Returns {trophy id: date it was won}, and the best game average with its date.
+function trophies(games,pid){const got={},c={games:0,wins:0,row:0,kinds:new Set(),tons:0,t140:0,t180:0,hco:0,avg:0,leg:1e9,bot:0,self:0};let bestAvg=null;
+  for(const g of games.filter(g=>!g.deleted&&g.players.some(p=>p.pid===pid)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)){
+    const me=g.players.find(p=>p.pid===pid),rest=g.players.filter(p=>p!==me&&(me.team==null||p.team!==me.team));
+    if(g.done){c.games++;if(rest.length){if(me.won){c.wins++;c.row++;c.kinds.add(g.mode);if(me.team==null)for(const p of rest){if(p.bot&&!p.form)c.bot=Math.max(c.bot,p.bot);if(p.form===pid)c.self++}}else c.row=0}}
+    if(g.mode==='x01'){c.t180+=me.t180||0;c.t140+=(me.t140||0)+(me.t180||0);c.tons+=(me.t100||0)+(me.t140||0)+(me.t180||0);c.hco=Math.max(c.hco,me.hco||0);
+      const start=parseInt(g.title)||0,plain=!/handicap/.test(g.title||'');if(start===501&&plain&&me.best)c.leg=Math.min(c.leg,me.best);
+      if(g.done&&start>=301&&plain&&me.darts){const a=me.pts/me.darts*3;c.avg=Math.max(c.avg,a);if(!bestAvg||a>bestAvg.avg)bestAvg={avg:a,date:g.date}}}
+    for(const t of TROPHIES)if(!(t.id in got)&&t.t(c))got[t.id]=g.date}
+  return{got,bestAvg}}
+// the trophies one game brought a player
+function newTrophies(games,g,pid){const was=trophies(games.filter(x=>x.id!==g.id),pid).got,now=trophies([...games.filter(x=>x.id!==g.id),g],pid).got;return TROPHIES.filter(t=>t.id in now&&!(t.id in was))}
+// ---------- playing against your own recent form ----------
+// How strong the computer must be to play like this player's last 10 games of X01. null until there are 3 games to go on.
+function recentForm(games,pid){const L=games.filter(g=>!g.deleted&&g.mode==='x01'&&g.players.some(p=>p.pid===pid&&p.darts>=9)).sort((a,b)=>a.date<b.date?1:-1).slice(0,10);if(L.length<3)return null;
+  let pts=0,darts=0;for(const g of L){const p=g.players.find(p=>p.pid===pid);pts+=p.pts||0;darts+=p.darts}const avg=pts/darts*3;return{avg,level:levelFor(avg),games:L.length}}
 // one player's record against each saved opponent, most played first
 function headToHead(games,pid){const R=new Map();for(const g of games){if(g.deleted||!g.done||g.players.some(p=>p.team!=null))continue;const me=g.players.find(p=>p.pid===pid);if(!me)continue;
     for(const o of g.players){if(!o.pid||o.pid===pid)continue;const r=R.get(o.pid)||{pid:o.pid,name:o.name,games:0,won:0,lost:0,pts:0,darts:0,opts:0,odarts:0};r.games++;if(me.won)r.won++;else if(o.won)r.lost++;
@@ -988,7 +1051,7 @@ function turnLog(G){const L=[];let leg=0;
 function gameAddPlayer(G,name,pid,bot){const s=G.s,np=MODES[G.mode].init(G.o,[name]).players[0];
   if(G.mode==='killer'){const used=new Set(s.players.map(p=>p.num)),free=[...Array(20)].map((_,i)=>i+1).filter(n=>!used.has(n));np.num=free[Math.floor(Math.random()*free.length)]||np.num}
   G.pids=s.players.map((_,k)=>G.pids?.[k]||null);G.bots=s.players.map((_,k)=>G.bots?.[k]||0);
-  s.players.push(np);G.pids.push(pid||null);G.bots.push(Math.max(0,Math.min(12,bot|0)));G.hist=[];return true}
+  s.players.push(np);G.pids.push(pid||null);G.bots.push(botLv(bot));G.hist=[];return true}
 function gameRemovePlayer(G,i){const s=G.s,n=s.players.length;if(n<=1||i<0||i>=n)return false;
   G.pids=s.players.map((_,k)=>G.pids?.[k]||null);G.bots=s.players.map((_,k)=>G.bots?.[k]||0);
   if(i===s.cur)G.turn=[];
@@ -1244,26 +1307,29 @@ view.addEventListener('wheel',e=>{if(!calibrating)return;e.preventDefault();zoom
 /* ---------- game ---------- */
 function readOpts(){const sv=$('oStart').value;
   return{start:sv==='custom'?Math.max(2,Math.min(9999,+$('oCustom').value||501)):+sv,legs:Math.max(1,+$('oLegs').value||1),sets:Math.max(1,+$('oSets').value||1),
-    starter:$('oStarter').value,din:$('oDin').checked,out:$('oOut').value,cut:$('oCut').checked,skip:$('oSkip').checked,rounds:+$('oRounds').value,drill:$('oDrill').value,lives:+$('oLives').value,team:$('oTeam').checked&&TEAM_MODES.includes($('gMode').value)}}
+    starter:$('oStarter').value,din:$('oDin').checked,out:$('oOut').value,cut:$('oCut').checked,skip:$('oSkip').checked,rounds:+$('oRounds').value,drill:$('oDrill').value,lives:+$('oLives').value,goal:+$('oGoal').value,team:$('oTeam').checked&&TEAM_MODES.includes($('gMode').value)}}
 function writeOpts(m,o){$('gMode').value=m;const std=['301','501','701','1001'].includes(String(o.start));$('oStart').value=std?String(o.start):'custom';$('oCustom').value=o.start;
   $('oLegs').value=o.legs;$('oSets').value=o.sets;$('oStarter').value=o.starter;$('oDin').checked=o.din;$('oOut').value=o.out;$('oCut').checked=o.cut;$('oSkip').checked=o.skip;
-  $('oRounds').value=o.rounds;$('oDrill').value=o.drill;$('oLives').value=o.lives;$('oTeam').checked=!!o.team;showOpts()}
+  $('oRounds').value=o.rounds;$('oDrill').value=o.drill;$('oLives').value=o.lives;$('oGoal').value=o.goal||301;$('oTeam').checked=!!o.team;showOpts()}
 function showOpts(){const m=$('gMode').value;document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.split(' ').includes(m));$('oCustomL').hidden=m!=='x01'||$('oStart').value!=='custom';teamLine()}
 function teamLine(){const on=$('oTeam').checked&&TEAM_MODES.includes($('gMode').value),n=pickList.length,h=n/2,nm=a=>a.map(p=>p.name).join(' & ');$('teamBox').hidden=!on;$('hcWrap').hidden=on||$('gMode').value!=='x01';if(on)$('teamTxt').textContent=n<4||n%2||n>8?'Teams need 4, 6 or 8 players.':`${nm(pickList.slice(0,h))}  v  ${nm(pickList.slice(h))}`}
-function newGame(bull){const picks=pickList.length?pickList:[{pid:null,name:'Player 1'}],names=picks.map(p=>p.name),pids=picks.map(p=>p.pid),bots=picks.map(p=>p.bot||0),mode=$('gMode').value,o=readOpts();
+function newGame(bull){const picks=pickList.length?pickList:[{pid:null,name:'Player 1'}],names=picks.map(p=>p.name),pids=picks.map(p=>p.pid),form=formMap(picks),bots=picks.map(p=>(p.form&&recentForm(liveGames(),p.form)?.level)||p.bot||0),mode=$('gMode').value,o=readOpts();
   if(mode==='x01'){const hc={};picks.forEach(p=>{const v=+p.hc;if(v>=2&&v<=9999&&v!==o.start)hc[p.name]=v});if(Object.keys(hc).length)o.hc=hc}
   if(picks.length>8){toast('A game takes up to 8 players. For more, start a tournament.');return}
   if(o.team){if(picks.length<4||picks.length%2){toast('Teams need 4, 6 or 8 players.');return}
     delete o.hc;const h=picks.length/2,mix=a=>a.map((_,i)=>a[i%2*h+(i>>1)]);for(const a of[names,pids,bots])a.splice(0,a.length,...mix(a))}
-  if(role==='cam'){fwd({a:'new',mode,o,names,pids,bots,bull:!!bull});$('setup').open=false;return}
-  if(bull===true&&names.length>1){startGame('bulloff',{team:o.team},names,pids,bots,{mode,o});return}
-  if(mode==='killer'&&names.length<2){toast('Killer needs at least 2 players.');return}
-  startGame(mode,o,names,pids,bots)}
-function startGame(mode,o,names,pids,bots,next){if(mode==='killer'&&names.length<2)return;
+  if(role==='cam'){fwd({a:'new',mode,o,names,pids,bots,form,bull:!!bull});$('setup').open=false;return}
+  if(bull===true&&names.length>1){startGame('bulloff',{team:o.team},names,pids,bots,{mode,o},form);return}
+  if(PAIR.includes(mode)&&names.length<2){toast(`${MODES[mode].name} needs at least 2 players.`);return}
+  startGame(mode,o,names,pids,bots,null,form)}
+const formMap=L=>{const f={};for(const p of L)if(p.form&&p.bot)f[p.name]=p.form;return Object.keys(f).length?f:null};
+// the players of the game being played, as the player picker keeps them
+const gamePicks=()=>G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0,...(G.form?.[p.name]?{form:G.form[p.name]}:{})}));
+function startGame(mode,o,names,pids,bots,next,form){if(PAIR.includes(mode)&&names.length<2)return;
   if(G?.tour&&G.s.over)tourCommit();
-  let who=null;if(o?.team&&names.length>=4&&names.length%2===0&&(mode==='bulloff'||TEAM_MODES.includes(mode))){who=names.map((n,i)=>({name:n,pid:pids?.[i]||null,bot:Math.max(0,Math.min(12,bots?.[i]|0))}));names=teamNames(who);pids=[];bots=[]}
+  let who=null;if(o?.team&&names.length>=4&&names.length%2===0&&(mode==='bulloff'||TEAM_MODES.includes(mode))){who=names.map((n,i)=>({name:n,pid:pids?.[i]||null,bot:botLv(bots?.[i])}));names=teamNames(who);pids=[];bots=[]}
   if(G&&!G.saved)recordGame(false);
-  document.body.classList.remove('menu');G={gid:uid(),mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(b=>Math.max(0,Math.min(12,b|0))),pos:{},next:next||null,saved:mode==='bulloff'};if(who){G.who=who;makeTeams(G.s,who)}sel=null;$('setup').open=false;save();render()}
+  document.body.classList.remove('menu');G={gid:uid(),mode,o,s:MODES[mode].init(o,names.length?names:['Player 1']),turn:[],hist:[],pids:(pids||[]).slice(0,names.length),bots:(bots||[]).slice(0,names.length).map(botLv),pos:{},next:next||null,form:form||null,saved:mode==='bulloff'};if(who){G.who=who;makeTeams(G.s,who)}sel=null;$('setup').open=false;save();render()}
 const M=()=>MODES[G.mode];
 // who is throwing now, how strong if it is the computer, and everybody in the game (for teams, each member)
 const botNow=()=>G.who?G.who[thrower(G.s).i]?.bot||0:G.bots?.[G.s.cur]||0;
@@ -1285,7 +1351,7 @@ function addThrow(t,from){if(role==='cam'&&!from){fwd({a:'add',t,sel});addThrow(
 function nextTurn(from){if(role==='cam'&&!from){fwd({a:'next'});if(!G.s.over)nextTurn(true);return}
   if(G.s.over&&tourOn()){tourCommit();openTour();return}
   if(G.s.over){const P=people(),k=P.length,from=G.next?G.s.winner||0:1,ord=P.map((_,i)=>P[(from+i)%k]),nx=G.next;
-    startGame(nx?nx.mode:G.mode,nx?nx.o:G.o,ord.map(p=>p.name),ord.map(p=>p.pid),ord.map(p=>p.bot));if(!nx)toast(`Rematch: ${thrower(G.s).name} throws first.`);return}
+    startGame(nx?nx.mode:G.mode,nx?nx.o:G.o,ord.map(p=>p.name),ord.map(p=>p.pid),ord.map(p=>p.bot),null,G.form);if(!nx)toast(`Rematch: ${thrower(G.s).name} throws first.`);return}
   const r=pv(true);if(!r.ended&&G.turn.length&&G.turn.length<3&&!G.turn[0].tot&&G.mode==='x01')say(String(G.turn.reduce((a,t)=>a+t.v,0)||'No score'));
   const P=(G.pos||={})[thrower(G.s).i]||=[],pl=P.length;if(G.mode!=='bulloff')for(const t of G.turn){const q=dartPos(t);if(q&&P.length<600)P.push(q)}
   G.hist.push({s:G.s,turn:G.turn,pl});if(G.hist.length>800)G.hist.shift();
@@ -1307,6 +1373,7 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);ts
   const bn=$('banner');
   if(s.over){bn.className='win';bn.textContent=s.winner!=null&&s.players[s.winner]?(G.mode==='bulloff'?`${s.players[s.winner].name} ${s.players[s.winner].mem?'throw':'throws'} first!`:`${s.players[s.winner].name} ${winWord(s.players[s.winner])}!`)+(s.msg&&s.cls!=='win'?' '+s.msg:''):'Game over.'}
   else{bn.className=s.cls||'';bn.textContent=s.msg||(G.turn.length?'':G.s.note||'')}
+  const wn=G.s.over&&G.saved&&G.won?.length;$('won').hidden=!wn;if(wn)$('won').innerHTML=G.won.slice(0,6).map(t=>`<span>${t.icon} ${esc(t.who)}: ${esc(t.name)}</span>`).join('');
   $('turn').innerHTML=G.turn[0]?.tot?`<button class="chip long" data-i="0" style="grid-column:1/4" aria-label="Typed score, tap to change">Typed: ${G.turn[0].v}${G.turn[0].used<3?` in ${G.turn[0].used} dart${G.turn[0].used>1?'s':''}`:''}</button><span id="tot"><small>Turn</small>${tot}</span>`:[0,1,2].map(i=>{const t=G.turn[i];const add=!t&&i===G.turn.length&&!G.s.over&&!ended;return`<button class="chip${sel===i?' sel':''}${t?.auto?' auto':''}${t?.low?' low':''}${t&&i===newIdx?' new':''}${add?' add':''}${t&&t.label.length>4?' long':''}" data-i="${i}" aria-label="Dart ${i+1}">${t?esc(t.label):add?'+ add':'–'}</button>`}).join('')+`<span id="tot"><small>Turn</small>${tot}</span>`;
   const left=3-G.turn.length;
   const hint=!ended&&left>0&&!s.over&&!(cfg.hints===false&&G.mode==='x01'&&s.players[s.cur].in!==false)?M().hint(s,left)||'':'';
@@ -1463,16 +1530,17 @@ $('bMenu').onclick=openMenu;$('bBack').onclick=closeMenu;
 const pKey=p=>p.pid||('g:'+p.name+':'+(p.bot||0));
 function openPlayers(){if(!G)return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
   if(G.who||tourOn()){toast(G.who?'To change the teams, start a new game.':'The players in a tournament match are fixed.');return}
-  pickList=G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0}));
+  pickList=gamePicks();
   $('psSlot').appendChild($('picker'));renderPicker();$('psheet').hidden=false}
 function applyPlayers(){$('psheet').hidden=true;$('setup').insertBefore($('picker'),$('setup').querySelector('summary').nextSibling);
   if(!G||G.mode==='bulloff')return;
-  if(!pickList.length){toast('A game needs at least one player.');pickList=G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0}));renderPicker();return}
-  const want=new Set(pickList.map(pKey));let ch=0;
+  if(!pickList.length){toast('A game needs at least one player.');pickList=gamePicks();renderPicker();return}
+  const want=new Set(pickList.map(pKey));let ch=0;const form=formMap(pickList);
   for(let i=G.s.players.length-1;i>=0;i--){const k=pKey({pid:G.pids?.[i]||null,name:G.s.players[i].name,bot:G.bots?.[i]||0});if(!want.has(k)&&gameRemovePlayer(G,i))ch++}
   const have=new Set(G.s.players.map((p,i)=>pKey({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0})));
   for(const p of pickList)if(!have.has(pKey(p))&&G.s.players.length<8){gameAddPlayer(G,p.name,p.pid,p.bot);ch++}
-  pickList=G.s.players.map((p,i)=>({pid:G.pids?.[i]||null,name:p.name,bot:G.bots?.[i]||0}));LS.set('picks',pickList);renderPicker();
+  G.form=form;
+  pickList=gamePicks();LS.set('picks',pickList);renderPicker();
   if(ch){sel=null;save();render();toast('Players updated.')}}
 $('bPlayers').onclick=openPlayers;$('psDone').onclick=applyPlayers;$('psheet').onclick=e=>{if(e.target.id==='psheet')applyPlayers()};
 // One total per turn: the number pad sits on the game screen, and OK also starts the next player's turn.
@@ -1600,8 +1668,8 @@ function onNet(m){
     else if(m.type==='act'){if(!gotAct(m)){/* old or already done */}else if(m.a==='add'&&m.t&&typeof m.t.n==='number'){const t=m.t;addThrow({...mk(t.n,t.m),...(t.label==='Bounce'&&t.n===0?{label:'Bounce'}:{}),x:t.x,y:t.y,auto:!!t.auto,...(t.low?{low:true}:{}),...(t.pic?{pic:cleanPic(t.pic)}:{})},{sel:Number.isInteger(m.sel)?m.sel:null})}
       else if(m.a==='del'&&Number.isInteger(m.i))delThrow(m.i,true)
       else if(m.a==='next')nextTurn(true);else if(m.a==='undo')undo(true);
-      else if(m.a==='new'&&MODES[m.mode]&&Array.isArray(m.names)){const nm=m.names.map(String).slice(0,8);const pids=Array.isArray(m.pids)?m.pids.map(x=>typeof x==='string'?x:null):[],bots=Array.isArray(m.bots)?m.bots.map(x=>x|0):[];
-        if(m.bull&&nm.length>1)startGame('bulloff',{team:!!m.o?.team},nm,pids,bots,{mode:m.mode,o:m.o});else startGame(m.mode,m.o,nm,pids,bots);writeOpts(G.next?.mode||G.mode,G.next?.o||G.o);pickList=nm.map((n,i)=>({name:n,pid:pids[i]||null,bot:bots[i]||0}));if(G.who)pickList=[0,1].flatMap(k=>pickList.filter((_,i)=>i%2===k));renderPicker()}
+      else if(m.a==='new'&&MODES[m.mode]&&Array.isArray(m.names)){const nm=m.names.map(String).slice(0,8);const pids=Array.isArray(m.pids)?m.pids.map(x=>typeof x==='string'?x:null):[],bots=Array.isArray(m.bots)?m.bots.map(botLv):[],form=m.form&&typeof m.form==='object'?m.form:null;
+        if(m.bull&&nm.length>1)startGame('bulloff',{team:!!m.o?.team},nm,pids,bots,{mode:m.mode,o:m.o},form);else startGame(m.mode,m.o,nm,pids,bots,null,form);writeOpts(G.next?.mode||G.mode,G.next?.o||G.o);pickList=nm.map((n,i)=>({name:n,pid:pids[i]||null,bot:bots[i]||0,...(form?.[n]?{form:form[n]}:{})}));if(G.who)pickList=[0,1].flatMap(k=>pickList.filter((_,i)=>i%2===k));renderPicker()}
       if(m.id)send({type:'ack',id:m.id});sendState()}}
   else if(role==='cam'&&m.type==='ack'){outbox=outbox.filter(x=>x.id!==m.id);LS.set('outbox',outbox)}
   else if(role==='cam'&&m.type==='state'&&!outbox.length&&m.G?.s&&MODES[m.G.mode]){G=m.G;render()}}
@@ -1650,20 +1718,24 @@ function recordGame(done){if(role==='cam'||!G||G.mode==='bulloff')return;const s
   const darts=s.players.reduce((a,p)=>a+(p.darts||0),0);if(!done&&!(G.mode==='x01'&&darts>=9))return;
   const K=['pts','darts','f9p','f9d','datt','dhit','hco','best','t100','t140','t180','lw'];
   const g={id:G.recId||(G.recId=uid()),date:G.recDate||(G.recDate=new Date().toISOString()),upd:Date.now(),mode:G.mode,title:gameTitle(),done,turns:turnLog(G),
-    players:people().map((q,i)=>{const k=G.who?i%2:i,p=G.who?s.players[k].ms[i>>1]:s.players[i],o={pid:q.pid,name:q.name,won:done&&s.winner===k,bot:q.bot,pos:(G.pos?.[i]||[]).slice(0,600)};if(G.who)o.team=k;if(G.mode==='x01')for(const f of K)o[f]=p[f]||0;return o})};
-  G.saved=true;const rp=(a,x)=>{const i=a.findIndex(q=>q.id===x.id);if(i<0)a.push(x);else a[i]=x};rp(PS.data.games,g);rp(PS.pend.games,g);psSave();psync()}
+    players:people().map((q,i)=>{const k=G.who?i%2:i,p=G.who?s.players[k].ms[i>>1]:s.players[i],o={pid:q.pid,name:q.name,won:done&&s.winner===k,bot:q.bot,pos:(G.pos?.[i]||[]).slice(0,600)};if(G.who)o.team=k;if(q.bot&&G.form?.[q.name])o.form=G.form[q.name];if(G.mode==='x01')for(const f of K)o[f]=p[f]||0;return o})};
+  G.saved=true;G.won=done?people().filter(q=>q.pid).flatMap(q=>newTrophies(PS.data.games,g,q.pid).map(t=>({who:q.name,icon:t.icon,name:t.name}))):[];const rp=(a,x)=>{const i=a.findIndex(q=>q.id===x.id);if(i<0)a.push(x);else a[i]=x};rp(PS.data.games,g);rp(PS.pend.games,g);psSave();psync()}
 function renderPicker(){const inGame=new Set(pickList.map(p=>p.pid).filter(Boolean));
   $('pSel').innerHTML=pickList.map((p,i)=>`<button class="sel${p.pid||p.bot?'':' guest'}" data-i="${i}">${i+1}.&nbsp;${avatar(p.pid,p.name,p.bot)}${esc(p.name)}</button>`).join('')||'<span class="mute">Nobody yet. Add players below.</span>';
   const av=livePlayers().filter(p=>!inGame.has(p.id));
   $('pAll').innerHTML=av.map(p=>`<button data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name)}</button>`).join('')||'<span class="mute">No other saved players.</span>';
-  LS.set('picks',pickList);renderHc();teamLine()}
+  LS.set('picks',pickList);renderHc();teamLine();botList()}
 function renderHc(){const b=$('hcBox');if(!b)return;b.innerHTML=pickList.map((p,i)=>`<label class="f">${esc(p.name)}<input type="number" inputmode="numeric" min="2" max="9999" data-i="${i}" value="${p.hc||''}" placeholder="normal"></label>`).join('')}
 $('hcBox').addEventListener('change',e=>{const i=+e.target.dataset.i;if(pickList[i]){const v=+e.target.value;pickList[i].hc=v>=2&&v<=9999?v:undefined;LS.set('picks',pickList)}});
 $('pSel').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickList.splice(+b.dataset.i,1);renderPicker()};
 $('pAll').onclick=e=>{const b=e.target.closest('button');if(!b||pickList.length>=16)return;const p=PS.data.players.find(q=>q.id===b.dataset.id);if(p)pickList.push({pid:p.id,name:p.name});renderPicker()};
 $('pAdd').onclick=()=>{if(pickList.length>=16)return;const p=addPlayer($('pNew').value);if(!p)return;if(!pickList.some(q=>q.pid===p.id))pickList.push({pid:p.id,name:p.name});$('pNew').value='';renderPicker()};
-$('pBotL').innerHTML=BOT_AVG.slice(1).map((a,i)=>`<option value="${i+1}"${i===5?' selected':''}>Level ${i+1} (about ${a} average)</option>`).join('');
-$('pBot').onclick=()=>{if(pickList.length>=16)return;const l=+$('pBotL').value;pickList.push({pid:null,name:`Computer L${l}`,bot:l});renderPicker()};
+function botList(){const was=$('pBotL').value||'6',F=livePlayers().map(p=>({p,f:recentForm(liveGames(),p.id)})).filter(q=>q.f);
+  $('pBotL').innerHTML=(F.length?`<optgroup label="Play against your own recent form">${F.map(({p,f})=>`<option value="f:${esc(p.id)}">${esc(p.name)}'s recent form (about ${Math.round(f.avg)} average)</option>`).join('')}</optgroup><optgroup label="Set level">`:'')+
+    BOT_AVG.slice(1).map((a,i)=>`<option value="${i+1}">Level ${i+1} (about ${a} average)</option>`).join('')+(F.length?'</optgroup>':'');
+  $('pBotL').value=was;if(!$('pBotL').value)$('pBotL').value='6';$('pFormN').hidden=!!F.length}
+$('pBot').onclick=()=>{if(pickList.length>=16)return;const v=$('pBotL').value;if(v.startsWith('f:')){const q=PS.data.players.find(p=>p.id===v.slice(2)),f=q&&recentForm(liveGames(),q.id);if(!f||pickList.some(p=>p.form===q.id))return;pickList.push({pid:null,name:`${q.name.slice(0,33)}'s form`,bot:f.level,form:q.id});renderPicker();return}
+  const l=+v;pickList.push({pid:null,name:`Computer L${l}`,bot:l});renderPicker()};
 $('pGuest').onclick=()=>{if(pickList.length>=16)return;const n=$('pNew').value.trim().slice(0,40)||`Guest ${pickList.length+1}`;pickList.push({pid:null,name:n});$('pNew').value='';renderPicker()};
 let pFilt={days:0,mode:''};
 const gameNames=g=>{const nm=q=>q.won?`<b>${esc(q.name)}</b>`:esc(q.name);return g.players.some(q=>q.team!=null)?[0,1].map(k=>g.players.filter(q=>q.team===k).map(nm).join(' &amp; ')).join(' v '):g.players.map(nm).join(' v ')};
@@ -1688,7 +1760,7 @@ function trendSvg(pts){const W=600,H=150,P=24;if(pts.length<2)return'<p class="m
 function renderProfiles(){const el=$('profBody');if(!el)return;
   $('profSync').textContent=PS.online?'Saved on your darts server, shared by all your phones.':PS.online===false?(locked?'This device needs the family PIN before it can share players and scores. Until then they stay on this device.':apiBase()?'Server not reachable right now: saved on this phone and sent when it is back.':'Saved on this phone only.'):'';
   if(profView&&profView!=='__hist'&&!profView.startsWith('g:')){const p=PS.data.players.find(q=>q.id===profView);if(!p){profView=null;return renderProfiles()}
-    const A=lifetime(p.id),last=A.x01.slice(-30),others=livePlayers().filter(q=>q.id!==p.id);
+    const A=lifetime(p.id),last=A.x01.slice(-30),tr=trophies(liveGames(),p.id),form=recentForm(liveGames(),p.id),self=liveGames().filter(g=>g.done&&g.players.some(q=>q.pid===p.id)&&g.players.some(q=>q.form===p.id)),day=d=>esc(new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})),others=livePlayers().filter(q=>q.id!==p.id);
     el.innerHTML=`<div class="row" style="margin-top:4px"><button id="profBack">‹ All players</button></div>
       <h3 style="font:700 30px 'Barlow Condensed',sans-serif;margin:10px 0 0">${avatar(p.id,p.name)}${esc(p.name)}</h3>
       <div class="filt" style="margin-top:8px"><select id="fDays" aria-label="Date range">${[[0,'All time'],[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last 12 months']].map(([v,l])=>`<option value="${v}"${pFilt.days===v?' selected':''}>${l}</option>`).join('')}</select>
@@ -1696,7 +1768,11 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
       <div class="sgrid">${[['Games',A.games],['Won',A.games?`${A.wins} (${Math.round(A.wins/A.games*100)}%)`:'–'],['3-dart average',f1(A.pts,A.darts,3)],['1-dart average',f1(A.pts,A.darts)],
         ['First 9 average',f1(A.f9p,A.f9d,3)],['Doubles',A.datt?`${Math.round(A.dhit/A.datt*100)}%`:'–'],['Doubles hit',A.datt?`${A.dhit}/${A.datt}`:'–'],['Highest checkout',A.hco||'–'],
         ['Best leg',A.best?A.best+' darts':'–'],['180s',A.t180],['140+',A.t140],['100+',A.t100],['Legs won',A.lw],['Darts thrown',A.darts]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>
-      <h3 class="mute" style="margin:6px 0">3-dart average, last ${last.length} X01 game${last.length===1?'':'s'}</h3>${trendSvg(last)}
+      ${self.length?`<p id="selfRec"><b>Against your own form:</b> won ${self.filter(g=>g.players.find(q=>q.pid===p.id).won).length} of ${self.length}</p>`:''}
+      <h3 class="mute" style="margin:12px 0 6px">Trophies, ${Object.keys(tr.got).length} of ${TROPHIES.length}</h3>
+      ${tr.bestAvg?`<p style="margin:0 0 8px"><b>Best average in one game:</b> ${tr.bestAvg.avg.toFixed(1)} <span class="mute">${day(tr.bestAvg.date)}</span></p>`:''}
+      <div class="tro" id="tro">${[...TROPHIES].sort((a,b)=>(b.id in tr.got)-(a.id in tr.got)).map(t=>`<div class="${t.id in tr.got?'':'no'}"><i aria-hidden="true">${t.icon}</i><b>${t.name}</b><small>${t.how}${t.id in tr.got?` · ${day(tr.got[t.id])}`:''}</small></div>`).join('')}</div>
+      <h3 class="mute" style="margin:12px 0 6px">3-dart average, last ${last.length} X01 game${last.length===1?'':'s'}</h3>${trendSvg(last)}
       <h3 class="mute" style="margin:12px 0 6px">Where ${esc(p.name)}'s darts land</h3><div style="max-width:340px">${A.pos.length?heatSvg(A.pos):'<p class="mute">Appears after a game.</p>'}</div>
       ${(()=>{const h=headToHead(A.list,p.id);return h.length?`<h3 class="mute" style="margin:12px 0 6px">Head to head</h3><table class="games" id="h2h"><tr><th>Against</th><th>Won</th><th>Lost</th><th>Averages</th></tr>${h.slice(0,12).map(o=>`<tr><td>${esc(PS.data.players.find(q=>q.id===o.pid)?.name||o.name)}</td><td>${o.won}</td><td>${o.lost}</td><td>${o.darts?`${f1(o.pts,o.darts,3)} v ${f1(o.opts,o.odarts,3)}`:'–'}</td></tr>`).join('')}</table>`:''})()}
       <h3 class="mute" style="margin:12px 0 6px">Recent games</h3>
@@ -1738,14 +1814,14 @@ function renderProfiles(){const el=$('profBody');if(!el)return;
       const ng={...g,deleted:true,upd:Date.now()};const i=PS.data.games.indexOf(g);PS.data.games[i]=ng;const j=PS.pend.games.findIndex(q=>q.id===g.id);if(j<0)PS.pend.games.push(ng);else PS.pend.games[j]=ng;psSave();psync();
       profView=profBack&&profBack!==profView?profBack:null;renderProfiles();toast('Game deleted from stats.')};return}
   const ps=livePlayers();
-  el.innerHTML=ps.length?`<div class="plist">${ps.map(p=>{const A=lifetime(p.id,{});return`<button data-id="${esc(p.id)}"><span>${avatar(p.id,p.name)}${esc(p.name)}<small>${A.games} game${A.games===1?'':'s'} · ${A.wins} won</small></span><span>${f1(A.pts,A.darts,3)}<small>avg</small></span></button>`}).join('')}</div>`:
+  el.innerHTML=ps.length?`<div class="plist">${ps.map(p=>{const A=lifetime(p.id,{});return`<button data-id="${esc(p.id)}"><span>${avatar(p.id,p.name)}${esc(p.name)}<small>${A.games} game${A.games===1?'':'s'} · ${A.wins} won${(n=>n?` · 🏆 ${n}`:'')(Object.keys(trophies(liveGames(),p.id).got).length)}</small></span><span>${f1(A.pts,A.darts,3)}<small>avg</small></span></button>`}).join('')}</div>`:
     '<p class="mute">No saved players yet. Add them under Game setup with "Save as a player".</p>';
   el.querySelectorAll('.plist button').forEach(b=>b.onclick=()=>{profView=b.dataset.id;renderProfiles()})}
 let profBack=null;
 const PCOL=['#c8102e','#0b7a3e','#1f6fd1','#e0a100','#7b3fbf','#e2622b','#0f9fa8','#d23c8c'];
 function mergePlayer(from,to){const a=PS.data.players.find(q=>q.id===from),b=PS.data.players.find(q=>q.id===to);if(!a||!b)return;
   const touched=[];for(const g of PS.data.games){if(!g.players.some(q=>q.pid===from))continue;if(g.players.some(q=>q.pid===to))continue;
-    g.players=g.players.map(q=>q.pid===from?{...q,pid:to}:q);g.upd=Date.now();touched.push(g)}
+    g.players=g.players.map(q=>q.pid===from?{...q,pid:to}:q.form===from?{...q,form:to}:q);g.upd=Date.now();touched.push(g)}
   for(const g of touched){const j=PS.pend.games.findIndex(q=>q.id===g.id);if(j<0)PS.pend.games.push(g);else PS.pend.games[j]=g}
   pickList=pickList.filter(q=>q.pid!==from);upsertPlayer({...a,hidden:true,photo:'',merged:to,upd:Date.now()});profView=to;renderPicker();renderProfiles();toast(`${a.name}'s games now count for ${b.name}.`)}
 function cardHtml(log,names,mode,edit,pics){if(!log?.length)return'<p class="mute">No turns recorded for this game.</p>';

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0
+- Trophies. 22 to win, from a first win to a nine-darter. New ones show when the game ends, and each player's page (Menu, then Players and stats) shows all of them with the date they were won, and their best average in one game. Games you have already played count.
+- Play against your own recent form. Once a saved player has 3 games of X01, pick their name under Computer opponent in Game setup. The computer then plays at the average of their last 10 games. Their page keeps the score.
+- Three new party games. Gotcha: count up to exactly 301, and land on someone's score to send them back to 0. Bermuda: 13 targets, and a blank turn halves your total. Hammer Cricket: later darts count for more, and a blank turn costs you. All three work with teams, tournaments and the computer.
+
 ## 1.11.0
 - Say your scores. In Game setup, set "Say your scores" to "Tap the microphone" or "Hands-free", then use the microphone button on the game screen. Say the total ("one hundred and forty"), or the darts ("treble 20, 5, 1"). "Next", "undo" and "no score" work too. In X01 and Count Up you can say totals; other games need each dart.
 - It stops listening while the caller speaks, so it doesn't score what the caller says. It is off until you choose it, and never listens until you tap the button.
