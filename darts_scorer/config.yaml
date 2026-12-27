@@ -1,5 +1,5 @@
 name: Darts scorer
-version: "1.9.0"
+version: "1.10.0"
 slug: darts_scorer
 description: Camera darts scorer page and the link between a camera phone and a scoreboard phone
 arch:
@@ -16,5 +16,7 @@ ports_description:
   8443/tcp: https with a home-made certificate (for use on your Wi-Fi)
 options:
   lan_ip: "192.168.1.221"
+  pin: ""
 schema:
   lan_ip: str
+  pin: "str?"

@@ -10,4 +10,8 @@ if [ ! -f /data/cert.pem ] || [ "$(cat /data/cert.ip 2>/dev/null)" != "$IP" ]; t
 fi
 bashio::log.info "Open https://${IP}:8443 on your phones (or your Cloudflare address)"
 export APP_VERSION="$(bashio::addon.version)" CERT_DIR=/data DATA_DIR=/data HTTPS_PORT=8443 HTTP_PORT=8099
+if bashio::config.has_value 'pin'; then
+  export DARTS_PIN="$(bashio::config 'pin')"
+  bashio::log.info "Family PIN is on"
+fi
 exec node /app/server.js

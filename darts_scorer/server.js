@@ -37,12 +37,50 @@ function saveDb() {
   fs.renameSync(tmp, DATA_FILE);
 }
 const APP_VERSION = String(process.env.APP_VERSION || 'dev').replace(/[^0-9A-Za-z._-]/g, '').slice(0, 20) || 'dev';
+// ---------- family PIN (optional): without it the server gives out no players, games, photos or pictures, and no phone can join a room ----------
+const PIN = String(process.env.DARTS_PIN || '').trim();
+if (PIN && PIN.length < 6) console.error('The PIN is short. Use 6 digits or more.');
+let secret = null;
+if (PIN) {
+  const f = path.join(DATA_DIR, 'darts-secret');
+  try { secret = fs.readFileSync(f); } catch {}
+  if (!secret || secret.length !== 32) { secret = crypto.randomBytes(32); try { fs.writeFileSync(f, secret, { mode: 0o600 }); } catch (e) { console.error('Could not keep the sign-in key:', e.message); } }
+}
+const sign = v => crypto.createHmac('sha256', secret).update('pin:' + v).digest('hex');
+const TOKEN = PIN ? sign(PIN) : ''; // changing the PIN signs every device out
+const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+function allowed(req) {
+  if (!PIN) return true;
+  const m = /(?:^|;\s*)darts=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie || '');
+  return !!m && same(m[1], TOKEN);
+}
+// Wrong guesses are counted for everyone together, because behind the tunnel all visitors look alike. Devices already signed in are not affected.
+const TRIES = 10, TRY_TIME = 15 * 60 * 1000;
+let wrong = [];
+function enterPin(req, res, out) {
+  if (req.method !== 'POST') { req.resume(); return out(405, { error: 'not allowed' }); }
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) { req.resume(); return out(415, { error: 'send JSON' }); }
+  let text = '', tooBig = false;
+  req.on('data', c => { if (tooBig) return; text += c; if (text.length > 500) { tooBig = true; out(413, { error: 'too large' }); req.destroy(); } });
+  req.on('error', () => {});
+  req.on('end', () => {
+    if (tooBig) return;
+    if (!PIN) return out(200, { ok: true });
+    let pin; try { pin = String(JSON.parse(text).pin ?? '').trim(); } catch { return out(400, { error: 'bad request' }); }
+    wrong = wrong.filter(t => t > Date.now() - TRY_TIME);
+    if (wrong.length >= TRIES) return out(429, { error: 'too many tries' });
+    if (!same(sign(pin), TOKEN)) { wrong.push(Date.now()); return out(403, { error: 'wrong PIN' }); }
+    const safe = req.socket.encrypted || /^https\b/i.test(req.headers['x-forwarded-proto'] || '');
+    res.setHeader('Set-Cookie', `darts=${TOKEN}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Strict${safe ? '; Secure' : ''}`);
+    out(200, { ok: true });
+  });
+}
 const MAX_PLAYERS = 2000, MAX_GAMES = 100000, MAX_BODY = 10 * 1024 * 1024;
 const ID = /^[A-Za-z0-9_-]{4,40}$/;
 const str = (v, n) => String(v ?? '').slice(0, n);
 function cleanPlayer(p) {
   if (!p || !ID.test(p.id) || !str(p.name, 40).trim()) return null;
-  return { id: p.id, name: str(p.name, 40).trim(), created: str(p.created, 30), hidden: !!p.hidden, upd: +p.upd || 0, color: /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '', avatar: typeof p.avatar === 'string' && /^[^\x00-\x7f]{1,8}$/.test(p.avatar) ? p.avatar : '', merged: p.merged && ID.test(p.merged) ? p.merged : '' };
+  return { id: p.id, name: str(p.name, 40).trim(), created: str(p.created, 30), hidden: !!p.hidden, upd: +p.upd || 0, color: /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '', avatar: typeof p.avatar === 'string' && /^[^\x00-\x7f]{1,8}$/.test(p.avatar) ? p.avatar : '', photo: typeof p.photo === 'string' && p.photo.length < 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo) ? p.photo : '', merged: p.merged && ID.test(p.merged) ? p.merged : '' };
 }
 const NUMS = ['pts', 'darts', 'f9p', 'f9d', 'datt', 'dhit', 'hco', 'best', 't100', 't140', 't180', 'lw'];
 function cleanGame(g) {
@@ -111,9 +149,11 @@ function pic(req, res, id, out) {
 }
 function api(req, res, p) {
   const out = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(obj)); };
+  if (p === '/api/version' && req.method === 'GET') return out(200, { version: APP_VERSION, pin: !!PIN, ok: allowed(req) });
+  if (p === '/api/pin') return enterPin(req, res, out);
+  if (!allowed(req)) { req.resume(); return out(401, { error: 'PIN needed' }); } // everything below here is private
   const pm = PIC_PATH.exec(p); if (pm) return pic(req, res, pm[1], out);
   if (p === '/api/data' && req.method === 'GET') return out(200, db);
-  if (p === '/api/version' && req.method === 'GET') return out(200, { version: APP_VERSION });
   if (p === '/api/sync' && req.method === 'POST') {
     // Only JSON: a web page on another site cannot send this without the browser asking first, and we never say yes.
     if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) { req.resume(); return out(415, { error: 'send JSON' }); }
@@ -193,6 +233,7 @@ function upgrade(req, sock) {
   const u = new URL(req.url, 'http://x');
   const key = req.headers['sec-websocket-key'];
   if (u.pathname !== '/ws' || !key) { sock.destroy(); return; }
+  if (!allowed(req)) { sock.on('error', () => {}); sock.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   sock.setNoDelay(true);
