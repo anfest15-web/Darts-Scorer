@@ -112,3 +112,29 @@ test('reports its version and stamps it into the page, never cached',async()=>{
   const v=JSON.parse((await req(srv.port,'GET','/api/version')).text).version;assert.equal(v,'dev');
   const r=await req(srv.port,'GET','/');assert.match(r.text,/const APP_VERSION='dev'/);assert.ok(!r.text.includes('__APP_VERSION__'));assert.match(r.headers['cache-control'],/no-store/);
 });
+
+// ---- photos and the family PIN ----
+const JPG='data:image/jpeg;base64,/9j/'+'A'.repeat(200);
+test('photos and avatars are kept, anything else in their place is not',async()=>{
+  const ps=[['pPHOTO1',{photo:JPG}],['pPHOTO2',{photo:'data:image/svg+xml;base64,AAAA'}],['pPHOTO3',{photo:JPG+'");x:url("'}],['pPHOTO4',{photo:'data:image/jpeg;base64,'+'A'.repeat(40000)}],['pPHOTO5',{avatar:'🦁'}],['pPHOTO6',{avatar:'<b>'}]].map(([id,x])=>player(id,id,1,x));
+  const d=JSON.parse((await req(srv.port,'POST','/api/sync',JSON.stringify({players:ps}),J)).text),g=id=>d.players.find(p=>p.id===id);
+  assert.equal(g('pPHOTO1').photo,JPG);for(const i of [2,3,4])assert.equal(g('pPHOTO'+i).photo,'','photo '+i);assert.equal(g('pPHOTO5').avatar,'🦁');assert.equal(g('pPHOTO6').avatar,'')});
+const pinDir=()=>fs.mkdtempSync(path.join(os.tmpdir(),'darts-pin-')),enter=(s,pin,h={})=>req(s.port,'POST','/api/pin',JSON.stringify({pin}),{...J,...h});
+const cookieOf=r=>r.headers['set-cookie'][0].split(';')[0];
+const wsStatus=(port,cookie)=>new Promise((res,rej)=>{const r=http.request({host:'127.0.0.1',port,path:'/ws?room=pin',agent:false,headers:{Connection:'Upgrade',Upgrade:'websocket','Sec-WebSocket-Version':'13','Sec-WebSocket-Key':crypto.randomBytes(16).toString('base64'),...(cookie?{Cookie:cookie}:{})}},x=>{x.resume();res(x.statusCode)});r.on('upgrade',(x,sock)=>{sock.destroy();res(101)});r.on('error',rej);r.end()});
+test('with a PIN set, nothing private is given out or accepted without it',async t=>{
+  const dir=pinDir();let s=await startServer(dir,0,{DARTS_PIN:'482915'});t.after(async()=>{await s.stop();fs.rmSync(dir,{recursive:true,force:true})});
+  for(const h of [{},{Cookie:'darts='+'0'.repeat(64)},{Cookie:'darts=482915'}]){
+    for(const [m,p,b,ct] of [['GET','/api/data'],['POST','/api/sync',JSON.stringify({players:[player('pEVIL01','Evil')]}),J],['GET','/api/pic/abcdefgh12'],['POST','/api/pic/abcdefgh12','x',{'Content-Type':'image/jpeg'}]]){const r=await req(s.port,m,p,b,{...ct,...h});assert.equal(r.status,401,m+p);assert.ok(!/players/.test(r.text))}}
+  assert.equal(await wsStatus(s.port),401);assert.equal((await req(s.port,'GET','/')).status,200,'the page itself still opens');
+  assert.deepEqual(JSON.parse((await req(s.port,'GET','/api/version')).text),{version:'dev',pin:true,ok:false});
+  assert.equal((await enter(s,'111111')).status,403);assert.equal((await enter(s,{a:1})).status,403);assert.equal((await req(s.port,'POST','/api/pin','null',J)).status,400);assert.equal((await req(s.port,'GET','/api/pin')).status,405);
+  const ok=await enter(s,' 482915 ');assert.equal(ok.status,200);assert.match(ok.headers['set-cookie'][0],/HttpOnly; SameSite=Strict$/);assert.ok(!ok.headers['set-cookie'][0].includes('482915'));
+  assert.match((await enter(s,'482915',{'X-Forwarded-Proto':'https'})).headers['set-cookie'][0],/; Secure$/);
+  const c={Cookie:'other=1; '+cookieOf(ok)};const d=await req(s.port,'GET','/api/data','',c);assert.equal(d.status,200);assert.deepEqual(JSON.parse(d.text).players,[],'nothing got in without the PIN');assert.equal(await wsStatus(s.port,c.Cookie),101);
+  await s.stop();s=await startServer(dir,0,{DARTS_PIN:'482915'});assert.equal((await req(s.port,'GET','/api/data','',c)).status,200,'remembered after a restart');
+  await s.stop();s=await startServer(dir,0,{DARTS_PIN:'777777'});assert.equal((await req(s.port,'GET','/api/data','',c)).status,401,'a new PIN signs everyone out')});
+test('ten wrong PINs block more tries, but not devices already signed in',async t=>{
+  const dir=pinDir(),s=await startServer(dir,0,{DARTS_PIN:'482915'});t.after(async()=>{await s.stop();fs.rmSync(dir,{recursive:true,force:true})});
+  const c={Cookie:cookieOf(await enter(s,'482915'))};for(let i=0;i<10;i++)assert.equal((await enter(s,'00000'+i)).status,403);
+  assert.equal((await enter(s,'482915')).status,429);assert.equal((await req(s.port,'GET','/api/data','',c)).status,200)});

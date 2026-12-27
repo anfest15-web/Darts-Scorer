@@ -182,3 +182,37 @@ test('one 3-dart total: other games use the keypad, the computer plays on, and i
   await p.waitForFunction(()=>__dbg.G.s.cur===0&&__dbg.G.hist.length===2,null,{timeout:12000});await total(p,45);assert.equal((await G(p)).rem[0],396);
   await p.click('#bMenu');await p.selectOption('#sEntry','dart');await p.click('#bBack');assert.ok(await p.isVisible('#keypad'));await p.waitForFunction(()=>__dbg.G.s.cur===0,null,{timeout:12000});await typeScore(p,26);assert.match(await p.textContent('#turn'),/Typed: 26/);
   assert.deepEqual(p.errors,[]);await p.context().close()});
+
+const shot=async(p,n)=>{if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})};
+const bg=(p,sel)=>p.$eval(sel,e=>getComputedStyle(e).backgroundImage);
+test('avatars and photos: pick, show on the scoreboard, swap, and gone when the player is removed',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['Ava','Ben','*Gus']);await p.click('#pBot');await p.click('#bNew');
+  const faces=()=>p.$$eval('#players .av',a=>a.map(e=>e.dataset.a));assert.deepEqual(await faces(),['A','B','G','🤖'].map((x,i)=>i===2?'*':x));
+  await p.click('#bMenu');await p.click('#profiles summary');await p.click('.plist button:has-text("Ava")');await p.click('#pAv [data-a="🦁"]');assert.equal((await faces())[0],'🦁');
+  const png=await p.screenshot();await p.setInputFiles('#pPhoto',{name:'me.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#pPhotoX');
+  assert.match(await bg(p,'#players .av'),/^url\("data:image\/jpeg/);await shot(p,'photo-manage');
+  const saved=async()=>(await (await p.request.get(T.base+'api/data')).json()).players.find(q=>q.name==='Ava');await p.waitForTimeout(400);let a=await saved();assert.match(a.photo,/^data:image\/jpeg/);assert.equal(a.avatar,'');
+  await p.click('#bBack');await shot(p,'photo-play');
+  const q=await page();await q.waitForTimeout(500);assert.match(await bg(q,'#pAll button:has-text("Ava") .av'),/^url\("data:image\/jpeg/,'on another device');await shot(q,'photo-picker');assert.deepEqual(q.errors,[]);await q.context().close();
+  await p.click('#bMenu');await p.setInputFiles('#pPhoto',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('not a photo')});await p.waitForFunction(()=>/could not be used/.test(document.getElementById('toast').textContent));
+  await p.click('#profDel');await p.click('#profDel');await p.waitForTimeout(400);a=await saved();assert.equal(a.hidden,true);assert.equal(a.photo,'');
+  assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('avatars fit the scoreboard on every screen and in teams and Cricket',{skip},async()=>{
+  for(const [i,size] of [{width:360,height:740},{width:844,height:390},{width:1280,height:800}].entries()){
+    const p=await page({size});await p.selectOption('#devMode','solo-nocam');await guests(p,['*Al','*Bo','*Cy','*Di']);if(i)await p.check('#oTeam');await p.click('#bNew');
+    const bad=await p.evaluate(()=>[...document.querySelectorAll('#players .pl')].filter(c=>{const a=c.querySelector('.av').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(c.querySelector('b'));const b=r.getBoundingClientRect(),o=c.getBoundingClientRect();return a.left<b.right||a.bottom>o.bottom}).length);await shot(p,`avatars-${size.width}`);
+    assert.equal(bad,0,`the avatar covers the score at ${size.width}`);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.click('#bMenu');await p.selectOption('#gMode','cricket');await p.click('#bNew');assert.equal(await p.locator('#players th .av').count(),i?2:4);assert.deepEqual(p.errors,[]);await p.context().close()}});
+
+test('family PIN: asked once, wrong PIN, not now, and two phones link after it',{skip},async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-e2e-pin-')),s=await startServer(dir,0,{DARTS_PIN:'482915'}),base=`http://127.0.0.1:${s.port}/`;t.after(async()=>{await s.stop();fs.rmSync(dir,{recursive:true,force:true})});
+  const p=await page({base});await p.waitForSelector('#pinsheet:not([hidden])');await shot(p,'pin');
+  await p.fill('#pinIn','111111');await p.click('#pinOk');await p.waitForFunction(()=>/not right/.test(document.getElementById('pinMsg').textContent));
+  await p.click('#pinSkip');await p.fill('#pNew','Early');await p.click('#pAdd');await p.waitForTimeout(300);assert.ok(await p.locator('#pinsheet').isHidden(),'not asked again after Not now');
+  await p.click('#profiles summary');assert.match(await p.textContent('#profSync'),/needs the family PIN/);await p.click('#bPin');await p.fill('#pinIn','482915');await p.click('#pinOk');await p.waitForSelector('#pinsheet',{state:'hidden'});await p.waitForTimeout(400);
+  assert.deepEqual((await (await p.request.get(base+'api/data')).json()).players.map(q=>q.name),['Early'],'players added before the PIN are sent after it');
+  await p.reload();await p.waitForTimeout(700);assert.ok(await p.locator('#pinsheet').isHidden(),'remembered');
+  const pair=async role=>{const q=await page({base});await q.waitForSelector('#pinsheet:not([hidden])');await q.fill('#pinIn','482915');await q.press('#pinIn','Enter');await q.waitForSelector('#pinsheet',{state:'hidden'});if(!(await q.isVisible('#devMode')))await q.click('#setup summary');await q.selectOption('#devMode',role);await q.fill('#lRoom','PINROOM');await q.click('#bLink');return q};
+  const b=await pair('board'),c=await pair('cam');for(const q of [b,c])await q.waitForFunction(()=>/linked ✓/.test(document.getElementById('net').textContent),null,{timeout:15000});
+  for(const q of [p,b,c]){assert.deepEqual(q.errors,[]);await q.context().close()}});
