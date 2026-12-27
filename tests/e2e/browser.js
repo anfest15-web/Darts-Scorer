@@ -22,8 +22,11 @@ T.context=async(o={})=>{const ctx=await (o.browser||T.browser).newContext({viewp
 T.page=async(opts={})=>{const ctx=await T.context(opts);const p=await ctx.newPage();
   p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));if(opts.init)await p.addInitScript(opts.init);
   await p.goto(opts.base||T.base);await p.evaluate(c=>{localStorage.clear();if(c)localStorage.setItem('dartscam_calib',c)},opts.calib?T.calib:null);await p.reload();await p.waitForFunction(()=>window.__dbg?.G);
-  if(opts.role){if(!(await p.isVisible('#devMode')))await p.click('#setup summary');await p.selectOption('#devMode',opts.role);await p.fill('#lRoom',opts.room||'e2e');await p.click('#bLink');await p.waitForTimeout(300)}
+  if(opts.role){await T.openSetup(p);await p.selectOption('#devMode',opts.role);await p.fill('#lRoom',opts.room||'e2e');await p.click('#bLink');await p.waitForTimeout(300)}
   return p};
 T.G=p=>p.evaluate(()=>{const g=__dbg.G;return{turn:g.turn.map(t=>t.label),cur:g.s.cur,rem:g.s.players.map(q=>q.rem),names:g.s.players.map(q=>q.name),over:!!g.s.over}});
 T.typeScore=async(p,v)=>{await p.click('#bType');for(const k of String(v))await p.click(`#tsKeys [data-k="${k}"]`);await p.click('#tsKeys [data-k="ok"]');if(await p.isVisible('#tsAsk'))await p.click('#tsOk')};
+// get to a menu page from wherever the page is
+T.home=async p=>{if(await p.isVisible('#bMenu'))await p.click('#bMenu');else if(await p.isVisible('#bHome'))await p.click('#bHome')};
+T.openSetup=async p=>{if(await p.isVisible('#setup'))return;await T.home(p);await p.click(await p.isVisible('#hSetup')?'#hSetup':'#hChange')};
 module.exports=T;

@@ -1,7 +1,7 @@
 // Browser tests for playing, menus, players and stats (no camera picture needed).
 'use strict';
 const test=require('node:test'),assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path');
-const T=require('./browser.js'),{skip,page,G,typeScore,pw,startServer}=T;T.setup(false);
+const T=require('./browser.js'),{skip,page,G,home,openSetup,typeScore,pw,startServer}=T;T.setup(false);
 const cards=p=>p.evaluate(()=>[...document.querySelectorAll('#players .pl b')].map(x=>x.textContent));
 
 test('one phone: typed scores, busts, impossible totals and checkout questions',{skip},async()=>{
@@ -25,7 +25,7 @@ test('no camera: keypad and board entry, and the setting is remembered',{skip},a
 test('clean game screen, menu, and changing players mid-game',{skip},async()=>{
   const p=await page();await p.click('#bNew');
   for(const id of ['#setup','#link','#profiles','#keypad'])assert.ok(!(await p.isVisible(id)),id+' hidden while playing');
-  await p.click('#bMenu');assert.ok(await p.isVisible('#setup'));await p.click('#bPlayers');
+  await p.click('#bMenu');assert.ok(await p.isVisible('#home')&&!(await p.isVisible('#setup')));await p.click('#bPlayers');
   await p.fill('#pNew','Sam');await p.click('#pGuest');await p.click('#pSel button >> nth=0');await p.click('#psDone');
   assert.deepEqual((await G(p)).names,['Player 2','Sam']);await p.click('#bBack');assert.ok(!(await p.isVisible('#setup')));
   assert.deepEqual(p.errors,[]);await p.context().close()});
@@ -42,7 +42,7 @@ test('scorecard fix, rematch, history, delete and backup',{skip},async()=>{
   await typeScore(p,41);await p.click('#bNext');assert.match(await p.textContent('#banner'),/Andy wins/);
   assert.match(await p.textContent('#bNext'),/Rematch \(Bob starts\)/);
   await p.click('#bNext');assert.equal((await G(p)).names[0],'Andy','a double tap on the winning turn does not start a rematch');await p.waitForTimeout(1000);await p.click('#bNext');assert.deepEqual((await G(p)).names,['Bob','Andy']);
-  await p.click('#bMenu');await p.click('#profiles summary');await p.click('#hHist');await p.click('tr[data-g]');
+  await p.click('#bMenu');await p.click('#hPlayers');await p.click('#hHist');await p.click('tr[data-g]');
   assert.match(await p.textContent('#profBody'),/Out!/);await p.click('#profBack');await p.click('#profBack');
   const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#bBackup')]);const f=path.join(T.tmp,'backup.json');await dl.saveAs(f);
   const bk=JSON.parse(fs.readFileSync(f,'utf8'));assert.equal(bk.games.length,1);assert.equal(bk.players.length,2);
@@ -55,7 +55,7 @@ test('scorecard fix, rematch, history, delete and backup',{skip},async()=>{
 test('player names cannot inject HTML',{skip},async()=>{
   const p=await page();const evil='<img src=x onerror="window.__pwned=1">';await p.click('#pSel button');await p.click('#pSel button');
   await p.fill('#pNew',evil);await p.click('#pAdd');await p.click('#bNew');await typeScore(p,100);await p.click('#bNext');
-  await p.click('#bMenu');await p.click('#profiles summary');await p.waitForTimeout(300);await p.click('.plist button');await p.click('#bCard');
+  await p.click('#bMenu');await p.click('#hPlayers');await p.waitForTimeout(300);await p.click('.plist button');await p.click('#bHome');await p.click('#bCard');
   assert.equal(await p.evaluate(()=>window.__pwned),undefined);assert.equal(await p.locator('img[src="x"]').count(),0);
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
@@ -79,9 +79,9 @@ test('a new, empty server gets the stats a phone already has',{skip},async()=>{
 
 test('"This phone is" switches between one phone, no camera and two phones',{skip},async()=>{
   const p=await page({role:'board'});assert.equal(await p.inputValue('#devMode'),'board');assert.ok(await p.locator('#cam').isHidden());
-  if(await p.isVisible('#bMenu'))await p.click('#bMenu');if(!(await p.isVisible('#devMode')))await p.click('#setup summary');
+  await openSetup(p);
   await p.selectOption('#devMode','solo-cam');await p.waitForTimeout(300);
-  await p.click('#bBack');assert.ok(await p.locator('#cam').isVisible(),'camera shown for one phone');await p.click('#bMenu');
+  await p.click('#bBack');assert.ok(await p.locator('#cam').isVisible(),'camera shown for one phone');await openSetup(p);
   for(const id of ['#net','#link'])assert.ok(await p.locator(id).isHidden(),id+' hidden on one phone');
   assert.equal(await p.$eval('#camSet',e=>e.hidden),false,'camera settings kept with a camera');
   await p.selectOption('#devMode','solo-nocam');await p.waitForTimeout(200);
@@ -94,7 +94,7 @@ test('opens and keeps scoring with the server gone, and sends the game when it i
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-e2e-off-'));let srv=await startServer(dir);const port=srv.port,base=`http://127.0.0.1:${port}/`;t.after(async()=>{await srv.stop();fs.rmSync(dir,{recursive:true,force:true})});
   const p=await page({base});await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>!!(await caches.match('/')));
   await srv.stop();await p.reload();await p.waitForFunction(()=>window.__dbg?.G);
-  if(await p.isVisible('#bMenu'))await p.click('#bMenu');await p.selectOption('#devMode','solo-nocam');if(!(await p.isVisible('#oStart')))await p.click('#bMenu');
+  await openSetup(p);await p.selectOption('#devMode','solo-nocam');await openSetup(p);
   await p.selectOption('#oStart','101');await p.selectOption('#oOut','straight');await p.click('#bNew');await typeScore(p,60);await p.click('#bNext');await p.click('#bNext');assert.equal((await G(p)).cur,1,'a double tap does not skip a player');await p.waitForTimeout(1000);await p.click('#bNext');await typeScore(p,41);await p.click('#bNext');
   assert.match(await p.textContent('#banner'),/wins/);srv=await startServer(dir,port);await p.reload();await p.waitForFunction(()=>window.__dbg?.G);await p.waitForTimeout(800);
   const d=await (await p.request.get(base+'api/data')).json();assert.equal(d.games.length,1,'the offline game reached the server');assert.deepEqual(p.errors,[]);await p.context().close()});
@@ -102,7 +102,7 @@ test('opens and keeps scoring with the server gone, and sends the game when it i
 test('head-to-head records show in a player\'s stats',{skip},async()=>{
   const p=await page();const P=(id,name)=>({id,name,created:'2026-12-17',hidden:false,upd:1}),g=(i,w)=>({id:'gH2H000'+i,date:'2026-12-17T10:00:00Z',mode:'x01',title:'501',done:true,upd:1,turns:[],players:[{pid:'pAnn001',name:'Ann',won:w,pts:501,darts:18},{pid:'pBob001',name:'Bob',won:!w,pts:400,darts:18}]});
   await p.request.post(T.base+'api/sync',{data:{players:[P('pAnn001','Ann'),P('pBob001','Bob')],games:[g(1,true),g(2,true),g(3,false)]}});
-  await p.reload();await p.waitForTimeout(500);if(await p.isVisible('#bMenu'))await p.click('#bMenu');await p.click('#profiles summary');await p.click('.plist button:has-text("Ann")');
+  await p.reload();await p.waitForTimeout(500);await home(p);await p.click('#hPlayers');await p.click('.plist button:has-text("Ann")');
   assert.match((await p.textContent('#h2h')).replace(/\s+/g,' '),/Bob21/);assert.deepEqual(p.errors,[]);await p.context().close()});
 
 const guests=async(p,names)=>{while(await p.locator('#pSel button').count())await p.click('#pSel button >> nth=0');for(const n of names){await p.fill('#pNew',n);await p.click(n.startsWith('*')?'#pGuest':'#pAdd')}};
@@ -111,7 +111,7 @@ const next=async p=>{await p.waitForTimeout(950);await p.click('#bNext')};
 test('teams: 2 against 2, shared score, own stats, rematch',{skip},async()=>{
   const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['Tina','Theo','Una','Umar']);
   await p.check('#oTeam');assert.match(await p.textContent('#teamTxt'),/Tina & Theo\s+v\s+Una & Umar/);assert.ok(!(await p.isVisible('#hcWrap')));
-  await p.selectOption('#gMode','killer');assert.ok(!(await p.isVisible('#oTeam')));await p.selectOption('#gMode','x01');
+  await openSetup(p);await p.selectOption('#gMode','killer');assert.ok(!(await p.isVisible('#oTeam')));await p.selectOption('#gMode','x01');
   await p.selectOption('#oStart','custom');await p.fill('#oCustom','101');await p.click('#bNew');assert.deepEqual((await G(p)).names,['Tina & Theo','Una & Umar']);
   const up=()=>p.textContent('#co');
   assert.match(await up(),/^Tina to throw/);assert.equal(await p.textContent('.pl.cur u'),'Tina');await typeScore(p,60);await next(p);assert.match(await up(),/^Una to throw/);await typeScore(p,26);await next(p);
@@ -121,7 +121,7 @@ test('teams: 2 against 2, shared score, own stats, rematch',{skip},async()=>{
   await p.waitForTimeout(500);const g=(await (await p.request.get(T.base+'api/data')).json()).games.find(g=>g.players.some(q=>q.name==='Tina'));
   assert.deepEqual(g.players.map(q=>[q.name,q.team,q.won,q.pts]),[['Tina',0,true,60],['Una',1,false,45],['Theo',0,true,41],['Umar',1,false,0]]);
   await next(p);assert.match(await up(),/^Una to throw/,'the other side starts the rematch');assert.deepEqual((await G(p)).names,['Una & Umar','Theo & Tina']);
-  await p.click('#bMenu');await p.click('#profiles summary');await p.click('#hHist');assert.match(await p.textContent('#profBody table'),/Tina & Theo v Una & Umar/);
+  await p.click('#bMenu');await p.click('#hPlayers');await p.click('#hHist');assert.match(await p.textContent('#profBody table'),/Tina & Theo v Una & Umar/);
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('teams: bull-off first, and a computer team-mate',{skip},async()=>{
@@ -178,9 +178,9 @@ test('one 3-dart total: other games use the keypad, the computer plays on, and i
     assert.deepEqual(fit,[true,true],`${size.width}x${size.height}`);assert.deepEqual(p.errors,[]);await p.context().close()}
   const p=await page();await p.selectOption('#devMode','solo-nocam');await p.selectOption('#sEntry','total');await p.selectOption('#gMode','cricket');await p.click('#bNew');
   assert.ok(await p.isVisible('#keypad'));assert.ok(!(await p.isVisible('#tsKeys')));
-  await p.click('#bMenu');await p.selectOption('#gMode','x01');await guests(p,['*Ann']);await p.click('#pBot');await p.click('#bNew');await total(p,60);
+  await openSetup(p);await p.selectOption('#gMode','x01');await guests(p,['*Ann']);await p.click('#pBot');await p.click('#bNew');await total(p,60);
   await p.waitForFunction(()=>__dbg.G.s.cur===0&&__dbg.G.hist.length===2,null,{timeout:12000});await total(p,45);assert.equal((await G(p)).rem[0],396);
-  await p.click('#bMenu');await p.selectOption('#sEntry','dart');await p.click('#bBack');assert.ok(await p.isVisible('#keypad'));await p.waitForFunction(()=>__dbg.G.s.cur===0,null,{timeout:12000});await typeScore(p,26);assert.match(await p.textContent('#turn'),/Typed: 26/);
+  await openSetup(p);await p.selectOption('#sEntry','dart');await p.click('#bBack');assert.ok(await p.isVisible('#keypad'));await p.waitForFunction(()=>__dbg.G.s.cur===0,null,{timeout:12000});await typeScore(p,26);assert.match(await p.textContent('#turn'),/Typed: 26/);
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
 const shot=async(p,n)=>{if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})};
@@ -188,14 +188,14 @@ const bg=(p,sel)=>p.$eval(sel,e=>getComputedStyle(e).backgroundImage);
 test('avatars and photos: pick, show on the scoreboard, swap, and gone when the player is removed',{skip},async()=>{
   const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['Ava','Ben','*Gus']);await p.click('#pBot');await p.click('#bNew');
   const faces=()=>p.$$eval('#players .av',a=>a.map(e=>e.dataset.a));assert.deepEqual(await faces(),['A','B','G','🤖'].map((x,i)=>i===2?'*':x));
-  await p.click('#bMenu');await p.click('#profiles summary');await p.click('.plist button:has-text("Ava")');await p.click('.editP summary');await p.click('#pAv [data-a="🦁"]');assert.equal((await faces())[0],'🦁');
+  await p.click('#bMenu');await p.click('#hPlayers');await p.click('.plist button:has-text("Ava")');await p.click('.editP summary');await p.click('#pAv [data-a="🦁"]');assert.equal((await faces())[0],'🦁');
   const png=await p.screenshot();await p.setInputFiles('#pPhoto',{name:'me.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#pPhotoX');
   assert.match(await bg(p,'#players .av'),/^url\("data:image\/jpeg/);await shot(p,'photo-manage');
   const saved=async()=>(await (await p.request.get(T.base+'api/data')).json()).players.find(q=>q.name==='Ava');await p.waitForTimeout(400);let a=await saved();assert.match(a.photo,/^data:image\/jpeg/);assert.equal(a.avatar,'');
   await p.click('#bBack');await shot(p,'photo-play');
   const q=await page();await q.waitForTimeout(500);assert.match(await bg(q,'#pAll button:has-text("Ava") .av'),/^url\("data:image\/jpeg/,'on another device');await shot(q,'photo-picker');assert.deepEqual(q.errors,[]);await q.context().close();
-  await p.click('#bMenu');await p.setInputFiles('#pPhoto',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('not a photo')});await p.waitForFunction(()=>/could not be used/.test(document.getElementById('toast').textContent));
-  await p.click('#profDel');await p.click('#profDel');await p.waitForTimeout(400);a=await saved();assert.equal(a.hidden,true);assert.equal(a.photo,'');
+  await p.click('#bMenu');await p.click('#hPlayers');await p.click('.plist button:has-text("Ava")');await p.setInputFiles('#pPhoto',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('not a photo')});await p.waitForFunction(()=>/could not be used/.test(document.getElementById('toast').textContent));
+  if(!(await p.isVisible('#profDel')))await p.click('.editP summary');await p.click('#profDel');await p.click('#profDel');await p.waitForTimeout(400);a=await saved();assert.equal(a.hidden,true);assert.equal(a.photo,'');
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('avatars fit the scoreboard on every screen and in teams and Cricket',{skip},async()=>{
@@ -203,17 +203,17 @@ test('avatars fit the scoreboard on every screen and in teams and Cricket',{skip
     const p=await page({size});await p.selectOption('#devMode','solo-nocam');await guests(p,['*Al','*Bo','*Cy','*Di']);if(i)await p.check('#oTeam');await p.click('#bNew');
     const bad=await p.evaluate(()=>[...document.querySelectorAll('#players .pl')].filter(c=>{const a=c.querySelector('.av').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(c.querySelector('b'));const b=r.getBoundingClientRect(),o=c.getBoundingClientRect();r.selectNodeContents(c.querySelector('span'));return a.left<b.right||a.bottom>o.bottom||[...r.getClientRects()].some(n=>n.right>a.left+1&&n.bottom>a.top+3)}).length);await shot(p,`avatars-${size.width}`);
     assert.equal(bad,0,`the avatar covers the score or name at ${size.width}`);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await p.click('#bMenu');await p.selectOption('#gMode','cricket');await p.click('#bNew');assert.equal(await p.locator('#players th .av').count(),i?2:4);assert.deepEqual(p.errors,[]);await p.context().close()}});
+    await openSetup(p);await p.selectOption('#gMode','cricket');await p.click('#bNew');assert.equal(await p.locator('#players th .av').count(),i?2:4);assert.deepEqual(p.errors,[]);await p.context().close()}});
 
 test('family PIN: asked once, wrong PIN, not now, and two phones link after it',{skip},async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'darts-e2e-pin-')),s=await startServer(dir,0,{DARTS_PIN:'482915'}),base=`http://127.0.0.1:${s.port}/`;t.after(async()=>{await s.stop();fs.rmSync(dir,{recursive:true,force:true})});
   const p=await page({base});await p.waitForSelector('#pinsheet:not([hidden])');await shot(p,'pin');
   await p.fill('#pinIn','111111');await p.click('#pinOk');await p.waitForFunction(()=>/not right/.test(document.getElementById('pinMsg').textContent));
   await p.click('#pinSkip');await p.fill('#pNew','Early');await p.click('#pAdd');await p.waitForTimeout(300);assert.ok(await p.locator('#pinsheet').isHidden(),'not asked again after Not now');
-  await p.click('#profiles summary');assert.match(await p.textContent('#profSync'),/needs the family PIN/);await p.click('#bPin');await p.fill('#pinIn','482915');await p.click('#pinOk');await p.waitForSelector('#pinsheet',{state:'hidden'});await p.waitForTimeout(400);
+  await home(p);await p.click('#hPlayers');assert.match(await p.textContent('#profSync'),/needs the family PIN/);await p.click('#bPin');await p.fill('#pinIn','482915');await p.click('#pinOk');await p.waitForSelector('#pinsheet',{state:'hidden'});await p.waitForTimeout(400);
   assert.deepEqual((await (await p.request.get(base+'api/data')).json()).players.map(q=>q.name),['Early'],'players added before the PIN are sent after it');
   await p.reload();await p.waitForTimeout(700);assert.ok(await p.locator('#pinsheet').isHidden(),'remembered');
-  const pair=async role=>{const q=await page({base});await q.waitForSelector('#pinsheet:not([hidden])');await q.fill('#pinIn','482915');await q.press('#pinIn','Enter');await q.waitForSelector('#pinsheet',{state:'hidden'});if(!(await q.isVisible('#devMode')))await q.click('#setup summary');await q.selectOption('#devMode',role);await q.fill('#lRoom','PINROOM');await q.click('#bLink');return q};
+  const pair=async role=>{const q=await page({base});await q.waitForSelector('#pinsheet:not([hidden])');await q.fill('#pinIn','482915');await q.press('#pinIn','Enter');await q.waitForSelector('#pinsheet',{state:'hidden'});if(!(await q.isVisible('#devMode')))await q.click('#hChange');await q.selectOption('#devMode',role);await q.fill('#lRoom','PINROOM');await q.click('#bLink');return q};
   const b=await pair('board'),c=await pair('cam');for(const q of [b,c])await q.waitForFunction(()=>/linked ✓/.test(document.getElementById('net').textContent),null,{timeout:15000});
   for(const q of [p,b,c]){assert.deepEqual(q.errors,[]);await q.context().close()}});
 
@@ -244,7 +244,7 @@ test('saying scores with a tap: one go each, Cricket darts, and a blocked microp
   await p.click('#bMic');await hear(p,'60');assert.match(await p.textContent('#toast'),/Heard "60"/);await p.click('#bMic');await hear(p,'5 5');assert.match(await p.textContent('#toast'),/too many/);
   await p.click('#bMic');await p.waitForFunction(()=>micLive());await p.evaluate(()=>micFail());assert.match(await p.textContent('#toast'),/didn't hear/);
   await p.click('#bMic');await p.waitForFunction(()=>micLive());await p.evaluate(()=>micFail('not-allowed'));assert.match(await p.textContent('#toast'),/blocked/);assert.equal(await p.getAttribute('#bMic','aria-pressed'),'false');
-  await p.click('#bMenu');await p.selectOption('#gMode','x01');await p.click('#bNew');await p.click('#bMic');await hear(p,'one hundred and forty');assert.match(await p.textContent('#turn'),/Typed: 140/);
+  await openSetup(p);await p.selectOption('#gMode','x01');await p.click('#bNew');await p.click('#bMic');await hear(p,'one hundred and forty');assert.match(await p.textContent('#turn'),/Typed: 140/);
   await p.waitForFunction(()=>!document.getElementById('toast').textContent);
   for(const size of [{width:360,height:740},{width:844,height:390}]){await p.setViewportSize(size);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('#bNext').getBoundingClientRect().bottom<=innerHeight),'fits')}
   assert.deepEqual(p.errors,[]);await p.context().close()});
@@ -253,30 +253,30 @@ test('trophies: shown when the game ends and on the player page; undo takes them
   const p=await page();await p.selectOption('#devMode','solo-nocam');await guests(p,['Trudy','*Bo']);await p.selectOption('#oStart','201');await p.click('#bNew');
   await typeScore(p,140);await next(p);await typeScore(p,5);await next(p);assert.ok(!(await p.isVisible('#won')));await typeScore(p,61);await next(p);
   assert.match(await p.textContent('#won'),/First win.*First ton.*Big hitter.*Tidy finish/);await shot(p,'trophy-won');await p.click('#bUndo');assert.ok(!(await p.isVisible('#won')));await typeScore(p,61);await next(p);
-  await p.click('#bMenu');await p.click('#profiles summary');await p.waitForTimeout(300);assert.match(await p.textContent('.plist button:has-text("Trudy")'),/4 trophies/);await p.click('.plist button:has-text("Trudy")');
+  await p.click('#bMenu');await p.click('#hPlayers');await p.waitForTimeout(300);assert.match(await p.textContent('.plist button:has-text("Trudy")'),/4 trophies/);await p.click('.plist button:has-text("Trudy")');
   assert.equal(await p.locator('#tro>div:not(.no)').count(),4);await p.locator('#tro').scrollIntoViewIfNeeded();await shot(p,'trophies');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('play against your own recent form, keep it in a rematch, and beat it',{skip},async()=>{
   const p=await page(),g=i=>({id:'gFORM00'+i,date:`2026-12-1${i}T10:00:00Z`,mode:'x01',title:'501 · double out',done:true,upd:1,turns:[],players:[{pid:'pFay0001',name:'Fay',won:true,pts:501,darts:36}]});
   await p.request.post(T.base+'api/sync',{data:{players:[{id:'pFay0001',name:'Fay',created:'2026-12-17',upd:1}],games:[g(1),g(2),g(3)]}});await p.reload();await p.waitForTimeout(500);if(await p.isVisible('#bMenu'))await p.click('#bMenu');
-  await p.selectOption('#devMode','solo-nocam');if(!(await p.isVisible('#pBot'))){await p.click('#bMenu')}while(await p.locator('#pSel button').count())await p.click('#pSel button >> nth=0');await p.click('#pAll button:has-text("Fay")');
+  await p.selectOption('#devMode','solo-nocam');if(!(await p.isVisible('#pBot'))){await openSetup(p);}while(await p.locator('#pSel button').count())await p.click('#pSel button >> nth=0');await p.click('#pAll button:has-text("Fay")');
   assert.match(await p.textContent('#pBotL'),/Fay's recent form \(about 42 average\)/);await p.selectOption('#pBotL','f:pFay0001');await p.click('#pBot');await p.click('#pBot');await shot(p,'form-pick');await p.selectOption('#oStart','custom');await p.fill('#oCustom','40');await p.click('#bNew');
   assert.deepEqual((await G(p)).names,['Fay',"Fay's form"]);assert.ok(await p.evaluate(()=>__dbg.G.bots[1]>4&&__dbg.G.bots[1]<5));await typeScore(p,40);await next(p);assert.match(await p.textContent('#won'),/Better than yourself/);
   await p.waitForTimeout(400);const s=(await (await p.request.get(T.base+'api/data')).json()).games.find(x=>x.players.some(q=>q.form));assert.equal(s.players[1].form,'pFay0001');assert.ok(s.players[1].bot%1,'a level between two');
   await next(p);assert.equal(await p.evaluate(()=>__dbg.G.form["Fay's form"]),'pFay0001');await p.click('#bMenu');await p.click('#bPlayers');await p.click('#psDone');assert.ok(await p.evaluate(()=>!!__dbg.G.form));
-  await p.click('#profiles summary');await p.click('.plist button:has-text("Fay")');assert.match(await p.textContent('#selfRec'),/won 1 of 1/);assert.deepEqual(p.errors,[]);await p.context().close()});
+  await p.click('#hPlayers');await p.click('.plist button:has-text("Fay")');assert.match(await p.textContent('#selfRec'),/won 1 of 1/);assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('Gotcha, Bermuda and Hammer Cricket on every screen, and they fit',{skip},async()=>{
   for(const size of [{width:360,height:740},{width:844,height:390},{width:1280,height:800}]){const p=await page({size});await p.selectOption('#devMode','solo-nocam');await p.selectOption('#gMode','gotcha');await guests(p,['*Al']);await p.click('#bNew');assert.match(await p.textContent('#toast'),/at least 2/);
     await guests(p,['*Al','*Bo','*Cy']);assert.ok(await p.isVisible('#oGoal'));
     for(const m of ['gotcha','bermuda','hammer']){await p.selectOption('#gMode',m);await p.click('#bNew');await p.evaluate(()=>__dbg.throw(20,1));await shot(p,`${m}-${size.width}`);
-      const o=await p.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth+1,document.querySelector('#bNext').getBoundingClientRect().bottom<=innerHeight]);assert.deepEqual(o,[true,true],m+size.width);await next(p);assert.equal((await G(p)).cur,1);await p.click('#bMenu')}
+      const o=await p.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth+1,document.querySelector('#bNext').getBoundingClientRect().bottom<=innerHeight]);assert.deepEqual(o,[true,true],m+size.width);await next(p);assert.equal((await G(p)).cur,1);await openSetup(p)}
     assert.deepEqual(p.errors,[]);await p.context().close()}});
 
 test('the address follows the menu: reload, Back and links open the same page, filters included',{skip},async()=>{
   const p=await page();const P=(id,name)=>({id,name,created:'2026-12-17',hidden:false,upd:1}),g=i=>({id:'gLINK00'+i,date:'2026-12-17T10:0'+i+':00Z',mode:'x01',title:'501',done:true,upd:1,turns:[],players:[{pid:'pLia001',name:'Lia',won:true,pts:501,darts:18},{pid:'pMax001',name:'Max',won:false,pts:400,darts:18}]});
   await p.request.post(T.base+'api/sync',{data:{players:[P('pLia001','Lia'),P('pMax001','Max')],games:[1,2,3,4,5,6,7].map(g)}});await p.click('#bNew');await p.reload();await p.waitForTimeout(500);
-  const at=()=>p.evaluate(()=>location.hash);assert.equal(await at(),'');await p.click('#bMenu');await p.click('#profiles summary');await p.click('.plist button:has-text("Lia")');await p.selectOption('#fMode','x01');assert.equal(await at(),'#/players/pLia001?game=x01');
+  const at=()=>p.evaluate(()=>location.hash);assert.equal(await at(),'');await p.click('#bMenu');await p.click('#hPlayers');await p.click('.plist button:has-text("Lia")');await p.selectOption('#fMode','x01');assert.equal(await at(),'#/players/pLia001?game=x01');
   await p.reload();await p.waitForSelector('#fMode');assert.equal(await p.inputValue('#fMode'),'x01','filters are kept');assert.equal(await p.locator('#profBody tr[data-g]').count(),5);await p.click('[data-more="games"]');assert.equal(await p.locator('#profBody tr[data-g]').count(),7);
   await p.focus('tr[data-g] a');await p.keyboard.press('Enter');assert.match(await at(),/^#\/games\/gLINK007/);assert.ok(await p.isVisible('#gDel'));
   await p.goBack();await p.waitForSelector('#fMode');assert.ok(await p.isVisible('h2:has-text("Lia")'));await p.click('#bBack');assert.equal(await at(),'');assert.ok(await p.isVisible('#players'));
@@ -288,15 +288,24 @@ test('pop-ups: one at a time, Escape closes, the page behind is out of reach, me
   await p.click('#bCard');assert.ok(await p.evaluate(()=>document.querySelector('main').inert&&document.getElementById('csheet').contains(document.activeElement)));
   await p.click('#csBody [data-j]');assert.ok(!(await p.isVisible('#csheet'))&&await p.isVisible('#esheet'));await p.keyboard.press('Escape');assert.ok(await p.isVisible('#csheet')&&!(await p.isVisible('#esheet')));
   await p.keyboard.press('Escape');assert.equal(await p.locator('[role=dialog]:visible').count(),0);assert.deepEqual(await p.evaluate(()=>[document.querySelector('main').inert,document.activeElement.id]),[false,'bCard'],'focus goes back');
-  await p.selectOption('#gMode','killer');while(await p.locator('#pSel button').count())await p.click('#pSel button >> nth=0');await p.click('#bNew');assert.ok(await p.isVisible('#toast'),'the reason is seen in the menu');
+  await openSetup(p);await p.selectOption('#gMode','killer');while(await p.locator('#pSel button').count())await p.click('#pSel button >> nth=0');await p.click('#bNew');assert.ok(await p.isVisible('#toast'),'the reason is seen in the menu');
   assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('by hand: everything fits without scrolling, a missed dart can be placed on the board, and the end screen has no keypad',{skip},async()=>{
   const q=await page();await q.selectOption('#devMode','solo-nocam');
-  for(const mode of ['x01','cricket']){if(await q.isVisible('#bMenu'))await q.click('#bMenu');await q.selectOption('#gMode',mode);await q.click('#bNew');
+  for(const mode of ['x01','cricket']){await openSetup(q);await q.selectOption('#gMode',mode);await q.click('#bNew');
     for(const [width,height] of [[360,740],[390,844],[768,1024],[844,390],[1024,768],[1280,800],[1440,900]]){await q.setViewportSize({width,height});
       assert.deepEqual(await q.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight+1]),[true,true],`${mode} ${width}x${height}`)}}
   assert.deepEqual(q.errors,[]);await q.context().close();
   const p=await page();await p.selectOption('#devMode','solo-nocam');await p.selectOption('#oStart','101');await p.selectOption('#oOut','straight');await p.click('#bNew');
   await p.click('#turn .chip.add');await p.click('#shBoard');assert.ok(await p.isVisible('#board'));await p.click('#board');assert.deepEqual((await G(p)).turn,['Bull']);assert.ok(!(await p.isVisible('#board')));
   await p.click('#bUndo');await typeScore(p,101);await next(p);for(const id of ['#keypad','#turn','#bMiss'])assert.ok(!(await p.isVisible(id)),id);assert.ok(await p.isVisible('#statsT'));assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('the first menu page plays the last game again, guards the game being played, and opens every other game',{skip},async()=>{
+  const p=await page();await p.selectOption('#devMode','solo-nocam');await p.selectOption('#oStart','101');await p.selectOption('#oOut','straight');await p.click('#bNew');
+  await p.click('#bMenu');assert.equal(await p.evaluate(()=>location.hash),'#/menu');assert.equal(await p.textContent('#heroT'),'101');assert.match(await p.textContent('#heroP'),/Player 1.*Player 2/s);assert.equal(await p.textContent('#hPlay'),'Play');await p.click('#bBack');
+  await typeScore(p,60);const id=await p.evaluate(()=>__dbg.G.gid);await p.click('#bMenu');await p.click('#hPlay');assert.equal(await p.evaluate(()=>__dbg.G.gid),id,'one tap does not end the game');assert.match(await p.textContent('#hPlay'),/Tap again/);
+  await p.click('#bBack');await next(p);await typeScore(p,101);await next(p);assert.ok((await G(p)).over);await p.reload();await p.waitForFunction(()=>window.__dbg?.G);
+  assert.ok(await p.isVisible('#home'),'a finished game opens on the menu');await p.click('#hPlay');const g=await G(p);assert.deepEqual([g.over,g.rem],[false,[101,101]]);
+  await p.click('#bMenu');assert.equal(await p.locator('#homeGames button').count(),await p.locator('#gMode option').count());await p.click('#homeGames [data-mode="bermuda"]');assert.equal(await p.inputValue('#gMode'),'bermuda');assert.equal(await p.evaluate(()=>location.hash),'#/setup');
+  await p.goBack();assert.ok(await p.isVisible('#home'));await p.click('#hPlay');assert.equal(await p.evaluate(()=>__dbg.G.mode),'bermuda');assert.deepEqual(p.errors,[]);await p.context().close()});

@@ -18,7 +18,7 @@ header{background:#111;color:#f1e8d4;padding:8px 16px;display:flex;align-items:c
 h1{font:700 22px/1.1 var(--num);margin:0;flex:1;white-space:nowrap}
 h2{font:700 30px/1.1 var(--num);margin:12px 0 8px}h3{font:600 16px/1.3 Barlow,sans-serif;margin:20px 0 8px}
 main{max-width:1240px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
-section,main>details{background:var(--panel);border:1px solid var(--line);border-radius:var(--R);padding:12px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:var(--R);padding:12px}
 p{margin:8px 0}ol{padding-left:20px}li{margin:4px 0}.mute{color:var(--mute);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 /* ---------- controls ---------- */
 button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--key);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
@@ -31,19 +31,22 @@ input[type=range]{padding:0;accent-color:var(--green)}input[type=checkbox]{min-h
 label.f,div.f{display:grid;gap:4px;align-content:start}.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.grid2>[data-m=x01]{display:contents}
 .addrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.addrow .f{flex:1 1 180px}
-summary{font-weight:600;cursor:pointer;min-height:32px}main>details>summary{font-size:18px;margin:-12px;padding:12px;min-height:48px}main>details[open]>summary{margin-bottom:0}
+summary{font-weight:600;cursor:pointer;min-height:32px}
 .plain summary{min-height:44px;display:flex;align-items:center}.plain summary::before{content:"›";width:18px;font-size:20px}.plain[open]>summary::before{content:"⌄"}
 .av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink);font:700 15px/1 Barlow,system-ui,sans-serif;vertical-align:middle;margin-right:8px;flex:none}
 .av::before{content:attr(data-a)}.av.em{font-size:18px}.av.ph{background-size:cover;background-position:center}h2 .av{width:44px;height:44px;font-size:22px}h2 .av.em{font-size:30px}
 /* ---------- menu ---------- */
-#menuTop{display:none;gap:8px;flex-wrap:wrap}body.menu #menuTop{display:flex}
+#menuTop{display:none;gap:8px;flex-wrap:wrap}body:is(.menu,:not(.playing)) #menuTop{display:flex}body:not(.playing) #menuTop>:not(#bHome),body[data-page=menu] #bHome,body:not([data-page=menu]) :is(#bCard,#bPlayers,#bLeave){display:none}
+.page{display:none}.page>h2{margin-top:0}body:is(.menu,:not(.playing))[data-page=menu] #home,body:is(.menu,:not(.playing))[data-page=setup] #setup,body:is(.menu,:not(.playing))[data-page=players] #profiles,body:is(.menu,:not(.playing))[data-page=settings] #settings,body:is(.menu,:not(.playing))[data-page=camera-help] #howto{display:block}
+#hero{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}#hero h2{font-size:40px;margin:0}#hero p{margin:4px 0 8px}#heroP span{display:flex;align-items:center;font-weight:600;margin-right:8px}#heroB{display:flex;gap:8px;flex:0 1 380px}#heroB button{min-height:72px}#hPlay{flex:1;font-size:24px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#homeNav{margin-top:16px}.tiles button{min-height:52px;padding:4px 10px}
 #newVer{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--gold);color:#111;border-radius:var(--R);padding:8px 12px;font-weight:600}
 .pill{background:#2a2a2a;color:#f1e8d4;border-color:#444;border-radius:999px;min-height:36px;font-size:14px}.pill.bad{background:#7a5a00;border-color:#7a5a00}
-#setup>.grid2{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}#setup>*+*{margin-top:16px}#setup>summary+*{margin-top:8px}#picker{display:grid;gap:12px}#picker>.grid2{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
+#setup>.grid2{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}#setup>*+*{margin-top:16px}#setup>h2+*{margin-top:8px}#picker{display:grid;gap:12px}#picker>.grid2{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
 .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;align-items:center}.chips button{border-radius:999px}.chips .sel::after{content:"✕";margin-left:8px;color:var(--mute)}
 #teamBox{align-items:center}#teamTxt{flex:1}
 #go{position:sticky;bottom:0;margin:16px -12px -12px!important;padding:12px;background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 var(--R) var(--R);z-index:2}
-body.guest #setup>*:not(summary):not(#devGrp),body.guest :is(#profiles,#link,#bPlayers,#bTour2){display:none!important}
+body.guest #setup>*:not(h2):not(#devGrp),body.guest :is(#profiles,#link,#bPlayers,#bTour2,#hero,#homeGames,#hPlayers),body:not(.guest) #hSetup{display:none!important}
 .plist{display:grid;gap:8px;margin-top:8px}.plist button{min-height:56px;gap:16px;font-size:18px;text-align:start}.plist small{color:var(--mute);font-size:14px;font-weight:400}.plist span{flex:1}.plist b,.plist small:last-child{flex:none}.plist b{font:700 24px var(--num);font-variant-numeric:tabular-nums}
 .plist button::after,.games tr[data-g] td:last-child::after{content:"›";color:var(--mute);font-size:20px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px 16px;margin:12px 0}.facts span{display:block;font-size:14px;color:var(--mute)}.facts b{font:700 22px/1.2 var(--num)}.facts.top b{font-size:40px}
@@ -57,7 +60,7 @@ body.guest #setup>*:not(summary):not(#devGrp),body.guest :is(#profiles,#link,#bP
 .edit>*+*{margin-top:16px}
 /* ---------- game screen ---------- */
 #gbar{display:flex;gap:8px;margin-bottom:8px}#bMenu{margin-left:auto}#gbar .pill{min-height:44px}
-body.playing:not(.menu) :is(header,#newVer,main>details),body.playing.menu :is(#game,#manual),body.playing.menu:not(.calib) #cam,body:not(.playing) #gbar{display:none}
+body.playing:not(.menu) :is(header,#newVer),body.playing.menu :is(#game,#manual),body.playing.menu:not(.calib) #cam,body:not(.playing) #gbar{display:none}
 #bType{display:none}body.cantype:not(.totals):not(.done) #bType{display:inline-flex}#bMic.on::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid #fff;margin-right:8px}#bMic.hears::before{background:#fff}
 #players{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .pl{position:relative;container-type:size;height:clamp(112px,20vh,180px);border:2px solid var(--line);border-radius:var(--R);padding:6px 10px;display:flex;flex-direction:column}
@@ -163,9 +166,15 @@ body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1
 <header><h1>Darts scorer</h1><button class="pill" id="net" hidden></button></header>
 <main>
 <div id="newVer" hidden role="status"><span>A new version is ready.</span><button id="bReload">Reload</button></div>
-<nav id="menuTop" aria-label="Menu"><button id="bBack" aria-label="Back to the game">‹ Back</button><button id="bCard">Scorecard</button><button id="bPlayers">Change players</button><button id="bTour2" hidden>Tournament</button><button id="bLeave" class="danger" hidden>Leave this game</button></nav>
-<details id="setup" name="menu">
-  <summary>Game setup</summary>
+<nav id="menuTop" aria-label="Menu"><button id="bHome">‹ Menu</button><button id="bBack">Back to the game</button><button id="bCard">Scorecard</button><button id="bPlayers">Change players</button><button id="bLeave" class="danger" hidden>Leave this game</button></nav>
+<section id="home" class="page" aria-label="Menu">
+  <div id="hero"><div><h2 id="heroT"></h2><p id="heroS"></p><div id="heroP" class="chips"></div></div>
+    <div id="heroB"><button id="hPlay" class="primary"></button><button id="hChange">Change</button></div></div>
+  <div class="tiles" id="homeNav"><button id="hPlayers">Players and stats</button><button id="bTour2">Tournament</button><button id="hSetup">This phone or tablet</button><button id="hSettings">Settings</button><button id="hHelp">Camera help</button></div>
+  <div id="homeGames"></div>
+</section>
+<section id="setup" class="page" aria-labelledby="setupH">
+  <h2 id="setupH">Game setup</h2>
   <div class="grid2">
     <label class="f">Game<select id="gMode"><option value="x01">X01 (501, 301…)</option><option value="cricket">Cricket</option><option value="atc">Around the Clock</option><option value="c121">121 Checkout</option><option value="bobs">Bob's 27</option><option value="shanghai">Shanghai</option><optgroup label="Party games"><option value="killer">Killer</option><option value="gotcha">Gotcha</option><option value="bermuda">Bermuda</option><option value="hammer">Hammer Cricket</option></optgroup><optgroup label="Practice"><option value="practice">Doubles, singles or scoring drill</option><option value="countup">Count Up</option><option value="halveit">Halve-It</option><option value="jdc">JDC Challenge</option><option value="rco">Random Checkout</option><option value="c170">170</option><option value="nine">9 Darts Double Out</option><option value="catch40">Catch 40</option></optgroup></select></label>
     <div data-m="x01">
@@ -210,14 +219,14 @@ body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1
     </div>
   </div>
   <div class="row" id="go"><button id="bNew" class="primary">Start new game</button><button id="bBull">Bull-off first</button><button id="bTour">Tournament</button></div>
-</details>
-<details id="profiles" name="menu">
-  <summary>Players and stats</summary>
+</section>
+<section id="profiles" class="page" aria-labelledby="profilesH">
+  <h2 id="profilesH">Players and stats</h2>
   <button id="bPin" hidden>Enter the family PIN</button>
   <div id="profBody"></div>
   <p id="profSync" class="mute"></p>
   <div class="row" id="profTools"><button id="hHist">Game history</button><button id="bBackup">Download backup</button><label class="btn">Restore backup<input type="file" id="restore" accept="application/json,.json" hidden></label></div>
-</details>
+</section>
 <section id="game" aria-label="Scoreboard">
   <div id="gbar"><button id="bType">Type score</button><button id="bMic" hidden aria-pressed="false">Say score</button><button id="bMenu">Menu</button></div>
   <div id="players"></div>
@@ -255,8 +264,8 @@ body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1
   <div id="keypad"></div>
   <svg id="board" viewBox="-230 -230 460 460" role="img" aria-label="Dartboard, tap to place a dart"></svg>
 </section>
-<details id="settings" name="menu">
-  <summary>Settings</summary>
+<section id="settings" class="page" aria-labelledby="settingsH">
+  <h2 id="settingsH">Settings</h2>
   <div class="grid2"><label class="f">Theme<select id="sTheme"><option value="auto">Same as this device</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
   <label class="ck"><input type="checkbox" id="sHints"> Show checkout suggestions</label>
   <label class="ck"><input type="checkbox" id="sCall"> Call scores out loud</label>
@@ -275,9 +284,9 @@ body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1
     <label class="ck"><input type="checkbox" id="sAuto"> Next turn when the darts are pulled out</label>
     <label class="ck"><input type="checkbox" id="sMask"> Show movement in red on the picture</label></div>
   <p class="mute">Version <span id="appVer"></span></p>
-</details>
-<details id="howto" name="menu">
-  <summary>Camera help</summary>
+</section>
+<section id="howto" class="page" aria-labelledby="howtoH">
+  <h2 id="howtoH">Camera help</h2>
   <ol>
     <li>Fix the phone on a stand, turned sideways, with the whole board in the picture. A little to one side works best: from dead in front, the flights can hide the points.</li>
     <li>Light the board evenly and brightly.</li>
@@ -286,7 +295,7 @@ body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1
     <li>Pull the darts out and the next player starts.</li>
     <li>If the live camera is blocked, open <b>Camera</b> under the picture and use <b>Take photo</b> after each dart, without moving the phone.</li>
   </ol>
-</details>
+</section>
 <div id="instLine" hidden><button id="bInstall">Put this app on the home screen</button></div>
 </main>
 <p id="toast" role="status"></p>
@@ -1276,7 +1285,7 @@ function newGame(bull){if(isGuest())return;const picks=pickList.length?pickList:
   if(picks.length>8){toast('A game takes up to 8 players. For more, start a tournament.');return}
   if(o.team){if(picks.length<4||picks.length%2){toast('Teams need 4, 6 or 8 players.');return}
     delete o.hc;const h=picks.length/2,mix=a=>a.map((_,i)=>a[i%2*h+(i>>1)]);for(const a of[names,pids,bots,own])a.splice(0,a.length,...mix(a))}
-  if(role==='cam'){fwd({a:'new',mode,o,names,pids,bots,form,bull:!!bull});$('setup').open=false;toast('Starting the game on the scoreboard.');return}
+  if(role==='cam'){fwd({a:'new',mode,o,names,pids,bots,form,bull:!!bull});toast('Starting the game on the scoreboard.');return}
   if(bull===true&&names.length>1){startGame('bulloff',{team:o.team},names,pids,bots,{mode,o},form,own);return}
   if(PAIR.includes(mode)&&names.length<2){toast(`${MODES[mode].name} needs at least 2 players.`);return}
   startGame(mode,o,names,pids,bots,null,form,own)}
@@ -1481,25 +1490,35 @@ const bindCfg=(id,k,prop='value',conv=v=>v)=>{const el=$(id);el[prop]=cfg[k];el.
 $('sEntry').value=cfg.entry==='total'?'total':'dart';$('sEntry').onchange=()=>{cfg.entry=$('sEntry').value;LS.set('cfg',cfg);if(G)render()};
 bindCfg('sThr','thr','value',v=>70-+v);$('sThr').value=70-cfg.thr;
 bindCfg('sMin','min','value',v=>+v);bindCfg('sCall','call','checked');const callSet=()=>$('callSet').hidden=!cfg.call;$('sCall').addEventListener('change',callSet);callSet();bindCfg('sAuto','auto','checked');bindCfg('sMask','mask','checked');
-function openMenu(){if(!G)return;document.body.classList.add('menu');if(!Object.values(PAGE).some(id=>$(id).open))$('setup').open=true;netPlace();mark(true);scrollTo(0,0)}
+function openMenu(p='menu'){if(!G)return;if(role!=='cam')document.body.classList.add('menu');setPage(p);netPlace();mark(true);scrollTo(0,0)}
 function leaveMenu(){if(!document.body.classList.contains('menu'))return;document.body.classList.remove('menu');netPlace();mark();scrollTo(0,0)}
 function closeMenu(){leaveMenu();render()}
-/* The address says which menu page is open (#/players/ID?days=30, #/games/ID, #/settings), so Back, reload and shared links work. */
-const PAGE={setup:'setup',players:'profiles',settings:'settings','camera-help':'howto'};
-function here(){if(!document.body.classList.contains('menu'))return'';const k=Object.keys(PAGE).find(k=>$(PAGE[k]).open);if(k!=='players')return k||'menu';
-  if(profView==='__hist')return'games';if(profView?.startsWith('g:'))return'games/'+encodeURIComponent(profView.slice(2));if(!profView)return k;
+/* The address says which menu page is open (#/menu, #/players/ID?days=30, #/games/ID, #/settings), so Back, reload and shared links work. */
+const PAGES=['menu','setup','players','settings','camera-help'];let page='';
+function setPage(p){page=PAGES.includes(p)?p:'menu';document.body.dataset.page=page;if(page==='menu')renderHome();if(page==='players')psync()}
+setPage('setup');
+function here(){if(!document.body.classList.contains('menu'))return'';if(page!=='players')return page;
+  if(profView==='__hist')return'games';if(profView?.startsWith('g:'))return'games/'+encodeURIComponent(profView.slice(2));if(!profView)return page;
   const q=new URLSearchParams();if(pFilt.days)q.set('days',pFilt.days);if(pFilt.mode)q.set('game',pFilt.mode);return`players/${encodeURIComponent(profView)}${q.size?'?'+q:''}`}
 function mark(push){const h=here();if(h!==location.hash.slice(2)&&!joinId)try{history[push?'pushState':'replaceState'](null,'',h?'#/'+h:location.pathname+location.search)}catch{}}
-function goTo(h){if(!G||role==='cam'||isGuest()&&!/^(setup|settings|camera-help)/.test(h))h='';if(!h){leaveMenu();return}
-  const[,k,id,q]=/^([a-z-]+)(?:\/([^?]+))?(?:\?(.*))?$/.exec(h)||[],games=k==='games',page=PAGE[games?'players':k];document.body.classList.add('menu');for(const x of Object.values(PAGE))$(x).open=x===page;
-  if(page==='profiles'){const s=new URLSearchParams(q),d=id&&safeId(id);if(!games&&d){const m=s.get('game');pFilt={days:+s.get('days')||0,mode:MODES[m]?m:''}}profView=games?(d?'g:'+d:'__hist'):d||null;profMore={};renderProfiles()}
+function goTo(h){if(!G||role==='cam'||isGuest()&&!/^(menu|setup|settings|camera-help)/.test(h))h='';if(!h){leaveMenu();return}
+  const[,k,id,q]=/^([a-z-]+)(?:\/([^?]+))?(?:\?(.*))?$/.exec(h)||[],games=k==='games';document.body.classList.add('menu');setPage(games?'players':k);
+  if(page==='players'){const s=new URLSearchParams(q),d=id&&safeId(id);if(!games&&d){const m=s.get('game');pFilt={days:+s.get('days')||0,mode:MODES[m]?m:''}}profView=games?(d?'g:'+d:'__hist'):d||null;profMore={};renderProfiles()}
   netPlace();mark();scrollTo(0,0)}
 const safeId=x=>{try{return decodeURIComponent(x)}catch{return''}};
 // open a page inside Players and stats
-function show(v){profView=v;profMore={};renderProfiles();mark(true);$('profiles').scrollIntoView()}
+function show(v){profView=v;profMore={};renderProfiles();mark(true);scrollTo(0,0)}
 addEventListener('popstate',()=>goTo(location.hash.slice(2)));
-for(const id of Object.values(PAGE))$(id).addEventListener('toggle',()=>mark());
-$('bMenu').onclick=openMenu;$('bBack').onclick=closeMenu;
+$('bMenu').onclick=$('bHome').onclick=()=>openMenu();$('bBack').onclick=closeMenu;
+/* the first menu page: play the last game again, or pick another one */
+const inPlay=()=>!!G&&!G.s.over&&!!(G.hist.length||G.turn.length);
+function renderHome(){const m=$('gMode').value;if(!MODES[m])return;const[t,...more]=MODES[m].title(readOpts()).split(/ · |: /),sub=more.join(', ');$('heroT').textContent=t;$('heroS').textContent=sub.charAt(0).toUpperCase()+sub.slice(1);$('heroS').hidden=!sub;
+  $('heroP').innerHTML=pickList.map(p=>`<span>${avatar(p.pid,p.name,p.bot)}${esc(p.name)}</span>`).join('');$('hPlay').textContent=inPlay()?'New game':'Play';delete $('hPlay').dataset.sure;$("hHelp").hidden=$("howto").hidden}
+$('hPlay').onclick=e=>{const b=e.currentTarget;if(inPlay()&&role!=='cam'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to end this game';return}newGame()};
+$('hChange').onclick=$('hSetup').onclick=()=>openMenu('setup');$('hSettings').onclick=()=>openMenu('settings');$('hHelp').onclick=()=>openMenu('camera-help');$('hPlayers').onclick=()=>{profView=null;renderProfiles();openMenu('players')};
+{const tile=o=>`<button data-mode="${o.value}">${o.value==='practice'?'Practice drills':esc(o.textContent.replace(/ \(.*/,''))}</button>`,kids=[...$('gMode').children],group=(h,L)=>`<h3>${h}</h3><div class="tiles">${L.map(tile).join('')}</div>`;
+  $('homeGames').innerHTML=group('Games',kids.filter(k=>k.value))+kids.filter(k=>k.label&&!k.value).map(k=>group(k.label,[...k.children])).join('')}
+$('homeGames').onclick=e=>{const m=e.target.closest('[data-mode]')?.dataset.mode;if(m){$('gMode').value=m;showOpts();openMenu('setup')}};
 const pKey=p=>p.pid||('g:'+p.name+':'+(p.bot||0));
 function openPlayers(){if(!G||isGuest())return;if(G.mode==='bulloff'){toast('Finish the bull-off first.');return}
   if(G.who||tourOn()){toast(G.who?'To change the teams, start a new game.':'The players in a tournament match are fixed.');return}
@@ -1556,12 +1575,12 @@ $('bCalReset').onclick=()=>{calib=null;LS.set('calib',null);H=Hi=null;bgOk=false
 const resetBg=()=>{watch=null;hiRef=null;bgOk=false;if(live)status('Getting ready. Keep the board clear for a moment.','wait');else{photoImg=null;status('Take a photo of the empty board.','wait')}};
 $('bRef').onclick=resetBg;$('gRef').onclick=resetBg;$('gCal').onclick=startCal;$('bStop').onclick=()=>{stopCam();$('camMenu').open=false};
 $('standMenu').onclick=()=>{document.body.classList.toggle('stand');$('standMenu').textContent=document.body.classList.contains('stand')?'Menu':'Back to the camera';if(!document.body.classList.contains('stand'))document.body.classList.add('standoff');else document.body.classList.remove('standoff')};
-$('net').onclick=()=>{openMenu();$('setup').open=true;$('link').scrollIntoView({block:'center'})};
+$('net').onclick=()=>{openMenu('setup');$('link').scrollIntoView({block:'center'})};
 
 
 /* ---------- tournaments ---------- */
 let T=LS.get('tour',null);if(T&&!Array.isArray(T.matches))T=null;
-const tourOn=()=>!!(T&&G?.tour&&G.tour.id===T.id),tourSave=()=>{LS.set('tour',T);$('bTour2').hidden=!T||role==='cam'};
+const tourOn=()=>!!(T&&G?.tour&&G.tour.id===T.id),tourSave=()=>{LS.set('tour',T);$('bTour2').hidden=role==='cam'};
 // a match counts once its result is saved with Next, so a wrong last dart can still be fixed
 function tourCommit(){if(!tourOn()||G.tour.done||!G.s.over)return;const s=G.s,x=G.mode==='x01',w=s.winner;
   if(tourResult(T,G.tour.m,w,x?s.players.map(p=>p.lw||0):[+(w===0),+(w===1)],x?s.players.map(p=>[p.pts||0,p.darts||0]):null)){G.tour.done=true;tourSave();save();render()}}
@@ -1793,7 +1812,7 @@ function renderPicker(){const inGame=new Set(pickList.map(p=>p.pid).filter(Boole
   $('pSel').innerHTML=pickList.map((p,i)=>`<button class="sel" data-i="${i}" aria-label="${i+1}. ${esc(p.name)}, tap to take out">${i+1}.&nbsp;${avatar(p.pid,p.name,p.bot)}${esc(p.name)}${p.own?' (elsewhere)':''}</button>`).join('')||'<span class="mute">Add at least one player.</span>';
   const av=livePlayers().filter(p=>!inGame.has(p.id));
   $('pAll').innerHTML=av.map(p=>`<button data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name)}</button>`).join('');$('pAllL').hidden=!av.length;
-  LS.set('picks',pickList);renderHc();teamLine();botList()}
+  LS.set('picks',pickList);renderHc();teamLine();botList();if(page==='menu')renderHome()}
 function renderHc(){const b=$('hcBox');if(pickList.some(p=>p.hc))$('hcWrap').open=true;b.innerHTML=pickList.map((p,i)=>`<label class="f">${esc(p.name)}<input type="number" inputmode="numeric" min="2" max="9999" data-i="${i}" value="${p.hc||''}"></label>`).join('')}
 $('hcBox').addEventListener('change',e=>{const i=+e.target.dataset.i;if(pickList[i]){const v=+e.target.value;pickList[i].hc=v>=2&&v<=9999?v:undefined;LS.set('picks',pickList)}});
 $('pSel').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickList.splice(+b.dataset.i,1);renderPicker()};
@@ -1964,11 +1983,10 @@ let instAsk=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();i
 $('bInstall').onclick=async()=>{if(!instAsk)return;instAsk.prompt();await instAsk.userChoice.catch(()=>{});instAsk=null;$('instLine').hidden=true};
 $('bReload').onclick=()=>location.reload();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setInterval(checkVersion,5*60e3);setTimeout(checkVersion,3000);
 $('hHist').onclick=()=>show('__hist');
-$('profiles').addEventListener('toggle',()=>{if($('profiles').open)psync()});
 $('gMode').onchange=showOpts;$('oStart').onchange=showOpts;
 function start(d){tourSave();G=isGuest()&&LS.get('rgame',null)||d?.G||LS.get('game',null);if(G&&!G.s)G=null;
-  if(G){writeOpts(G.mode,G.o);if(!LS.get('picks',null))pickList=G.s.players.map((p,i)=>({name:p.name,pid:G.pids?.[i]||null}));render();if(!G.s.over&&(G.hist.length||G.turn.length))setTimeout(()=>toast('Game resumed where you left off.'),300)}else{showOpts();if(role==='cam')startGame('x01',readOpts(),['Player 1','Player 2']);else newGame();if(role!=='cam')openMenu()}
-  renderPicker();if(!joining&&!joinId&&/^#\/[a-z]/.test(location.hash))goTo(location.hash.slice(2));psync();
+  if(G){const g=G.mode==='bulloff'&&G.next?G.next:G;writeOpts(g.mode,g.o);if(!LS.get('picks',null))pickList=G.s.players.map((p,i)=>({name:p.name,pid:G.pids?.[i]||null}));render();if(!G.s.over&&(G.hist.length||G.turn.length))setTimeout(()=>toast('Game resumed where you left off.'),300)}else{showOpts();if(role==='cam')startGame('x01',readOpts(),['Player 1','Player 2']);else newGame();if(role!=='cam')openMenu('setup')}
+  renderPicker();if(!joining&&!joinId&&/^#\/[a-z]/.test(location.hash))goTo(location.hash.slice(2));else if(G.s.over&&G.saved&&!G.next&&!tourOn()&&role!=='cam'&&!isGuest())openMenu();psync();
   if(calib)applyCalib(calib.pts);
   status('')}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

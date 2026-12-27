@@ -1,7 +1,7 @@
 // Browser tests for playing with someone elsewhere, by invite link.
 'use strict';
 const test=require('node:test'),assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path');
-const T=require('./browser.js'),{skip,page,G,typeScore,startServer}=T;T.setup(false);
+const T=require('./browser.js'),{skip,page,G,home,openSetup,typeScore,startServer}=T;T.setup(false);
 const shot=async(p,n)=>{if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})};
 const next=async p=>{await p.waitForTimeout(950);await p.click('#bNext')};
 const until=(p,f,a)=>p.waitForFunction(f,a,{timeout:20000});
@@ -24,14 +24,14 @@ test('an invite: join without the PIN, take turns, undo, Cricket next, stats kep
   await q.click('#mT');await q.click('#keypad button:text-is("20")');await until(p,()=>__dbg.G.turn[0]?.label==='T20');await q.click('#bUndo');await until(p,()=>!__dbg.G.turn.length);
   await typeScore(q,45);await until(p,()=>__dbg.G.turn[0]?.v===45);await next(q);await until(p,()=>__dbg.G.s.cur===0);assert.deepEqual((await G(p)).rem,[41,56]);
   await q.click('#bUndo');await until(p,()=>__dbg.G.s.cur===1&&__dbg.G.turn[0]?.v===45);await q.waitForTimeout(400);await next(q);await until(p,()=>__dbg.G.s.cur===0);await until(q,()=>__dbg.G.s.cur===0);
-  await q.click('#bMenu');for(const id of ['#gMode','#bNew','#profiles','#bPlayers','#bInvite'])assert.ok(!(await q.isVisible(id)),id+' hidden for a guest');assert.ok(await q.isVisible('#sEntry'));await q.click('#bCard');assert.match(await q.textContent('#csBody'),/Hanna.*60.*Gary.*45/s);await q.click('#csClose');await q.click('#bBack');
+  await q.click('#bMenu');for(const id of ['#gMode','#bNew','#profiles','#bPlayers','#bInvite'])assert.ok(!(await q.isVisible(id)),id+' hidden for a guest');await q.click('#hSetup');assert.ok(await q.isVisible('#sEntry'));await q.click('#bHome');await q.click('#bCard');assert.match(await q.textContent('#csBody'),/Hanna.*60.*Gary.*45/s);await q.click('#csClose');await q.click('#bBack');
   await typeScore(p,41);await next(p);await until(q,()=>__dbg.G.s.over);assert.match(await q.textContent('#banner'),/Hanna wins/);assert.match(await q.textContent('#bNext'),/Hanna starts the next game/);await next(q);assert.ok((await G(q)).over);
   await p.waitForTimeout(400);const d=await (await p.request.get(s.base+'api/data')).json();assert.equal(d.games.length,1);assert.ok(d.games[0].players.every(x=>x.pid),'both saved players keep their stats');assert.equal(d.players.length,2);
   assert.equal((await q.request.get(s.base+'api/data')).status(),401,'the guest cannot see the family data');
   await next(p);await until(q,()=>!__dbg.G.s.over&&__dbg.G.s.players[0].name==='Gary');await typeScore(q,20);await until(p,()=>__dbg.G.turn[0]?.v===20);
-  await p.click('#bMenu');await p.selectOption('#gMode','cricket');await p.click('#bNew');await until(q,()=>__dbg.G.mode==='cricket');
+  await openSetup(p);await p.selectOption('#gMode','cricket');await p.click('#bNew');await until(q,()=>__dbg.G.mode==='cricket');
   await q.reload();await until(q,()=>__dbg?.G?.mode==='cricket'&&document.getElementById('rsheet').hidden,null);
-  await p.click('#bMenu');await p.click('#bInvite');await p.click('#rStop');await p.click('#rStop');await until(q,()=>/ended/.test(document.getElementById('toast').textContent)&&!document.body.classList.contains('guest'));
+  await openSetup(p);await p.click('#bInvite');await p.click('#rStop');await p.click('#rStop');await until(q,()=>/ended/.test(document.getElementById('toast').textContent)&&!document.body.classList.contains('guest'));
   await done(p,q)});
 
 test('dropped connections: throws are kept, the host can score for someone offline, and a server restart',{skip},async t=>{
@@ -43,7 +43,7 @@ test('dropped connections: throws are kept, the host can score for someone offli
 
 test('three places, one-total entry, and a guest cannot throw for anyone else',{skip},async t=>{
   const s=await server(t),p=await host(s.base),url=await invite(p),a=await guest(url,'Al'),b=await guest(url,'<img src=x onerror="window.__pwned=1">');await p.waitForFunction(()=>document.querySelectorAll('#rBody .tm').length===2);await p.click('#rClose');await p.selectOption('#oStart','301');await p.click('#bNew');
-  await until(b,()=>__dbg.G.own);await a.click('#bMenu');await a.selectOption('#sEntry','total');await a.click('#bBack');await typeScore(p,60);await next(p);await until(a,()=>__dbg.G.s.cur===1);
+  await until(b,()=>__dbg.G.own);await openSetup(a);await a.selectOption('#sEntry','total');await a.click('#bBack');await typeScore(p,60);await next(p);await until(a,()=>__dbg.G.s.cur===1);
   await b.evaluate(()=>{const r=JSON.parse(localStorage.getItem('dartscam_rmatch'));const w=new WebSocket(`ws://${location.host}/ws?match=${r.id}`);w.onopen=()=>{for(const o of [{a:'add',t:{n:20,m:3}},{a:'next'},{a:'undo'},{a:'new',mode:'x01'}])w.send(JSON.stringify({type:'act',id:'zz'+o.a,cid:r.cid,gid:__dbg.G.gid,tn:1,...o}))}});await p.waitForTimeout(500);
   assert.deepEqual([(await G(p)).cur,(await G(p)).turn],[1,[]]);for(const k of '45')await a.click(`#tsKeys [data-k="${k}"]`);await a.click('#tsKeys [data-k="ok"]');await until(b,()=>__dbg.G.s.cur===2);assert.deepEqual((await G(p)).rem,[241,256,301]);
   await typeScore(b,26);await next(b);await until(p,()=>__dbg.G.s.cur===0);for(const x of [p,a,b])assert.equal(await x.evaluate(()=>window.__pwned),undefined);
