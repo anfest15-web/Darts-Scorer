@@ -11,7 +11,13 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#efe7d4,#0d1210);--ink:light-dark(#161616,#f1e8d4);--panel:light-dark(#fffaf0,#18201c);--key:light-dark(#f6efdf,#222c27);--line:light-dark(#d8ccb2,#2c3832);--mute:light-dark(#5d5a52,#a9a493);
   --red:#c8102e;--green:#0b7a3e;--gold:#ffd21f;--bad:light-dark(#b00d27,#ff8a96);--good:light-dark(#0b7a3e,#5fd08f);--r:8px;--R:12px;--num:"Barlow Condensed",sans-serif}
+:root{--on:#fff;--cur:light-dark(#fde9ec,#2a1418);--av:var(--line)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* themes: --red is the main colour, --on the text on it, --cur the card of whoever is throwing, --av the circle behind an initial */
+:root[data-theme=pub]{color-scheme:dark;--bg:#1d120b;--ink:#f7f1e3;--panel:#2d1d13;--key:#3e2a1c;--line:#5e432d;--mute:#cbb594;--red:#d9a441;--on:#1d120b;--green:#3f7a4a;--gold:#f2cc72;--bad:#ff9c86;--good:#8fd19b;--cur:#4a321a}
+:root[data-theme=stage]{color-scheme:dark;--bg:#05070d;--ink:#fff;--panel:#0d121d;--key:#1a2233;--line:#2b3650;--mute:#a5b1c9;--red:#ffd400;--on:#111;--green:#147a42;--gold:#ffd400;--bad:#ff8a96;--good:#5fe09a;--cur:#262208}
+:root[data-theme=contrast]{color-scheme:light;--bg:#fff;--ink:#000;--panel:#fff;--key:#fff;--line:#000;--mute:#333;--red:#000;--green:#000;--gold:#ffe600;--bad:#a80000;--good:#005c2b;--cur:#ffe600;--av:#ddd}
+:root[data-theme=contrast] body:is(.stand,.calib) #cam{--red:#ffe600;--on:#000}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 header{background:#111;color:#f1e8d4;padding:8px 16px;display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--red)}
@@ -25,7 +31,7 @@ button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 14px;borde
 :is(button,a,input,select,summary):focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
 @media(hover:hover){:is(button,.btn):not(:disabled):hover{border-color:var(--mute)}}
 button:disabled{opacity:.45;cursor:default}
-.primary{background:var(--red);border-color:var(--red);color:#fff}.on{background:var(--green);border-color:var(--green);color:#fff}.danger{color:var(--bad)}
+.primary{background:var(--red);border-color:var(--red);color:var(--on)}.on{background:var(--green);border-color:var(--green);color:#fff}.danger{color:var(--bad)}
 input,select{font:16px Barlow,sans-serif;min-height:44px;width:100%;padding:0 10px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{padding:0;accent-color:var(--green)}input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--green)}
 label.f,div.f{display:grid;gap:4px;align-content:start}.ck{display:flex;gap:8px;align-items:center;min-height:44px}
@@ -33,7 +39,7 @@ label.f,div.f{display:grid;gap:4px;align-content:start}.ck{display:flex;gap:8px;
 .addrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.addrow .f{flex:1 1 180px}
 summary{font-weight:600;cursor:pointer;min-height:32px}
 .plain summary{min-height:44px;display:flex;align-items:center}.plain summary::before{content:"›";width:18px;font-size:20px}.plain[open]>summary::before{content:"⌄"}
-.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink);font:700 15px/1 Barlow,system-ui,sans-serif;vertical-align:middle;margin-right:8px;flex:none}
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--av);color:var(--ink);font:700 15px/1 Barlow,system-ui,sans-serif;vertical-align:middle;margin-right:8px;flex:none}
 .av::before{content:attr(data-a)}.av.em{font-size:18px}.av.ph{background-size:cover;background-position:center}h2 .av{width:44px;height:44px;font-size:22px}h2 .av.em{font-size:30px}
 /* ---------- menu ---------- */
 #menuTop{display:none;gap:8px;flex-wrap:wrap}body:is(.menu,:not(.playing)) #menuTop{display:flex}body:not(.playing) #menuTop>:not(#bHome),body[data-page=menu] #bHome,body:not([data-page=menu]) :is(#bCard,#bPlayers,#bLeave){display:none}
@@ -64,7 +70,7 @@ body.playing:not(.menu) :is(header,#newVer),body.playing.menu :is(#game,#manual)
 #bType{display:none}body.cantype:not(.totals):not(.done) #bType{display:inline-flex}#bMic.on::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid #fff;margin-right:8px}#bMic.hears::before{background:#fff}
 #players{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .pl{position:relative;container-type:size;height:clamp(112px,20vh,180px);border:2px solid var(--line);border-radius:var(--R);padding:6px 10px;display:flex;flex-direction:column}
-.pl.cur{border-color:var(--red);background:light-dark(#fde9ec,#2a1418)}.pl.dead{opacity:.45}
+.pl.cur{border-color:var(--red);background:var(--cur)}.pl.dead{opacity:.45}
 .pl .nm{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;font-weight:600;line-height:1.25}.pl .nm small{display:flex;gap:10px;color:var(--mute);font-size:14px;font-weight:400;line-height:20px}
 .pl u,.cr u{text-decoration-thickness:2px;text-underline-offset:3px}
 .pl b{margin:auto 0;font:700 min(44cqh,30cqw)/1 var(--num);white-space:nowrap;position:relative;z-index:1;font-variant-numeric:tabular-nums}.pl.cur b{font-size:min(58cqh,36cqw)}
@@ -132,7 +138,7 @@ body.big:not(.done) :is(#keypad,#tsKeys){flex:1;grid-auto-rows:minmax(0,1fr)}bod
 #status{display:flex;gap:8px;align-items:center;margin:8px 0 0;font-weight:600}#status:empty{display:none}#status::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--mute);flex:none}
 #status.ok::before{background:var(--green)}#status.dart::before{background:var(--gold)}#status.pull::before{background:var(--red)}#status.wait::before{background:#e0a100}
 #guide h3{margin:0 0 8px;font:700 22px var(--num)}#status:not(:empty)+#standBar+#guide,#status:not(:empty)+#guide{margin-top:12px}
-.step{display:flex;gap:12px;align-items:center;margin:8px 0}.step i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:700;flex:none}.step.done i{background:var(--green);color:#fff}.step.now i{background:var(--red);color:#fff}.step span{flex:1}.step button{min-width:140px}
+.step{display:flex;gap:12px;align-items:center;margin:8px 0}.step i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--av);font-weight:700;flex:none}.step.done i{background:var(--green);color:#fff}.step.now i{background:var(--red);color:var(--on)}.step span{flex:1}.step button{min-width:140px}
 #standBar,#standMenu{display:none}
 body.stand header,body.stand main>*:not(#cam){display:none}body.stand main{padding:0;display:block}
 body.stand #cam{position:fixed;inset:0;border-radius:0;border:0;padding:0;display:flex;flex-direction:column;background:#000;color:#f1e8d4;z-index:5}
@@ -140,7 +146,7 @@ body.stand #stage{flex:1;border-radius:0;display:flex}body.stand #view{width:100
 body.stand #standBar{display:block;padding:12px 16px 4px;font:700 30px/1.1 var(--num)}#standBar div{display:flex;justify-content:space-between;gap:16px}#standBar small{display:flex;justify-content:space-between;gap:16px;font:600 18px Barlow,sans-serif;color:#b9b29e;margin-top:4px}
 body.stand #status{margin:0;padding:4px 16px 8px;font-size:18px}body.stand :is(#guide,#camMenu){padding:0 16px 12px;margin:0!important}.stand .step:not(.now):not(.done) i{color:#f1e8d4;background:#444}
 body:is(.stand,.standoff) #standMenu{display:inline-flex}body.stand #standMenu{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:6}
-body.stand :is(#cam button,#cam .btn){background:#222;color:#f1e8d4;border-color:#444}body.stand #cam .step.now button{background:var(--red)}
+body.stand :is(#cam button,#cam .btn){background:#222;color:#f1e8d4;border-color:#444}body.stand #cam .step.now button{background:var(--red);color:var(--on)}
 @media (orientation:landscape){
   body.stand #cam{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,32%);grid-auto-rows:min-content;align-content:start;overflow:auto}
   body.stand #stage{grid-column:1;grid-row:1/span 30;height:100dvh}body.stand #cam>*:not(#stage):not(#standMenu){grid-column:2}body.stand #standBar{padding-top:calc(60px + env(safe-area-inset-top))}
@@ -155,7 +161,7 @@ body.calib #view{width:100%!important;height:100%!important;max-height:none!impo
 #calTop{display:flex;gap:12px;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:#111}#calPic{flex:0 0 auto;width:104px;height:104px}
 #calStep{display:block;font:700 24px/1.15 var(--num)}#calMsg{display:block;color:#cfc8b4;line-height:1.4;margin-top:4px}@media (orientation:portrait){#calTop{height:calc(172px + env(safe-area-inset-top));overflow:auto}}
 body.calib #calRow{margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#111}
-body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1 0 auto}body.calib #calRow .primary{background:var(--red);border-color:var(--red);flex:2 0 auto}
+body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1 0 auto}body.calib #calRow .primary{color:var(--on);background:var(--red);border-color:var(--red);flex:2 0 auto}
 @media (orientation:landscape){body.calib #cam{display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:auto minmax(0,1fr)}
   body.calib #stage{grid-column:1;grid-row:1/span 2}body.calib #calTop{grid-column:2;grid-row:1;flex-direction:column}body.calib #calRow{grid-column:2;grid-row:2;display:grid;grid-template-columns:1fr 1fr;align-content:end;overflow:auto}body.calib #bCalSave{grid-column:1/-1}}
 @media (orientation:landscape) and (max-height:480px){#calPic{display:none}#calMsg{font-size:14px}}
@@ -266,7 +272,7 @@ body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1
 </section>
 <section id="settings" class="page" aria-labelledby="settingsH">
   <h2 id="settingsH">Settings</h2>
-  <div class="grid2"><label class="f">Theme<select id="sTheme"><option value="auto">Same as this device</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+  <div class="grid2"><label class="f">Theme<select id="sTheme"><option value="auto">Classic, automatic</option><option value="light">Classic, light</option><option value="dark">Classic, dark</option><option value="pub">Pub</option><option value="stage">Stage</option><option value="contrast">High contrast</option></select></label></div>
   <label class="ck"><input type="checkbox" id="sHints"> Show checkout suggestions</label>
   <label class="ck"><input type="checkbox" id="sCall"> Call scores out loud</label>
   <div id="callSet">
@@ -1948,7 +1954,7 @@ $('esSave').onclick=()=>{let turn=eD.filter(Boolean);const tv=$('esTot').value;
   if(G.tour?.done)tourUncommit();
   save();render();$('esheet').hidden=true;openCard();toast('Turn saved.')};
 /* settings */
-function applyTheme(){if(cfg.theme==='light'||cfg.theme==='dark')document.documentElement.dataset.theme=cfg.theme;else delete document.documentElement.dataset.theme}
+function applyTheme(){if(cfg.theme!=='auto')document.documentElement.dataset.theme=cfg.theme;else delete document.documentElement.dataset.theme}
 function fillVoices(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
   $('sVoice').innerHTML='<option value="">Automatic</option>'+vs.map(v=>{const g=voiceGender(v);return`<option value="${esc(v.voiceURI)}"${v.voiceURI===cfg.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)}${g?', '+g:''})</option>`}).join('');
   const {v,exact}=pickVoice(),n=$('vNote');n.hidden=exact||!!v||!vs.length;n.textContent=`This device has no ${cfg.gender||'female'} English voice, so the usual voice is made ${(cfg.gender||'female')==='male'?'deeper':'higher'}. You can add voices in Android Settings, under Text-to-speech.`}
