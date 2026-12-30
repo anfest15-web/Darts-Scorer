@@ -342,3 +342,9 @@ test('voice: short words, half heard, misheard or repeated',{skip},async()=>{
   await half(true,'one');await half(true,'one hundred and forty');assert.deepEqual(await rem(),[495,501],'Android calls half-heard words final');await p.evaluate(()=>micFail());assert.deepEqual(await rem(),[495,361]);
   await hear(p,'sex');assert.deepEqual(await rem(),[489,361]);await hear(p,'hive','5');assert.deepEqual(await rem(),[489,356]);await hear(p,'score six');assert.deepEqual(await rem(),[483,356]);await hear(p,'5 5');assert.deepEqual(await rem(),[483,351]);
   await half(false,'what');await p.evaluate(()=>micFail());await p.waitForFunction(()=>micLive(),null,{timeout:1000});await hear(p,'9');assert.deepEqual(await rem(),[474,351]);assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('voice: a score said just after a new game starts counts in that game',{skip},async()=>{
+  const p=await handsFree();await p.waitForFunction(()=>micLive());
+  // a new game while the microphone is still open for the old one, as a quick tap would do
+  await p.evaluate(async()=>{const c=id=>document.getElementById(id).click();c('bMenu');(document.getElementById('hSetup').offsetParent?c('hSetup'):c('hChange'));c('bNew');await new Promise(r=>setTimeout(r,20))});
+  await hear(p,'60');assert.deepEqual((await G(p)).rem,[441,501]);assert.deepEqual(p.errors,[]);await p.context().close()});

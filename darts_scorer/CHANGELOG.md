@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.16.2
+- A score said straight after a new game or turn starts is no longer missed.
+
 ## 1.16.1
 - Short scores such as "six" and "five" are heard better. The app now uses words the phone only half heard, knows what short numbers are often mistaken for ("sicks", "fife"), and leaves much shorter gaps between listening. "Score six" still works best.
 
