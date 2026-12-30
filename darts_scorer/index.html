@@ -1341,6 +1341,7 @@ function nextTurn(from){if(!from&&(G.s.over?isGuest():1)&&held())return;if(away(
   G.hist.push({s:G.s,turn:G.turn,pl});if(G.hist.length>800)G.hist.shift();
   teamTurn(G.s,r.s);r.s.msg='';r.s.cls='';r.s.note='';if(!r.s.over)M().advance(r.s);G.s=r.s;G.turn=[];sel=null;placeNew=false;if(G.s.over&&!G.saved)recordGame(true);save();render()}
 // A second tap just after the turn changed (a double tap, both phones at once, or as the darts are pulled) must not skip a player.
+let rec=null,dying=null,dyingAt=0; // the microphone's listener; up here because every turn change drops it
 let turnAt=0,turnWas='',tsV='',tsT=null,tsLast=null;
 function tapNext(){if(totals()&&tsV&&!G.s.over){tsOkKey();return}if(!G.turn.length&&Date.now()-turnAt<900)return;nextTurn()}
 function undo(from){if(!from&&isGuest()&&sel==null&&!rMayUndo(R.pub)){toast('You can only undo your own throws.');return}if(away()&&!from){if(sel!=null){sel=null;render()}else{fwd({a:'undo'});if(G.turn.length)undo(true)}return}
@@ -1369,7 +1370,7 @@ function render(){document.body.classList.toggle('playing',role!=='cam'&&!!G);ts
     $('statsT').innerHTML=`<tr><th></th>${s.players.map((p,i)=>`<th class="${i===s.cur&&!s.over?'cur':''}">${esc(p.name)}</th>`).join('')}</tr>`+rows.map(([l,f])=>`<tr><th>${l}</th>${s.players.map(p=>`<td>${esc(f(p))}</td>`).join('')}</tr>`).join('')}
   $('bNext').textContent=G.s.over&&G.next?'Start the game':G.s.over&&tourOn()?(G.tour.done?'Back to the tournament':'Save the result'):G.s.over?(n>1?`Rematch (${s.players[1].name} ${s.players[1].mem?'start':'starts'})`:'Play again'):s.legWin!=null?'Next leg':n>1?'Next player':'Next turn';
   $('mD').className=mult===2?'on':'';$('mT').className=mult===3?'on':'';
-  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas){turnAt=Date.now();if(R&&G.own&&mayPlay()&&!G.s.over)navigator.vibrate?.(200)}turnWas=tk;setTimeout(micTick,0);tsV='';tsT=null;$('tsheet').hidden=true;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
+  const tk=G.gid+'/'+turnNo()+'/'+G.s.cur;if(tk!==turnWas){if(turnWas){turnAt=Date.now();if(R&&G.own&&mayPlay()&&!G.s.over)navigator.vibrate?.(200)}turnWas=tk;micDrop();setTimeout(micTick,0);tsV='';tsT=null;$('tsheet').hidden=true;if(!$('sheet').hidden){closeSheet();toast('The turn has moved on. To change that dart, open Menu, then Scorecard.')}}
   if(totals())tsShow();drawMarkers();stayAwake();micShow();rShow()}
 $('turn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const pt=!mayPlay()&&G.turn[+b.dataset.i];if(pt?.pic){openPic(pt,thrower(G.s).name);return}if(!G.s.over&&held())return;if(G.turn[0]?.tot){openType();return}const i=+b.dataset.i;if(i>G.turn.length||(i===G.turn.length&&turnDone()))return;openSheet(i)});
 /* ---------- stand screen + caller ---------- */
@@ -1401,7 +1402,7 @@ document.addEventListener('pointerdown',()=>{if(window.speechSynthesis&&!window.
 // The microphone is only ever on after someone taps the button. It is switched off while the caller speaks (or it would hear the
 // caller's scores), in menus, during the computer's turn, and when the app is not on screen.
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let micOn=false,rec=null,recTurn='',recAt=0,recSeen=0,dying=null,dyingAt=0,micQuiet=0,micTalk=0,micNext=0,micFails=0,netFails=0;const saying=new Set();
+let micOn=false,recTurn='',recAt=0,recSeen=0,micQuiet=0,micTalk=0,micNext=0,micFails=0,netFails=0;const saying=new Set();
 // Phones let us down in two ways. The listener can stop without saying so, so one that has been silent for too long is replaced.
 // And the caller can be reported as speaking for ever, so that is only believed for as long as the words could take (micTalk).
 const REC_MAX=12000,talking=()=>!!window.speechSynthesis?.speaking&&Date.now()<micTalk;

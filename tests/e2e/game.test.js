@@ -346,5 +346,5 @@ test('voice: short words, half heard, misheard or repeated',{skip},async()=>{
 test('voice: a score said just after a new game starts counts in that game',{skip},async()=>{
   const p=await handsFree();await p.waitForFunction(()=>micLive());
   // a new game while the microphone is still open for the old one, as a quick tap would do
-  await p.evaluate(async()=>{const c=id=>document.getElementById(id).click();c('bMenu');(document.getElementById('hSetup').offsetParent?c('hSetup'):c('hChange'));c('bNew');await new Promise(r=>setTimeout(r,20))});
+  await p.evaluate(async()=>{const c=id=>document.getElementById(id).click();c('bMenu');(document.getElementById('hSetup').offsetParent?c('hSetup'):c('hChange'));c('bNew');window.stale=micLive()});assert.equal(await p.evaluate(()=>stale),false,'the old listener goes at once');
   await hear(p,'60');assert.deepEqual((await G(p)).rem,[441,501]);assert.deepEqual(p.errors,[]);await p.context().close()});
