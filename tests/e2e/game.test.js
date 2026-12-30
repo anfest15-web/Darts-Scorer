@@ -320,7 +320,8 @@ test('voice: the caller being stuck on "speaking" does not stop the listening',{
 test('voice: darts at a double, asked aloud, waiting for the answer, or said with the score',{skip},async()=>{
   const p=await handsFree(),spoken=()=>p.evaluate(()=>window.spoken.join('|')),off=async id=>{await openSetup(p);await p.uncheck(id);await p.click('#bBack')};
   await openSetup(p);await shot(p,'voice-settings');for(const id of ['#sAskDbl','#sSayDbl'])assert.ok(await p.isChecked(id));await p.selectOption('#oStart','custom');await p.fill('#oCustom','100');await p.click('#bNew');
-  await hear(p,'60');assert.match(await spoken(),/How many darts at a double\?$/);await p.waitForTimeout(13000);assert.ok(await p.isVisible('#tsAsk'),'it waits');assert.equal((await G(p)).cur,0);
+  await hear(p,'60');assert.match(await spoken(),/How many darts at a double\?$/);const asked=async()=>(await p.evaluate(()=>window.spoken)).filter(x=>/how many darts at a double/i.test(x));await p.waitForTimeout(8500);assert.equal((await asked()).length,1);
+  await p.waitForFunction(()=>/^\*Ann, how many darts at a double\?$/.test(window.spoken.at(-1)),null,{timeout:4000});await p.waitForTimeout(11500);assert.equal((await asked()).length,2,'one reminder');assert.ok(await p.isVisible('#tsAsk'),'it waits');assert.equal((await G(p)).cur,0);
   await hear(p,'banana');assert.match(await spoken(),/Sorry, how many\?$/);await hear(p,'two darts');assert.deepEqual((await G(p)).rem,[40,100]);const datt=i=>p.evaluate(i=>__dbg.G.s.players[i].datt,i);assert.equal(await datt(0),2);
   const n=(await spoken()).split('double?').length;await hear(p,'62 darts at a double');assert.deepEqual((await G(p)).rem,[40,40]);assert.equal(await datt(1),2);assert.equal((await spoken()).split('double?').length,n,'not asked');
   await hear(p,'20 one at a double');assert.deepEqual((await G(p)).rem,[20,40]);assert.equal(await datt(0),3);

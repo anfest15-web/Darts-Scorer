@@ -1413,10 +1413,11 @@ function micSet(on,why){micOn=!!on&&!!micMode();if(!micOn)micDrop();else{micFail
 function micShow(){const b=$('bMic'),m=micMode();b.hidden=!m||!G;b.className=micOn?'on'+(rec?' hears':''):'';b.setAttribute('aria-pressed',micOn);b.textContent=micOn?(!rec&&Date.now()-recSeen>1500?'Wait':m==='on'?'Listening':'Say it now'):m==='on'?'Listen for scores':'Say score'}
 function micTick(){if(!micOn)return;const now=Date.now();
   if(window.speechSynthesis?.speaking&&micTalk&&now>=micTalk){micTalk=0;saying.clear();try{speechSynthesis.cancel()}catch{}} // unblock the caller as well
+  askRemind();
   if(rec&&now-recAt>REC_MAX){micDrop();micNext=now+300;if(micMode()==='tap'&&!asking()){micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}}
   if(rec)recSeen=now;if(rec&&(!micMay()||recTurn!==turnWas))micDrop();else if(!rec&&now>=micNext&&!(dying&&now-dyingAt<1000)&&micMay())micStart();micShow()}
 setInterval(micTick,250);document.addEventListener('visibilitychange',micTick);
-function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;rec=r;recAt=recSeen=t0;recTurn=turnWas;r.onspeechstart=()=>{if(rec===r)recAt=Date.now()};
+function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;rec=r;recAt=recSeen=t0;recTurn=turnWas;r.onspeechstart=()=>{if(rec===r)recAt=askAt=Date.now()};
   r.onresult=e=>{if(rec!==r||done)return;const q=e.results[e.results.length-1];if(q.isFinal===false)return;done=true;micFails=netFails=0;const said=[...q].map(a=>a.transcript);micDrop();micNext=Date.now()+300;
     if(turnWas!==recTurn)return;const used=heard(said);if(micMode()==='tap'&&micOn&&!asking()&&!(used&&!$('tsheet').hidden))micSet(false)};
   r.onerror=e=>{if(rec!==r)return;const k=e.error;
@@ -1435,7 +1436,7 @@ function heard(said){const ask=asking();
     for(const x of said){const n=parseCount(x),c=parseSpeech(x)?.cmd,b=n!=null&&$(used?'tsUsed':'tsDbl').querySelector(`[data-v="${n}"]`);
       if(c==='ok'&&!$('tsOk').hidden){tsSave();return true}if(c==='cancel'||c==='undo'){$('tsheet').hidden=true;return true}if(!b)continue;
       b.click();if(used&&maxDbl(G.s.players[G.s.cur].rem,G.o.out,n)>1){tsStage='dbl';tsSorry=0;askAloud('How many at a double?')}else if(asking())tsSave();return true}
-    if(said[0]){$('tsQ2').textContent=$('tsQ2').textContent.replace(/ \(Heard .*$/,'')+` (Heard "${said[0].slice(0,40)}". Say a number${$('tsOk').hidden?'':', or "save"'}.)`;if(tsSorry++<2)askAloud('Sorry, how many?')}return false}
+    if(said[0]){$('tsQ2').textContent=$('tsQ2').textContent.replace(/ \(Heard .*$/,'')+` (Heard "${said[0].slice(0,40)}". Say a number${$('tsOk').hidden?'':', or "save"'}.)`;if(tsSorry++<2)askAloud('Sorry, how many?',true)}return false}
   const can=['x01','countup'].includes(G.mode),o={totals:can,each:!totals(),dbl:G.mode==='x01'&&cfg.sayDbl!==false},R=said.map(x=>parseSpeech(x,o)).filter(Boolean),a=R.find(x=>!IMPOSSIBLE.has(x.total))||R[0];
   if(!a){if(micMode()==='tap'||/\d/.test(said[0]||'')||String(said[0]||'').split(' ').length<4)toast(`Heard "${String(said[0]||'').slice(0,40)}". ${can?'Say the total, or each dart.':'Say each dart, such as "treble 20".'}`);return false}
   if(a.cmd){if(a.cmd==='stop')micSet(false);else if(a.cmd==='undo')undo();else if(a.cmd==='next')tapNext();else return false;return true}
@@ -1577,9 +1578,10 @@ $('tsKeys').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
 // the most darts that can have been at a double when this many were used to check out
 const maxDbl=(rem,out,used)=>Math.max(1,used+1-[1,2,3].find(k=>checkout(rem,k,out)));
 // With the microphone on, the question is asked aloud too, and waits for an answer: a number, "save" or "cancel".
-let tsStage='',tsSorry=0;
+let tsStage='',tsSorry=0,askQ='',askAt=0; // askQ: the question to repeat once, 10 seconds after it was asked or anything was heard
 const asking=()=>!$('tsheet').hidden&&!$('tsAsk').hidden;
-function askAloud(txt){if(micOn&&cfg.askDbl!==false)say(txt,true)}
+function askAloud(txt,again){if(!micOn||cfg.askDbl===false)return;askAt=Date.now();if(!again)askQ=txt;say(txt,true)}
+function askRemind(){if(!askQ)return;if(!asking()){askQ='';return}if(talking()||Date.now()<Math.max(askAt,micQuiet)+10000)return;const q=askQ;askQ='';askAloud(`${thrower(G.s).name}, ${q[0].toLowerCase()}${q.slice(1)}`,true)}
 // dbl: how many darts were at a double, when it was said along with the score
 function tsOkKey(dbl){const quick=totals();if(G.s.over||held())return;
   if(quick&&botNow()){$('tsMsg').textContent='The computer is throwing.';return}
@@ -1591,7 +1593,7 @@ function tsOkKey(dbl){const quick=totals();if(G.s.over||held())return;
     if(fin||canOut){if(!quick)$('tsPad').hidden=true;$('tsheet').hidden=false;$('tsTitle').textContent=quick?`${thrower(G.s).name}: ${v}`:'3-dart total';$('tsOk').hidden=quick&&!fin;$('tsAsk').hidden=false;
       $('tsQ1').textContent=fin?`Checkout! How many darts did you use?`:'';$('tsUsed').hidden=!fin;if(fin){tsT.used=checkout(p.rem,1,o.out)?1:checkout(p.rem,2,o.out)?2:3;tsBtns('tsUsed',1,3,tsT.used)}
       $('tsQ2').textContent=fin?'How many of those were at a double?':`${p.rem} was a possible checkout. How many darts were at a double?`;
-      tsT.datt=fin?1:0;tsBtns('tsDbl',fin?1:0,most,quick&&!fin?-1:tsT.datt);tsStage='';tsSorry=0;askAloud(fin?'How many darts to check out?':'How many darts at a double?');return}}
+      tsT.datt=fin?1:0;tsBtns('tsDbl',fin?1:0,most,quick&&!fin?-1:tsT.datt);tsStage='';tsSorry=0;askQ='';askAloud(fin?'How many darts to check out?':'How many darts at a double?');return}}
   tsSave()}
 $('tsUsed').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.used=+b.dataset.v;if(tsT.datt>tsT.used)tsT.datt=tsT.used;tsBtns('tsUsed',1,3,tsT.used);tsBtns('tsDbl',1,tsT.used,tsT.datt)};
 $('tsDbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.datt=+b.dataset.v;[...$('tsDbl').children].forEach(x=>x.className=x===b?'on':'');if($('tsOk').hidden)tsSave()};
