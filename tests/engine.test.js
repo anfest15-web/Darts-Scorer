@@ -259,3 +259,8 @@ test('trophies come from saved games, once each, with the right date',()=>{
 test('your own recent form: last 10 X01 games, and a computer that plays like it',()=>{
   assert.equal(recentForm([xg(1,{}),xg(2,{})],'me'),null);const L=[...Array(12)].map((_,i)=>xg(i+1,i<2?{pts:501,darts:9}:{pts:450,darts:30})),f=recentForm(L,'me');assert.equal(f.avg,45);assert.equal(f.games,10);assert.ok(Math.abs(f.level-5)<.11);
   assert.equal(levelFor(2),.1);assert.equal(levelFor(200),12);assert.equal(botLv(5.44),5.4);assert.equal(botLv('x'),0);assert.equal(botLv(99),12)});
+
+test('voice: a total and the darts at a double in one go',()=>{const o={totals:true,dbl:true},f=x=>{const q=parseSpeech(x,o);return q&&[q.total,q.dbl]};
+  for(const[x,v,d]of [['60 2 darts at a double',60,2],['62 darts at double',60,2],['sixty, two darts at a double',60,2],['60 with one dart at the double',60,1],['102 at a double',100,2],['one hundred and forty one at a double',140,1],['262 darts at a double',26,2],['no score three darts at double',0,3],['20 none at a double',20,0],['45 to darts at a double',45,2],['20 1 dart double',20,1]])assert.deepEqual(f(x),[v,d],x);
+  for(const x of ['60 darts at a double','treble 20 at a double','65 darts at a double','two at a double'])assert.equal(f(x),null,x);
+  assert.equal(parseSpeech('60 2 darts at a double'),null,'only when switched on');assert.deepEqual(f('62'),[62,undefined]);assert.equal(parseSpeech('double 16',o).darts[0].label,'D16');assert.equal(parseCount('two at the double'),2)});

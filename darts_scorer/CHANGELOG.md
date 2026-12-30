@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.0
+- Fixed: hands-free scoring could stop hearing you until a score was typed in. The app now notices when the phone's listening has stalled and restarts it, and the button says "Wait" when it isn't listening. If the internet is the problem, it says so and keeps trying.
+- Darts at a double, hands-free. The app asks aloud and waits for you to say a number, for checkouts too. Or say it with the score: "sixty, two darts at a double". Each has its own switch under Saying scores in the game setup, and both start switched on.
+- Short words it didn't understand are shown on the screen, so you can see what it heard.
+
 ## 1.15.0
 - Themes. In Settings, choose Classic (light or dark), Pub (dark wood and brass), Stage (near-black with bright yellow) or High contrast (black on white). Each device keeps its own theme.
 

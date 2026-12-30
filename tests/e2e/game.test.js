@@ -235,7 +235,7 @@ test('saying scores hands-free: totals, darts, undo, questions, and not hearing 
   await hear(p,'undo');assert.equal((await G(p)).cur,1);await hear(p,'treble 20 20 5');assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[0,[141,116]]);
   await hear(p,'101');if(await p.isVisible('#tsAsk'))await hear(p,'none');assert.deepEqual((await G(p)).rem,[40,116]);
   await hear(p,'26');await hear(p,'0');assert.ok(await p.isVisible('#tsAsk'));await hear(p,'banana');assert.match(await p.textContent('#tsQ2'),/Heard "banana"/);await hear(p,'too');assert.deepEqual([(await G(p)).cur,(await G(p)).rem],[1,[40,90]]);
-  await hear(p,'50');if(await p.isVisible('#tsAsk'))await hear(p,'none');await hear(p,'40');await hear(p,'one');await hear(p,'save');assert.ok((await G(p)).over);assert.match(await p.textContent('#banner'),/Ann wins/);
+  await hear(p,'50');if(await p.isVisible('#tsAsk'))await hear(p,'none');await hear(p,'40');await hear(p,'one');assert.ok((await G(p)).over);assert.match(await p.textContent('#banner'),/Ann wins/);
   await p.click('#bMenu');await p.waitForTimeout(400);assert.ok(!(await p.evaluate(()=>micLive())),'off in the menu');assert.deepEqual(p.errors,[]);await p.context().close()});
 
 test('saying scores with a tap: one go each, Cricket darts, and a blocked microphone',{skip},async()=>{
@@ -309,3 +309,27 @@ test('the first menu page plays the last game again, guards the game being playe
   assert.ok(await p.isVisible('#home'),'a finished game opens on the menu');await p.click('#hPlay');const g=await G(p);assert.deepEqual([g.over,g.rem],[false,[101,101]]);
   await p.click('#bMenu');assert.equal(await p.locator('#homeGames button').count(),await p.locator('#gMode option').count());await p.click('#homeGames [data-mode="bermuda"]');assert.equal(await p.inputValue('#gMode'),'bermuda');assert.equal(await p.evaluate(()=>location.hash),'#/setup');
   await p.goBack();assert.ok(await p.isVisible('#home'));await p.click('#hPlay');assert.equal(await p.evaluate(()=>__dbg.G.mode),'bermuda');assert.deepEqual(p.errors,[]);await p.context().close()});
+
+// Phones sometimes go quiet on us in two ways: the listener stops without saying so, or the caller's voice is reported as still speaking for ever.
+const handsFree=async()=>{const p=await page({init:fakeMic});await p.selectOption('#devMode','solo-nocam');await p.selectOption('#sEntry','total');await p.selectOption('#sMic','on');await guests(p,['*Ann','*Bo']);await p.click('#bNew');await p.click('#bMic');return p};
+test('voice: a listener that goes silent is replaced by itself',{skip},async()=>{
+  const p=await handsFree();await p.waitForFunction(()=>micLive());const n=await p.evaluate(()=>micStarts);await p.waitForFunction(n=>micStarts>n,n,{timeout:16000});await hear(p,'60');assert.deepEqual((await G(p)).rem,[441,501]);assert.deepEqual(p.errors,[]);await p.context().close()});
+test('voice: the caller being stuck on "speaking" does not stop the listening',{skip},async()=>{
+  const p=await handsFree();await p.evaluate(()=>window.talkFor=1e9);await hear(p,'60');await p.waitForFunction(()=>micLive(),null,{timeout:12000});await p.evaluate(()=>hear('45'));assert.deepEqual((await G(p)).rem,[441,456]);assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('voice: darts at a double, asked aloud, waiting for the answer, or said with the score',{skip},async()=>{
+  const p=await handsFree(),spoken=()=>p.evaluate(()=>window.spoken.join('|')),off=async id=>{await openSetup(p);await p.uncheck(id);await p.click('#bBack')};
+  await openSetup(p);await shot(p,'voice-settings');for(const id of ['#sAskDbl','#sSayDbl'])assert.ok(await p.isChecked(id));await p.selectOption('#oStart','custom');await p.fill('#oCustom','100');await p.click('#bNew');
+  await hear(p,'60');assert.match(await spoken(),/How many darts at a double\?$/);await p.waitForTimeout(13000);assert.ok(await p.isVisible('#tsAsk'),'it waits');assert.equal((await G(p)).cur,0);
+  await hear(p,'banana');assert.match(await spoken(),/Sorry, how many\?$/);await hear(p,'two darts');assert.deepEqual((await G(p)).rem,[40,100]);const datt=i=>p.evaluate(i=>__dbg.G.s.players[i].datt,i);assert.equal(await datt(0),2);
+  const n=(await spoken()).split('double?').length;await hear(p,'62 darts at a double');assert.deepEqual((await G(p)).rem,[40,40]);assert.equal(await datt(1),2);assert.equal((await spoken()).split('double?').length,n,'not asked');
+  await hear(p,'20 one at a double');assert.deepEqual((await G(p)).rem,[20,40]);assert.equal(await datt(0),3);
+  await hear(p,'40');assert.match(await spoken(),/How many darts to check out\?$/);await hear(p,'three');assert.match(await spoken(),/How many at a double\?$/);await hear(p,'two');assert.ok((await G(p)).over);assert.deepEqual(await p.evaluate(()=>[__dbg.G.hist.at(-1).turn[0].used,__dbg.G.hist.at(-1).turn[0].datt]),[3,2]);
+  await openSetup(p);await p.uncheck('#sAskDbl');await p.uncheck('#sSayDbl');await p.click('#bNew');const m=await spoken();await hear(p,'60 two darts at a double');assert.equal((await G(p)).cur,0,'switched off');assert.ok(!(await p.isVisible('#tsAsk')));
+  await hear(p,'60');assert.ok(await p.isVisible('#tsAsk'));assert.equal(await spoken(),m,'asked on the screen only');await hear(p,'none');assert.equal((await G(p)).cur,1);assert.deepEqual(p.errors,[]);await p.context().close()});
+test('voice: tapping once is enough to answer the question too',{skip},async()=>{
+  const p=await handsFree();await openSetup(p);await p.selectOption('#sMic','tap');await p.selectOption('#oStart','custom');await p.fill('#oCustom','100');await p.click('#bNew');await p.click('#bMic');await hear(p,'60');await p.waitForFunction(()=>micLive());await p.evaluate(()=>micFail());await hear(p,'one');
+  assert.equal((await G(p)).cur,1);await p.waitForTimeout(600);assert.ok(!(await p.evaluate(()=>micLive())));assert.deepEqual(p.errors,[]);await p.context().close()});
+test('voice: no internet says so and keeps trying',{skip},async()=>{
+  const p=await handsFree();for(let i=0;i<3;i++){await p.waitForFunction(()=>micLive(),null,{timeout:9000});await p.waitForTimeout(800);await p.evaluate(()=>micFail('network'))}
+  assert.match(await p.textContent('#toast'),/needs the internet/);await hear(p,'60');assert.deepEqual((await G(p)).rem,[441,501]);assert.deepEqual(p.errors,[]);await p.context().close()});

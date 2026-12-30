@@ -217,6 +217,8 @@ body.calib #calRow button{background:#222;color:#f1e8d4;border-color:#444;flex:1
       <label class="f" id="entryL">Entering scores by hand<select id="sEntry"><option value="dart">Each dart</option><option value="total">3-dart total (X01 and Count Up)</option></select></label>
       <label class="f" id="micL">Saying scores<select id="sMic"><option value="off">Off</option><option value="tap">Tap the microphone each time</option><option value="on">Hands-free</option></select></label>
     </div>
+    <div id="dblSet"><label class="ck"><input type="checkbox" id="sAskDbl"> Ask aloud how many darts were at a double</label>
+    <label class="ck"><input type="checkbox" id="sSayDbl"> Let me say it with the score: "sixty, two darts at a double"</label></div>
     <p class="mute" id="micNote"></p>
     <div id="link">
       <p class="mute">Use the same room code on both devices.</p>
@@ -672,9 +674,10 @@ const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:
 const SOUNDS={to:2,too:2,for:4,won:1,ate:8,tree:3,free:3,tan:10}; // what "two" and "four" can be heard as; only trusted after "double" or "treble", or in answer to a question
 const SAY_CMD={next:'next','next player':'next','next turn':'next','next leg':'next',undo:'undo','undo that':'undo','go back':'undo',ok:'ok',okay:'ok',yes:'ok',save:'ok',cancel:'cancel','stop listening':'stop'};
 // Returns {cmd}, {total}, {darts} or null. totals: this game can take a 3-dart total. each: the player enters each dart, so a small number is one dart.
-function parseSpeech(text,{totals=true,each=false}={}){
+function parseSpeech(text,{totals=true,each=false,dbl=false}={}){
   const w=String(text||'').toLowerCase().replace(/bull'?s[ -]?eyes?/g,' bullseye ').replace(/[^a-z0-9]+/g,' ').replace(/\b([td])(\d+)\b/g,(_,m,n)=>(m==='t'?'treble ':'double ')+n).replace(/([a-z])(\d)/g,'$1 $2').trim();
   if(!w)return null;if(SAY_CMD[w])return{cmd:SAY_CMD[w]};
+  if(dbl&&totals){const m=/^(.+?)\s+(?:darts?\s+(?:(?:at|on|for|that|out)\s+)?|(?:at|on)\s+)(?:(?:a|the)\s+)?(?:doubles?|dubble|trouble)$/.exec(w);if(m)return withDoubles(m[1])}
   if(/^(no score|nothing|zero|0|no points|bust|busted)$/.test(w))return totals?{total:0}:null;
   if(/^(max|maximum|the maximum|ton 80|ton eighty)$/.test(w))return totals?{total:180}:null;
   const I=[];let mult=0,outer=false; // items: {v} a plain number, or {d} a dart
@@ -702,8 +705,13 @@ function parseSpeech(text,{totals=true,each=false}={}){
       if(n.length===2&&n[0]===1&&n[1]>=10&&n[1]<=80&&!(each&&small))return{total:100+n[1]}; // "one forty"
       if(n.length===2&&!each)return null}}
   const d=I.map(q=>q.d||one(q.v));return d.length<=3&&d.every(Boolean)?{darts:d}:null}
+// "60 2", "sixty with two": a total, then how many darts were at a double. Phones often write the two numbers as one, "62" or "262".
+function withDoubles(x){const k=x.split(' '),c=k.length>1?parseCount(k[k.length-1]):null;let v=null,d=c;
+  if(c!=null){const q=parseSpeech(k.slice(0,-1).join(' ').replace(/ (with|and|plus)$/,''));if(!q||q.total==null)return null;v=q.total}
+  else if(/^\d{2,4}$/.test(x)){const n=+x;d=n%10;v=n>180?Math.floor(n/10):n-d;if(!d||d>3)return null}
+  return v!=null&&v<=180?{total:v,dbl:d}:null}
 // a number from 0 to 3, in answer to "how many darts?"
-function parseCount(text){const w=String(text||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\b(darts?|just|only|at|a|double)\b/g,' ').trim(),v=/^\d$/.test(w)?+w:w in SOUNDS?SOUNDS[w]:/^(none|no|nil|nothing)$/.test(w)?0:NUMW[w];return v>=0&&v<=3?v:null}
+function parseCount(text){const w=String(text||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\b(darts?|just|only|at|a|the|doubles?)\b/g,' ').trim(),v=/^\d$/.test(w)?+w:w in SOUNDS?SOUNDS[w]:/^(none|no|nil|nothing)$/.test(w)?0:NUMW[w];return v>=0&&v<=3?v:null}
 // ---------- heatmap positions ----------
 const IMPOSSIBLE=new Set([163,166,169,172,173,175,176,178,179]);
 const totDart=(v,used,datt)=>({n:0,m:0,v,label:String(v),tot:true,used:used||3,datt:datt||0});
@@ -1376,7 +1384,7 @@ function voiceGender(v){const n=v.name+' '+v.voiceURI;return V_F.test(n)?'female
 function pickVoice(){const vs=window.speechSynthesis?speechSynthesis.getVoices():[];const ex=cfg.voice&&vs.find(v=>v.voiceURI===cfg.voice);if(ex)return{v:ex,exact:true};
   const g=cfg.gender||'female',en=vs.filter(v=>/^en/i.test(v.lang)),rank=v=>(/^en[-_]GB/i.test(v.lang)?0:/^en[-_](IE|AU|NZ)/i.test(v.lang)?1:2)+(v.localService?0:.5);
   const m=en.filter(v=>voiceGender(v)===g).sort((a,b)=>rank(a)-rank(b));return{v:m[0]||null,exact:false}}
-function say(txt){if(!cfg.call||role==='cam'||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';u.rate=1.02;u.volume=+cfg.vol||1;
+function say(txt,always){if(!(cfg.call||always)||role==='cam'||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';u.rate=1.02;u.volume=+cfg.vol||1;
   const {v,exact}=pickVoice();if(v){u.voice=v;u.lang=v.lang}if(!exact&&!v)u.pitch=(cfg.gender||'female')==='male'?.75:1.3;micHush(txt,u);speechSynthesis.speak(u)}catch{}}
 function caller(s,ended){if(!G)return;const key=G.hist.length+'|'+G.turn.map(t=>t.label).join(',')+'|'+ended+'|'+!!s.over;
   if(!callReady){lastCall=key;callReady=true;return}if(key===lastCall)return;const prevKey=lastCall;lastCall=key;
@@ -1391,41 +1399,50 @@ document.addEventListener('pointerdown',()=>{if(window.speechSynthesis&&!window.
 // The microphone is only ever on after someone taps the button. It is switched off while the caller speaks (or it would hear the
 // caller's scores), in menus, during the computer's turn, and when the app is not on screen.
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let micOn=false,rec=null,recTurn='',micQuiet=0,micNext=0,micFails=0;
+let micOn=false,rec=null,recTurn='',recAt=0,recSeen=0,dying=null,dyingAt=0,micQuiet=0,micTalk=0,micNext=0,micFails=0,netFails=0;const saying=new Set();
+// Phones let us down in two ways. The listener can stop without saying so, so one that has been silent for too long is replaced.
+// And the caller can be reported as speaking for ever, so that is only believed for as long as the words could take (micTalk).
+const REC_MAX=12000,talking=()=>!!window.speechSynthesis?.speaking&&Date.now()<micTalk;
 const micMode=()=>SR&&role!=='cam'&&(cfg.mic==='tap'||cfg.mic==='on')?cfg.mic:'';
-function micHush(txt,u){if(!micOn)return;const t=micQuiet=Date.now()+1500+String(txt).length*130;const end=()=>{if(micQuiet===t)micQuiet=Date.now()+350};u.onend=u.onerror=end;micTick()} // some phones never say when speech ends, hence the guess
-const micMay=()=>micOn&&!!micMode()&&!!G&&!document.hidden&&!document.body.classList.contains('menu')&&!botNow()&&mayPlay()&&Date.now()>micQuiet&&!window.speechSynthesis?.speaking&&
+function micHush(txt,u){const now=Date.now(),n=String(txt).length;micTalk=Math.max(now,talking()?micTalk:0)+3000+n*150;saying.add(u); // kept, because browsers can forget an utterance and never report its end
+  const t=micQuiet=now+1500+n*130;u.onend=u.onerror=()=>{saying.delete(u);if(micQuiet===t)micQuiet=Date.now()+350};if(saying.size>20)saying.clear();if(micOn)micTick()}
+const micMay=()=>micOn&&!!micMode()&&!!G&&!document.hidden&&!document.body.classList.contains('menu')&&!botNow()&&mayPlay()&&Date.now()>micQuiet&&!talking()&&
   !['sheet','psheet','csheet','esheet','pvsheet','tosheet','rsheet','pinsheet'].some(i=>!$(i).hidden);
-function micDrop(){const r=rec;rec=null;if(r)try{r.abort()}catch{}}
-function micSet(on,why){micOn=!!on&&!!micMode();if(!micOn)micDrop();else{micFails=0;micNext=0}micShow();if(why)toast(why);if(micOn)micTick()}
-function micShow(){const b=$('bMic'),m=micMode();b.hidden=!m||!G;b.className=micOn?'on'+(rec?' hears':''):'';b.setAttribute('aria-pressed',micOn);b.textContent=micOn?(m==='on'?'Listening':'Say it now'):m==='on'?'Listen for scores':'Say score'}
-function micTick(){if(!micOn)return;if(rec&&(!micMay()||recTurn!==turnWas))micDrop();else if(!rec&&Date.now()>=micNext&&micMay())micStart();micShow()}
+function micDrop(){const r=rec;rec=null;if(r){dying=r;dyingAt=Date.now();try{r.abort()}catch{}}}
+function micSet(on,why){micOn=!!on&&!!micMode();if(!micOn)micDrop();else{micFails=netFails=0;micNext=0}micShow();if(why)toast(why);if(micOn)micTick()}
+function micShow(){const b=$('bMic'),m=micMode();b.hidden=!m||!G;b.className=micOn?'on'+(rec?' hears':''):'';b.setAttribute('aria-pressed',micOn);b.textContent=micOn?(!rec&&Date.now()-recSeen>1500?'Wait':m==='on'?'Listening':'Say it now'):m==='on'?'Listen for scores':'Say score'}
+function micTick(){if(!micOn)return;const now=Date.now();
+  if(window.speechSynthesis?.speaking&&micTalk&&now>=micTalk){micTalk=0;saying.clear();try{speechSynthesis.cancel()}catch{}} // unblock the caller as well
+  if(rec&&now-recAt>REC_MAX){micDrop();micNext=now+300;if(micMode()==='tap'&&!asking()){micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}}
+  if(rec)recSeen=now;if(rec&&(!micMay()||recTurn!==turnWas))micDrop();else if(!rec&&now>=micNext&&!(dying&&now-dyingAt<1000)&&micMay())micStart();micShow()}
 setInterval(micTick,250);document.addEventListener('visibilitychange',micTick);
-function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;rec=r;recTurn=turnWas;
-  r.onresult=e=>{if(rec!==r||done)return;const q=e.results[e.results.length-1];if(q.isFinal===false)return;done=true;micFails=0;const said=[...q].map(a=>a.transcript);micDrop();micNext=Date.now()+300;
-    if(turnWas!==recTurn)return;const used=heard(said);if(micMode()==='tap'&&micOn&&!(used&&!$('tsheet').hidden))micSet(false)};
+function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;rec=r;recAt=recSeen=t0;recTurn=turnWas;r.onspeechstart=()=>{if(rec===r)recAt=Date.now()};
+  r.onresult=e=>{if(rec!==r||done)return;const q=e.results[e.results.length-1];if(q.isFinal===false)return;done=true;micFails=netFails=0;const said=[...q].map(a=>a.transcript);micDrop();micNext=Date.now()+300;
+    if(turnWas!==recTurn)return;const used=heard(said);if(micMode()==='tap'&&micOn&&!asking()&&!(used&&!$('tsheet').hidden))micSet(false)};
   r.onerror=e=>{if(rec!==r)return;const k=e.error;
     if(k==='not-allowed'||k==='service-not-allowed')micSet(false,'The microphone is blocked. Allow it for this site in your browser settings, then tap the microphone again.');
     else if(k==='audio-capture')micSet(false,'No microphone was found, or another app is using it.');
     else if(k==='language-not-supported')micSet(false,'This browser cannot listen in English.');
-    else if(k==='network'&&++micFails>=3)micSet(false,'Saying scores needs the internet, and it did not answer. Type the score instead.')};
-  r.onend=()=>{if(rec!==r)return;rec=null;
-    if(micMode()==='tap'){if(!done)micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}
-    if(Date.now()-t0<700)micFails++;else if(micFails<3)micFails=0;if(micFails>=6){micSet(false,'The microphone keeps stopping. Tap it to try again.');return}
-    micNext=Date.now()+300*2**Math.min(micFails,4);micShow()};
+    else if(k==='network'){netFails++;if(netFails%10===3)toast('Saying scores needs the internet, and it is not answering. Type the score for now. Still trying.')}};
+  r.onend=()=>{if(dying===r)dying=null;if(rec!==r)return;rec=null;
+    if(micMode()==='tap'&&!asking()){if(!done)micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}
+    if(Date.now()-t0<700)micFails++;else if(micFails<3)micFails=0;if(micFails%15===6)toast('The microphone keeps stopping. Type the score for now. Still trying.');
+    micNext=Date.now()+300*2**Math.min(Math.max(micFails,netFails),4);micShow()};
   try{r.start()}catch{rec=null;micFails++;micNext=Date.now()+1000}}
 // Acts on what was heard (the best guess first). Returns true if it was used.
-function heard(said){const ask=!$('tsheet').hidden&&!$('tsAsk').hidden;
-  if(ask){for(const x of said){const n=parseCount(x),c=parseSpeech(x)?.cmd,fin=!$('tsUsed').hidden,b=n!=null&&$(fin?'tsUsed':'tsDbl').querySelector(`[data-v="${n}"]`);
-      if(c==='ok'&&!$('tsOk').hidden){tsSave();return true}if(c==='cancel'){$('tsheet').hidden=true;return true}if(b){b.click();if(!fin&&!$('tsheet').hidden)tsSave();return true}}
-    if(said[0])$('tsQ2').textContent=$('tsQ2').textContent.replace(/ \(Heard .*$/,'')+` (Heard "${said[0].slice(0,40)}". Say a number${$('tsOk').hidden?'':', or "save"'}.)`;return false}
-  const can=['x01','countup'].includes(G.mode),o={totals:can,each:!totals()},R=said.map(x=>parseSpeech(x,o)).filter(Boolean),a=R.find(x=>!IMPOSSIBLE.has(x.total))||R[0];
-  if(!a){if(micMode()==='tap'||/\d/.test(said[0]||''))toast(`Heard "${String(said[0]||'').slice(0,40)}". ${can?'Say the total, or each dart.':'Say each dart, such as "treble 20".'}`);return false}
+function heard(said){const ask=asking();
+  if(ask){const fin=!$('tsUsed').hidden,used=fin&&tsStage!=='dbl';
+    for(const x of said){const n=parseCount(x),c=parseSpeech(x)?.cmd,b=n!=null&&$(used?'tsUsed':'tsDbl').querySelector(`[data-v="${n}"]`);
+      if(c==='ok'&&!$('tsOk').hidden){tsSave();return true}if(c==='cancel'||c==='undo'){$('tsheet').hidden=true;return true}if(!b)continue;
+      b.click();if(used&&maxDbl(G.s.players[G.s.cur].rem,G.o.out,n)>1){tsStage='dbl';tsSorry=0;askAloud('How many at a double?')}else if(asking())tsSave();return true}
+    if(said[0]){$('tsQ2').textContent=$('tsQ2').textContent.replace(/ \(Heard .*$/,'')+` (Heard "${said[0].slice(0,40)}". Say a number${$('tsOk').hidden?'':', or "save"'}.)`;if(tsSorry++<2)askAloud('Sorry, how many?')}return false}
+  const can=['x01','countup'].includes(G.mode),o={totals:can,each:!totals(),dbl:G.mode==='x01'&&cfg.sayDbl!==false},R=said.map(x=>parseSpeech(x,o)).filter(Boolean),a=R.find(x=>!IMPOSSIBLE.has(x.total))||R[0];
+  if(!a){if(micMode()==='tap'||/\d/.test(said[0]||'')||String(said[0]||'').split(' ').length<4)toast(`Heard "${String(said[0]||'').slice(0,40)}". ${can?'Say the total, or each dart.':'Say each dart, such as "treble 20".'}`);return false}
   if(a.cmd){if(a.cmd==='stop')micSet(false);else if(a.cmd==='undo')undo();else if(a.cmd==='next')tapNext();else return false;return true}
   if(G.s.over){toast('Game over. Tap Play again.');return false}
   if(a.total!=null){if(IMPOSSIBLE.has(a.total)){toast(`${a.total} isn't possible with 3 darts.`);return false}
     if(!totals()&&G.turn.length&&!G.turn[0].tot){toast('Darts are already in for this turn. Say the next dart, or tap Undo.');return false}
-    openType();tsV=String(a.total);tsShow();tsOkKey();return true}
+    openType();tsV=String(a.total);tsShow();tsOkKey(a.dbl);return true}
   const txt=a.darts.map(t=>t.label).join(' ');
   if(totals()){const s=clone(G.s);if(a.darts.length<3&&!M().play(s,a.darts,false)){toast(`Heard ${txt}. Say all three darts, or the total.`);return false}
     while(G.turn.length)delThrow(G.turn.length-1);for(const t of a.darts){if(G.turn.length&&turnDone())break;addThrow(t)}const who=thrower(G.s).name,was=pv().s;nextTurn();
@@ -1434,7 +1451,8 @@ function heard(said){const ask=!$('tsheet').hidden&&!$('tsAsk').hidden;
   sel=null;for(const t of a.darts){if(G.turn.length&&!G.turn[0].tot&&turnDone())break;addThrow(t)}return true}
 $('bMic').onclick=()=>micSet(!micOn);
 $('sMic').value=cfg.mic||'off';$('sMic').onchange=()=>{cfg.mic=$('sMic').value;LS.set('cfg',cfg);micSet(false);micHelp()};
-function micHelp(){$('micNote').textContent=!SR?'This browser cannot listen for scores. Chrome on Android can.':micMode()?'Say "one hundred and forty" or "treble 20, 5, 1". "Next", "undo" and "no score" work too. Your browser may send what it hears to its maker, such as Google, to turn it into words.':'';$('micNote').hidden=!$('micNote').textContent||role==='cam'}
+for(const[id,k]of[['sAskDbl','askDbl'],['sSayDbl','sayDbl']]){$(id).checked=cfg[k]!==false;$(id).onchange=()=>{cfg[k]=$(id).checked;LS.set('cfg',cfg)}}
+function micHelp(){$('dblSet').hidden=!micMode();$('micNote').textContent=!SR?'This browser cannot listen for scores. Chrome on Android can.':micMode()?'Say "one hundred and forty" or "treble 20, 5, 1". "Next", "undo" and "no score" work too. Your browser may send what it hears to its maker, such as Google, to turn it into words.':'';$('micNote').hidden=!$('micNote').textContent||role==='cam'}
 if(!SR){$('sMic').value='off';$('sMic').disabled=true}
 /* ---------- computer player + heatmap ---------- */
 let botT=null;
@@ -1556,16 +1574,24 @@ $('tsKeys').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
   if(k==='del'){tsV=tsV.slice(0,-1);tsShow();return}
   if(k!=='ok'){if((tsV+k).length<=3&&+(tsV+k)<=180)tsV=(tsV==='0'?'':tsV)+k;tsShow();return}
   tsOkKey()};
-function tsOkKey(){const quick=totals();if(G.s.over||held())return;
+// the most darts that can have been at a double when this many were used to check out
+const maxDbl=(rem,out,used)=>Math.max(1,used+1-[1,2,3].find(k=>checkout(rem,k,out)));
+// With the microphone on, the question is asked aloud too, and waits for an answer: a number, "save" or "cancel".
+let tsStage='',tsSorry=0;
+const asking=()=>!$('tsheet').hidden&&!$('tsAsk').hidden;
+function askAloud(txt){if(micOn&&cfg.askDbl!==false)say(txt,true)}
+// dbl: how many darts were at a double, when it was said along with the score
+function tsOkKey(dbl){const quick=totals();if(G.s.over||held())return;
   if(quick&&botNow()){$('tsMsg').textContent='The computer is throwing.';return}
   if(quick&&!tsV){$('tsMsg').textContent='Type the score first. For no score, type 0.';return}
   const v=+tsV||0;if(IMPOSSIBLE.has(v)){$('tsMsg').textContent=`${v} isn't possible with 3 darts.`;return}
   tsT=totDart(v,3,0);
   if(G.mode==='x01'){const p=G.s.players[G.s.cur],o=G.o,fin=p.in&&p.rem-v===0&&checkout(p.rem,3,o.out),most=fin?3:quick?p.in?maxAtFinish(p.rem,v,o.out):0:3,canOut=p.in&&p.rem<=170&&most&&checkout(p.rem,3,o.out);
+    if(dbl!=null){if(fin){const u=[1,2,3].find(k=>checkout(p.rem,k,o.out))-1+dbl;if(dbl&&u<=3){tsT.used=u;tsT.datt=dbl;tsSave();return}}else if(canOut&&dbl<=most){tsT.datt=dbl;tsSave();return}}
     if(fin||canOut){if(!quick)$('tsPad').hidden=true;$('tsheet').hidden=false;$('tsTitle').textContent=quick?`${thrower(G.s).name}: ${v}`:'3-dart total';$('tsOk').hidden=quick&&!fin;$('tsAsk').hidden=false;
       $('tsQ1').textContent=fin?`Checkout! How many darts did you use?`:'';$('tsUsed').hidden=!fin;if(fin){tsT.used=checkout(p.rem,1,o.out)?1:checkout(p.rem,2,o.out)?2:3;tsBtns('tsUsed',1,3,tsT.used)}
       $('tsQ2').textContent=fin?'How many of those were at a double?':`${p.rem} was a possible checkout. How many darts were at a double?`;
-      tsT.datt=fin?1:0;tsBtns('tsDbl',fin?1:0,most,quick&&!fin?-1:tsT.datt);return}}
+      tsT.datt=fin?1:0;tsBtns('tsDbl',fin?1:0,most,quick&&!fin?-1:tsT.datt);tsStage='';tsSorry=0;askAloud(fin?'How many darts to check out?':'How many darts at a double?');return}}
   tsSave()}
 $('tsUsed').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.used=+b.dataset.v;if(tsT.datt>tsT.used)tsT.datt=tsT.used;tsBtns('tsUsed',1,3,tsT.used);tsBtns('tsDbl',1,tsT.used,tsT.datt)};
 $('tsDbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tsT.datt=+b.dataset.v;[...$('tsDbl').children].forEach(x=>x.className=x===b?'on':'');if($('tsOk').hidden)tsSave()};
