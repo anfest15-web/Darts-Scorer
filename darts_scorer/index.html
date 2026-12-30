@@ -671,17 +671,19 @@ function botAim(mode,s,left){const p=s.players[s.cur];
   return parseAim(MODES[mode].hint(s,left))||[20,3]}
 // ---------- voice: turns what the phone heard into a score, darts or a command ----------
 const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
-const SOUNDS={to:2,too:2,for:4,won:1,ate:8,tree:3,free:3,tan:10}; // what "two" and "four" can be heard as; only trusted after "double" or "treble", or in answer to a question
+// What short numbers get heard as. Only trusted after "double" or "treble", in answer to a question, or (loose) when it was the only word said.
+const SOUNDS={won:1,to:2,too:2,tree:3,free:3,for:4,fore:4,fife:5,hive:5,vive:5,fifth:5,v:5,sex:6,sicks:6,sick:6,sics:6,sis:6,sixth:6,sven:7,seventh:7,ate:8,eighth:8,nein:9,ninth:9,tan:10,tenth:10};
 const SAY_CMD={next:'next','next player':'next','next turn':'next','next leg':'next',undo:'undo','undo that':'undo','go back':'undo',ok:'ok',okay:'ok',yes:'ok',save:'ok',cancel:'cancel','stop listening':'stop'};
 // Returns {cmd}, {total}, {darts} or null. totals: this game can take a 3-dart total. each: the player enters each dart, so a small number is one dart.
-function parseSpeech(text,{totals=true,each=false,dbl=false}={}){
+function parseSpeech(text,{totals=true,each=false,dbl=false,loose=false}={}){
   const w=String(text||'').toLowerCase().replace(/bull'?s[ -]?eyes?/g,' bullseye ').replace(/[^a-z0-9]+/g,' ').replace(/\b([td])(\d+)\b/g,(_,m,n)=>(m==='t'?'treble ':'double ')+n).replace(/([a-z])(\d)/g,'$1 $2').trim();
   if(!w)return null;if(SAY_CMD[w])return{cmd:SAY_CMD[w]};
   if(dbl&&totals){const m=/^(.+?)\s+(?:darts?\s+(?:(?:at|on|for|that|out)\s+)?|(?:at|on)\s+)(?:(?:a|the)\s+)?(?:doubles?|dubble|trouble)$/.exec(w);if(m)return withDoubles(m[1])}
   if(/^(no score|nothing|zero|0|no points|bust|busted)$/.test(w))return totals?{total:0}:null;
   if(/^(max|maximum|the maximum|ton 80|ton eighty)$/.test(w))return totals?{total:180}:null;
   const I=[];let mult=0,outer=false; // items: {v} a plain number, or {d} a dart
-  const W=w.split(' ').filter(x=>!/^(and|a|the|i|we|scored|score|is|it|its|s|that|thats|points|point|please|um|er|then|got|hit)$/.test(x));
+  const W=w.split(' ').filter(x=>!/^(and|a|the|i|we|scored|score|is|it|its|s|that|thats|points|point|please|um|er|then|got|hit|just|only|scores|total|my)$/.test(x));
+  if(loose&&W.length===1&&W[0] in SOUNDS)W[0]=String(SOUNDS[W[0]]);
   for(let i=0;i<W.length;i++){const x=W[i];let v=null,word=false;
     if(/^(treble|triple|trebles|travel|trouble|tremble)$/.test(x)){if(mult||outer)return null;mult=3;continue}
     if(/^(double|doubles|dubble)$/.test(x)){if(mult||outer)return null;mult=2;continue}
@@ -703,7 +705,7 @@ function parseSpeech(text,{totals=true,each=false,dbl=false}={}){
       if(n.length===1&&!(each&&n[0]>0&&n[0]<=25&&small))return n[0]<=180?{total:n[0]}:null;
       if(n.length===2&&n[0]===100&&n[1]>=1&&n[1]<=80)return{total:100+n[1]};               // "one hundred, forty"
       if(n.length===2&&n[0]===1&&n[1]>=10&&n[1]<=80&&!(each&&small))return{total:100+n[1]}; // "one forty"
-      if(n.length===2&&!each)return null}}
+      if(n.length===2&&!each)return n[0]===n[1]&&n[0]>0?{total:n[0]}:null}} // "six, six" is somebody repeating themselves
   const d=I.map(q=>q.d||one(q.v));return d.length<=3&&d.every(Boolean)?{darts:d}:null}
 // "60 2", "sixty with two": a total, then how many darts were at a double. Phones often write the two numbers as one, "62" or "262".
 function withDoubles(x){const k=x.split(' '),c=k.length>1?parseCount(k[k.length-1]):null;let v=null,d=c;
@@ -1414,21 +1416,25 @@ function micShow(){const b=$('bMic'),m=micMode();b.hidden=!m||!G;b.className=mic
 function micTick(){if(!micOn)return;const now=Date.now();
   if(window.speechSynthesis?.speaking&&micTalk&&now>=micTalk){micTalk=0;saying.clear();try{speechSynthesis.cancel()}catch{}} // unblock the caller as well
   askRemind();
-  if(rec&&now-recAt>REC_MAX){micDrop();micNext=now+300;if(micMode()==='tap'&&!asking()){micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}}
+  if(rec&&now-recAt>REC_MAX&&!rec.use?.()){micDrop();micNext=now+300;if(micMode()==='tap'&&!asking()){micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}}
   if(rec)recSeen=now;if(rec&&(!micMay()||recTurn!==turnWas))micDrop();else if(!rec&&now>=micNext&&!(dying&&now-dyingAt<1000)&&micMay())micStart();micShow()}
 setInterval(micTick,250);document.addEventListener('visibilitychange',micTick);
-function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;rec=r;recAt=recSeen=t0;recTurn=turnWas;r.onspeechstart=()=>{if(rec===r)recAt=askAt=Date.now()};
-  r.onresult=e=>{if(rec!==r||done)return;const q=e.results[e.results.length-1];if(q.isFinal===false)return;done=true;micFails=netFails=0;const said=[...q].map(a=>a.transcript);micDrop();micNext=Date.now()+300;
-    if(turnWas!==recTurn)return;const used=heard(said);if(micMode()==='tap'&&micOn&&!asking()&&!(used&&!$('tsheet').hidden))micSet(false)};
+function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=true;r.continuous=false;rec=r;recAt=recSeen=t0;recTurn=turnWas;r.onspeechstart=()=>{if(rec===r)recAt=askAt=Date.now()};
+  // Phones often report a short word as only half heard, and then stop without confirming it. So the latest guess is kept, and used when
+  // the listener stops. A result counts as confirmed only with a confidence, because Android marks half-heard ones as final too.
+  let got=null;const use=()=>{if(done||rec!==r||!got)return false;done=true;micFails=netFails=0;const said=got,tk=recTurn;micDrop();micNext=Date.now()+100;setTimeout(micTick,120);
+    if(turnWas!==tk)return true;const used=heard(said);if(micMode()==='tap'&&micOn&&!asking()&&!(used&&!$('tsheet').hidden))micSet(false);return true};
+  r.onresult=e=>{if(rec!==r||done)return;recAt=askAt=Date.now();const q=e.results[e.results.length-1],said=[...q].map(a=>a.transcript).filter(x=>x&&x.trim());if(said.length)got=said;if(q.isFinal&&q[0]?.confidence!==0)use()};
+  r.use=use;
   r.onerror=e=>{if(rec!==r)return;const k=e.error;
     if(k==='not-allowed'||k==='service-not-allowed')micSet(false,'The microphone is blocked. Allow it for this site in your browser settings, then tap the microphone again.');
     else if(k==='audio-capture')micSet(false,'No microphone was found, or another app is using it.');
     else if(k==='language-not-supported')micSet(false,'This browser cannot listen in English.');
     else if(k==='network'){netFails++;if(netFails%10===3)toast('Saying scores needs the internet, and it is not answering. Type the score for now. Still trying.')}};
-  r.onend=()=>{if(dying===r)dying=null;if(rec!==r)return;rec=null;
+  r.onend=()=>{if(dying===r)dying=null;if(rec!==r||use())return;rec=null;
     if(micMode()==='tap'&&!asking()){if(!done)micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}
     if(Date.now()-t0<700)micFails++;else if(micFails<3)micFails=0;if(micFails%15===6)toast('The microphone keeps stopping. Type the score for now. Still trying.');
-    micNext=Date.now()+300*2**Math.min(Math.max(micFails,netFails),4);micShow()};
+    const bad=Math.max(micFails,netFails);micNext=Date.now()+(bad?300*2**Math.min(bad,4):50);if(!bad)setTimeout(micTick,60);micShow()};
   try{r.start()}catch{rec=null;micFails++;micNext=Date.now()+1000}}
 // Acts on what was heard (the best guess first). Returns true if it was used.
 function heard(said){const ask=asking();
@@ -1437,7 +1443,7 @@ function heard(said){const ask=asking();
       if(c==='ok'&&!$('tsOk').hidden){tsSave();return true}if(c==='cancel'||c==='undo'){$('tsheet').hidden=true;return true}if(!b)continue;
       b.click();if(used&&maxDbl(G.s.players[G.s.cur].rem,G.o.out,n)>1){tsStage='dbl';tsSorry=0;askAloud('How many at a double?')}else if(asking())tsSave();return true}
     if(said[0]){$('tsQ2').textContent=$('tsQ2').textContent.replace(/ \(Heard .*$/,'')+` (Heard "${said[0].slice(0,40)}". Say a number${$('tsOk').hidden?'':', or "save"'}.)`;if(tsSorry++<2)askAloud('Sorry, how many?',true)}return false}
-  const can=['x01','countup'].includes(G.mode),o={totals:can,each:!totals(),dbl:G.mode==='x01'&&cfg.sayDbl!==false},R=said.map(x=>parseSpeech(x,o)).filter(Boolean),a=R.find(x=>!IMPOSSIBLE.has(x.total))||R[0];
+  const can=['x01','countup'].includes(G.mode),o={totals:can,each:!totals(),dbl:G.mode==='x01'&&cfg.sayDbl!==false},R=[...said.map(x=>parseSpeech(x,o)),...said.map(x=>parseSpeech(x,{...o,loose:true}))].filter(Boolean),a=R.find(x=>!IMPOSSIBLE.has(x.total))||R[0];
   if(!a){if(micMode()==='tap'||/\d/.test(said[0]||'')||String(said[0]||'').split(' ').length<4)toast(`Heard "${String(said[0]||'').slice(0,40)}". ${can?'Say the total, or each dart.':'Say each dart, such as "treble 20".'}`);return false}
   if(a.cmd){if(a.cmd==='stop')micSet(false);else if(a.cmd==='undo')undo();else if(a.cmd==='next')tapNext();else return false;return true}
   if(G.s.over){toast('Game over. Tap Play again.');return false}
@@ -1453,7 +1459,7 @@ function heard(said){const ask=asking();
 $('bMic').onclick=()=>micSet(!micOn);
 $('sMic').value=cfg.mic||'off';$('sMic').onchange=()=>{cfg.mic=$('sMic').value;LS.set('cfg',cfg);micSet(false);micHelp()};
 for(const[id,k]of[['sAskDbl','askDbl'],['sSayDbl','sayDbl']]){$(id).checked=cfg[k]!==false;$(id).onchange=()=>{cfg[k]=$(id).checked;LS.set('cfg',cfg)}}
-function micHelp(){$('dblSet').hidden=!micMode();$('micNote').textContent=!SR?'This browser cannot listen for scores. Chrome on Android can.':micMode()?'Say "one hundred and forty" or "treble 20, 5, 1". "Next", "undo" and "no score" work too. Your browser may send what it hears to its maker, such as Google, to turn it into words.':'';$('micNote').hidden=!$('micNote').textContent||role==='cam'}
+function micHelp(){$('dblSet').hidden=!micMode();$('micNote').textContent=!SR?'This browser cannot listen for scores. Chrome on Android can.':micMode()?'Say "one hundred and forty" or "treble 20, 5, 1". For a low score, "score six" is heard better than "six". "Next", "undo" and "no score" work too. Your browser may send what it hears to its maker, such as Google, to turn it into words.':'';$('micNote').hidden=!$('micNote').textContent||role==='cam'}
 if(!SR){$('sMic').value='off';$('sMic').disabled=true}
 /* ---------- computer player + heatmap ---------- */
 let botT=null;

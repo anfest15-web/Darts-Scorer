@@ -264,3 +264,8 @@ test('voice: a total and the darts at a double in one go',()=>{const o={totals:t
   for(const[x,v,d]of [['60 2 darts at a double',60,2],['62 darts at double',60,2],['sixty, two darts at a double',60,2],['60 with one dart at the double',60,1],['102 at a double',100,2],['one hundred and forty one at a double',140,1],['262 darts at a double',26,2],['no score three darts at double',0,3],['20 none at a double',20,0],['45 to darts at a double',45,2],['20 1 dart double',20,1]])assert.deepEqual(f(x),[v,d],x);
   for(const x of ['60 darts at a double','treble 20 at a double','65 darts at a double','two at a double'])assert.equal(f(x),null,x);
   assert.equal(parseSpeech('60 2 darts at a double'),null,'only when switched on');assert.deepEqual(f('62'),[62,undefined]);assert.equal(parseSpeech('double 16',o).darts[0].label,'D16');assert.equal(parseCount('two at the double'),2)});
+
+test('voice: short numbers that are heard as another word',()=>{const L={totals:true,loose:true};
+  for(const[x,v]of [['sex',6],['sicks',6],['fife',5],['for',4],['to',2],['score sex',6],['just five',5],['only 6 points',6],['6 6',6]])assert.equal(parseSpeech(x,L)?.total,v,x);
+  for(const x of ['fine','mine','then','to you','for me'])assert.equal(parseSpeech(x,L),null,x);assert.equal(parseSpeech('sex'),null,'only as a last resort');assert.equal(parseSpeech('treble sex').darts[0].label,'T6');
+  assert.equal(parseSpeech('6 6 6',L).darts.length,3);assert.equal(parseSpeech('sex',{totals:false,each:true,loose:true}).darts[0].label,'6');assert.equal(parseSpeech('6 6',{totals:true,each:true}).darts.length,2)});

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.16.1
+- Short scores such as "six" and "five" are heard better. The app now uses words the phone only half heard, knows what short numbers are often mistaken for ("sicks", "fife"), and leaves much shorter gaps between listening. "Score six" still works best.
+
 ## 1.16.0
 - Fixed: hands-free scoring could stop hearing you until a score was typed in. The app now notices when the phone's listening has stalled and restarts it, and the button says "Wait" when it isn't listening. If the internet is the problem, it says so and keeps trying.
 - Darts at a double, hands-free. The app asks aloud and waits for you to say a number, for checkouts too. If it hears nothing for 10 seconds, it asks once more. Or say it with the score: "sixty, two darts at a double". Each has its own switch under Saying scores in the game setup, and both start switched on.

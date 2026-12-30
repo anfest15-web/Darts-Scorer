@@ -221,6 +221,7 @@ test('family PIN: asked once, wrong PIN, not now, and two phones link after it',
 const fakeMic=()=>{let live=null;window.micStarts=0;
   window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){window.micStarts++;live=this}abort(){if(live===this)live=null;setTimeout(()=>this.onend?.(),0)}stop(){this.abort()}};
   window.micLive=()=>!!live;window.hear=(...t)=>{const r=live;if(!r)return false;live=null;r.onresult({results:[Object.assign(t.map(transcript=>({transcript})),{isFinal:true})]});r.onend?.();return true};
+  window.half=(final,...t)=>{const r=live;r.onresult({results:[Object.assign(t.map(transcript=>({transcript,confidence:0})),{isFinal:final})]})};
   window.micFail=k=>{const r=live;live=null;if(k)r.onerror({error:k});r.onend?.()};
   window.spoken=[];let talk=null;Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],get speaking(){return !!talk},speak(u){if(!u.text)return;window.spoken.push(u.text);talk=u;setTimeout(()=>{talk=null;u.onend?.()},window.talkFor||30)},cancel(){}}})};
 const hear=async(p,...t)=>{await p.waitForFunction(()=>micLive(),null,{timeout:6000});await p.evaluate(t=>hear(...t),t)};
@@ -334,3 +335,10 @@ test('voice: tapping once is enough to answer the question too',{skip},async()=>
 test('voice: no internet says so and keeps trying',{skip},async()=>{
   const p=await handsFree();for(let i=0;i<3;i++){await p.waitForFunction(()=>micLive(),null,{timeout:9000});await p.waitForTimeout(800);await p.evaluate(()=>micFail('network'))}
   assert.match(await p.textContent('#toast'),/needs the internet/);await hear(p,'60');assert.deepEqual((await G(p)).rem,[441,501]);assert.deepEqual(p.errors,[]);await p.context().close()});
+
+test('voice: short words, half heard, misheard or repeated',{skip},async()=>{
+  const p=await handsFree(),half=async(f,...t)=>{await p.waitForFunction(()=>micLive());await p.evaluate(([f,t])=>half(f,...t),[f,t])},rem=async()=>(await G(p)).rem;
+  await half(false,'six');assert.deepEqual(await rem(),[501,501]);await p.evaluate(()=>micFail());assert.deepEqual(await rem(),[495,501],'used when the listener stops');
+  await half(true,'one');await half(true,'one hundred and forty');assert.deepEqual(await rem(),[495,501],'Android calls half-heard words final');await p.evaluate(()=>micFail());assert.deepEqual(await rem(),[495,361]);
+  await hear(p,'sex');assert.deepEqual(await rem(),[489,361]);await hear(p,'hive','5');assert.deepEqual(await rem(),[489,356]);await hear(p,'score six');assert.deepEqual(await rem(),[483,356]);await hear(p,'5 5');assert.deepEqual(await rem(),[483,351]);
+  await half(false,'what');await p.evaluate(()=>micFail());await p.waitForFunction(()=>micLive(),null,{timeout:1000});await hear(p,'9');assert.deepEqual(await rem(),[474,351]);assert.deepEqual(p.errors,[]);await p.context().close()});
