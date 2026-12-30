@@ -1387,7 +1387,7 @@ function pickVoice(){const vs=window.speechSynthesis?speechSynthesis.getVoices()
   const g=cfg.gender||'female',en=vs.filter(v=>/^en/i.test(v.lang)),rank=v=>(/^en[-_]GB/i.test(v.lang)?0:/^en[-_](IE|AU|NZ)/i.test(v.lang)?1:2)+(v.localService?0:.5);
   const m=en.filter(v=>voiceGender(v)===g).sort((a,b)=>rank(a)-rank(b));return{v:m[0]||null,exact:false}}
 function say(txt,always){if(!(cfg.call||always)||role==='cam'||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';u.rate=1.02;u.volume=+cfg.vol||1;
-  const {v,exact}=pickVoice();if(v){u.voice=v;u.lang=v.lang}if(!exact&&!v)u.pitch=(cfg.gender||'female')==='male'?.75:1.3;micHush(txt,u);speechSynthesis.speak(u)}catch{}}
+  const {v,exact}=pickVoice();if(v){u.voice=v;u.lang=v.lang}if(!exact&&!v)u.pitch=(cfg.gender||'female')==='male'?.75:1.3;micHush(txt,u);speechSynthesis.speak(u)}catch(e){console.log('SAYERR',e.stack)}}
 function caller(s,ended){if(!G)return;const key=G.hist.length+'|'+G.turn.map(t=>t.label).join(',')+'|'+ended+'|'+!!s.over;
   if(!callReady){lastCall=key;callReady=true;return}if(key===lastCall)return;const prevKey=lastCall;lastCall=key;
   if(s.over&&s.winner!=null){say(`Game shot. ${s.players[s.winner].name.replace(/&/g,'and')} ${winWord(s.players[s.winner])}`);return}
@@ -1410,19 +1410,19 @@ function micHush(txt,u){const now=Date.now(),n=String(txt).length;micTalk=Math.m
   const t=micQuiet=now+1500+n*130;u.onend=u.onerror=()=>{saying.delete(u);if(micQuiet===t)micQuiet=Date.now()+350};if(saying.size>20)saying.clear();if(micOn)micTick()}
 const micMay=()=>micOn&&!!micMode()&&!!G&&!document.hidden&&!document.body.classList.contains('menu')&&!botNow()&&mayPlay()&&Date.now()>micQuiet&&!talking()&&
   !['sheet','psheet','csheet','esheet','pvsheet','tosheet','rsheet','pinsheet'].some(i=>!$(i).hidden);
-function micDrop(){const r=rec;rec=null;if(r){dying=r;dyingAt=Date.now();try{r.abort()}catch{}}}
+function micDrop(){if(rec)console.log('DROP');const r=rec;rec=null;if(r){dying=r;dyingAt=Date.now();try{r.abort()}catch{}}}
 function micSet(on,why){micOn=!!on&&!!micMode();if(!micOn)micDrop();else{micFails=netFails=0;micNext=0}micShow();if(why)toast(why);if(micOn)micTick()}
 function micShow(){const b=$('bMic'),m=micMode();b.hidden=!m||!G;b.className=micOn?'on'+(rec?' hears':''):'';b.setAttribute('aria-pressed',micOn);b.textContent=micOn?(!rec&&Date.now()-recSeen>1500?'Wait':m==='on'?'Listening':'Say it now'):m==='on'?'Listen for scores':'Say score'}
-function micTick(){if(!micOn)return;const now=Date.now();
+function micTick(){if(rec&&recTurn!==turnWas)console.log('STALE',recTurn,turnWas);if(!micOn)return;const now=Date.now();
   if(window.speechSynthesis?.speaking&&micTalk&&now>=micTalk){micTalk=0;saying.clear();try{speechSynthesis.cancel()}catch{}} // unblock the caller as well
   askRemind();
   if(rec&&now-recAt>REC_MAX&&!rec.use?.()){micDrop();micNext=now+300;if(micMode()==='tap'&&!asking()){micSet(false,"I didn't hear a score. Tap the microphone to try again.");return}}
   if(rec)recSeen=now;if(rec&&(!micMay()||recTurn!==turnWas))micDrop();else if(!rec&&now>=micNext&&!(dying&&now-dyingAt<1000)&&micMay())micStart();micShow()}
 setInterval(micTick,250);document.addEventListener('visibilitychange',micTick);
-function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=true;r.continuous=false;rec=r;recAt=recSeen=t0;recTurn=turnWas;r.onspeechstart=()=>{if(rec===r)recAt=askAt=Date.now()};
+function micStart(){console.log('START',turnWas);const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=true;r.continuous=false;rec=r;recAt=recSeen=t0;recTurn=turnWas;r.onspeechstart=()=>{if(rec===r)recAt=askAt=Date.now()};
   // Phones often report a short word as only half heard, and then stop without confirming it. So the latest guess is kept, and used when
   // the listener stops. A result counts as confirmed only with a confidence, because Android marks half-heard ones as final too.
-  let got=null;const use=()=>{if(done||rec!==r||!got)return false;done=true;micFails=netFails=0;const said=got,tk=recTurn;micDrop();micNext=Date.now()+100;setTimeout(micTick,120);
+  let got=null;const use=()=>{if(done||rec!==r||!got)return false;done=true;micFails=netFails=0;const said=got,tk=recTurn;console.log('USE',said.join('/'),tk,turnWas,document.body.className);micDrop();micNext=Date.now()+100;setTimeout(micTick,120);
     if(turnWas!==tk)return true;const used=heard(said);if(micMode()==='tap'&&micOn&&!asking()&&!(used&&!$('tsheet').hidden))micSet(false);return true};
   r.onresult=e=>{if(rec!==r||done)return;recAt=askAt=Date.now();const q=e.results[e.results.length-1],said=[...q].map(a=>a.transcript).filter(x=>x&&x.trim());if(said.length)got=said;if(q.isFinal&&q[0]?.confidence!==0)use()};
   r.use=use;
@@ -1437,7 +1437,7 @@ function micStart(){const r=new SR(),t0=Date.now();let done=false;r.lang='en-GB'
     const bad=Math.max(micFails,netFails);micNext=Date.now()+(bad?300*2**Math.min(bad,4):50);if(!bad)setTimeout(micTick,60);micShow()};
   try{r.start()}catch{rec=null;micFails++;micNext=Date.now()+1000}}
 // Acts on what was heard (the best guess first). Returns true if it was used.
-function heard(said){const ask=asking();
+function heard(said){console.log('HEARD',said.join('/'),G.s.players.map(x=>x.rem).join());const ask=asking();
   if(ask){const fin=!$('tsUsed').hidden,used=fin&&tsStage!=='dbl';
     for(const x of said){const n=parseCount(x),c=parseSpeech(x)?.cmd,b=n!=null&&$(used?'tsUsed':'tsDbl').querySelector(`[data-v="${n}"]`);
       if(c==='ok'&&!$('tsOk').hidden){tsSave();return true}if(c==='cancel'||c==='undo'){$('tsheet').hidden=true;return true}if(!b)continue;
@@ -1586,7 +1586,7 @@ const maxDbl=(rem,out,used)=>Math.max(1,used+1-[1,2,3].find(k=>checkout(rem,k,ou
 // With the microphone on, the question is asked aloud too, and waits for an answer: a number, "save" or "cancel".
 let tsStage='',tsSorry=0,askQ='',askAt=0; // askQ: the question to repeat once, 10 seconds after it was asked or anything was heard
 const asking=()=>!$('tsheet').hidden&&!$('tsAsk').hidden;
-function askAloud(txt,again){if(!micOn||cfg.askDbl===false)return;askAt=Date.now();if(!again)askQ=txt;say(txt,true)}
+function askAloud(txt,again){console.log('ASK',txt,micOn,cfg.askDbl);if(!micOn||cfg.askDbl===false)return;askAt=Date.now();if(!again)askQ=txt;say(txt,true)}
 function askRemind(){if(!askQ)return;if(!asking()){askQ='';return}if(talking()||Date.now()<Math.max(askAt,micQuiet)+10000)return;const q=askQ;askQ='';askAloud(`${thrower(G.s).name}, ${q[0].toLowerCase()}${q.slice(1)}`,true)}
 // dbl: how many darts were at a double, when it was said along with the score
 function tsOkKey(dbl){const quick=totals();if(G.s.over||held())return;

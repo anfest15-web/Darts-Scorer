@@ -224,7 +224,7 @@ const fakeMic=()=>{let live=null;window.micStarts=0;
   window.half=(final,...t)=>{const r=live;r.onresult({results:[Object.assign(t.map(transcript=>({transcript,confidence:0})),{isFinal:final})]})};
   window.micFail=k=>{const r=live;live=null;if(k)r.onerror({error:k});r.onend?.()};
   window.spoken=[];let talk=null;Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],get speaking(){return !!talk},speak(u){if(!u.text)return;window.spoken.push(u.text);talk=u;setTimeout(()=>{talk=null;u.onend?.()},window.talkFor||30)},cancel(){}}})};
-const hear=async(p,...t)=>{await p.waitForFunction(()=>micLive(),null,{timeout:6000});await p.evaluate(t=>hear(...t),t)};
+const hear=async(p,...t)=>{await p.waitForFunction(()=>micLive(),null,{timeout:6000});console.log('HEAR',t.join(),await p.evaluate(t=>hear(...t),t),JSON.stringify(await p.evaluate(()=>({sp:window.spoken,ask:!document.getElementById('tsAsk').hidden,sheet:!document.getElementById('tsheet').hidden}))))};
 
 test('saying scores hands-free: totals, darts, undo, questions, and not hearing the caller',{skip},async()=>{
   const p=await page({init:fakeMic});await p.selectOption('#devMode','solo-nocam');assert.equal(await p.inputValue('#sMic'),'off');await p.selectOption('#sEntry','total');await p.selectOption('#sMic','on');await guests(p,['*Ann','*Bo']);
